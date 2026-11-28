@@ -1461,7 +1461,7 @@
 
 <h3>Authors: <strong>applevangelist</strong>, <strong>FlightControl</strong></h3>
 
-<p>Last Update: January 2026</p>
+<p>Last Update: November 2026</p>
 
 <hr/>
 
@@ -1542,6 +1542,18 @@ period of time to stay defensive, before it takes evasive actions.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).FarShot">SEAD.FarShot</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Shots with an estimated flight time above this many seconds count as "from afar".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).GlideRatio">SEAD.GlideRatio</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Glide weapons (AGM-154) without target data: assumed range = release height x this ratio.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).HandleEventShot">SEAD:HandleEventShot(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Detects if an SAM site was shot with an anti radiation missile.</p>
@@ -1590,9 +1602,27 @@ period of time to stay defensive, before it takes evasive actions.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).StaticTargetRadius">SEAD.StaticTargetRadius</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Shots at a static: only SEAD groups within this radius (meters) count as attacked.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).StayActive">SEAD.StayActive</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Shots from afar: stay active until the weapon is this many seconds out.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).SuppressedGroups">SEAD.SuppressedGroups</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Table of currently suppressed groups.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).SuppressionState">SEAD.SuppressionState</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Table of active/planned suppressions, indexed by group name.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1605,6 +1635,12 @@ period of time to stay defensive, before it takes evasive actions.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).TargetSkill">SEAD.TargetSkill</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Table of target skills.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).TrackInterval">SEAD.TrackInterval</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Weapon tracking time step in seconds.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1632,6 +1668,18 @@ period of time to stay defensive, before it takes evasive actions.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).WeaponTracks">SEAD.WeaponTracks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Table of tracked weapons (WEAPON object => groups waiting for its impact).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._AddWeapon">SEAD:_AddWeapon(Rec, Weapon, Info)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Attach a weapon to a suppression and start tracking it (once per weapon).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._CheckHarms">SEAD:_CheckHarms(WeaponName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Check if a known HARM was fired</p>
@@ -1641,6 +1689,37 @@ period of time to stay defensive, before it takes evasive actions.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._GetDistance">SEAD:_GetDistance(_point1, _point2)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Return distance in meters between two coordinates or -1 on error.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._OnWeaponImpact">SEAD:_OnWeaponImpact(Weapon)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Weapon impact (weapon no longer exists).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._OnWeaponTrack">SEAD:_OnWeaponTrack(Weapon)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Weapon tracking step.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._SuppressionStart">SEAD:_SuppressionStart(Rec)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Switch a suppressed group off: radar off and relocate.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._SuppressionStop">SEAD:_SuppressionStop(Rec)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) End a suppression.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD)._Watchdog">SEAD:_Watchdog(Rec)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Fallback timer: switch-off for untracked weapons and a safety switch-on
+in case no impact is reported.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2338,6 +2417,28 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(SEAD).FarShot" ><strong>SEAD.FarShot</strong></a>
+    
+<p>Shots with an estimated flight time above this many seconds count as "from afar".</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).GlideRatio" ><strong>SEAD.GlideRatio</strong></a>
+    
+<p>Glide weapons (AGM-154) without target data: assumed range = release height x this ratio.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(SEAD).HarmData" ><strong>SEAD.HarmData</strong></a>
     
@@ -2382,6 +2483,28 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(SEAD).StaticTargetRadius" ><strong>SEAD.StaticTargetRadius</strong></a>
+    
+<p>Shots at a static: only SEAD groups within this radius (meters) count as attacked.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).StayActive" ><strong>SEAD.StayActive</strong></a>
+    
+<p>Shots from afar: stay active until the weapon is this many seconds out.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(SEAD).SuppressedGroups" ><strong>SEAD.SuppressedGroups</strong></a>
     
@@ -2394,9 +2517,31 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(SEAD).SuppressionState" ><strong>SEAD.SuppressionState</strong></a>
+    
+<p>Table of active/planned suppressions, indexed by group name.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(SEAD).TargetSkill" ><strong>SEAD.TargetSkill</strong></a>
     
 <p>Table of target skills.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).TrackInterval" ><strong>SEAD.TrackInterval</strong></a>
+    
+<p>Weapon tracking time step in seconds.</p>
 
 </div>
 
@@ -2430,6 +2575,17 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <a id="#(SEAD).WeaponTrack" ><strong>SEAD.WeaponTrack</strong></a>
     
 <p>Track switch, if true track weapon speed for 30 secs.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SEAD).WeaponTracks" ><strong>SEAD.WeaponTracks</strong></a>
+    
+<p>Table of tracked weapons (WEAPON object => groups waiting for its impact).</p>
 
 </div>
 
@@ -2788,6 +2944,65 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SEAD)._AddWeapon" ><strong>SEAD:_AddWeapon(Rec, Weapon, Info)</strong></a></h2>
+</div>
+    
+<p>(Internal) Attach a weapon to a suppression and start tracking it (once per weapon).</p>
+
+<div id= "#Functions##_AddWeapon" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Rec</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Suppression record.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Weapon.html##(WEAPON)">Wrapper.Weapon#WEAPON</a>
+            <strong><strong>Weapon</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The weapon.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Info</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Per-weapon timing data.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SEAD)._CheckHarms" ><strong>SEAD:_CheckHarms(WeaponName)</strong></a></h2>
 </div>
     
@@ -2887,6 +3102,186 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD)._OnWeaponImpact" ><strong>SEAD:_OnWeaponImpact(Weapon)</strong></a></h2>
+</div>
+    
+<p>(Internal) Weapon impact (weapon no longer exists).</p>
+
+    
+<p>When the last weapon for a group is down,
+the radar comes back on after the padding time.</p>
+
+<div id= "#Functions##_OnWeaponImpact" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Weapon.html##(WEAPON)">Wrapper.Weapon#WEAPON</a>
+            <strong><strong>Weapon</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The weapon.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD)._OnWeaponTrack" ><strong>SEAD:_OnWeaponTrack(Weapon)</strong></a></h2>
+</div>
+    
+<p>(Internal) Weapon tracking step.</p>
+
+    
+<p>Re-estimates the time-to-go with the current weapon speed
+(boost, burn-out and drag are covered by sampling) and switches groups off when due.</p>
+
+<div id= "#Functions##_OnWeaponTrack" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Weapon.html##(WEAPON)">Wrapper.Weapon#WEAPON</a>
+            <strong><strong>Weapon</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The weapon.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD)._SuppressionStart" ><strong>SEAD:_SuppressionStart(Rec)</strong></a></h2>
+</div>
+    
+<p>(Internal) Switch a suppressed group off: radar off and relocate.</p>
+
+<div id= "#Functions##_SuppressionStart" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Rec</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Suppression record.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD)._SuppressionStop" ><strong>SEAD:_SuppressionStop(Rec)</strong></a></h2>
+</div>
+    
+<p>(Internal) End a suppression.</p>
+
+    
+<p>The radar is only switched back on if it was switched off by us.</p>
+
+<div id= "#Functions##_SuppressionStop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Rec</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Suppression record.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD)._Watchdog" ><strong>SEAD:_Watchdog(Rec)</strong></a></h2>
+</div>
+    
+<p>(Internal) Fallback timer: switch-off for untracked weapons and a safety switch-on
+in case no impact is reported.</p>
+
+    
+<p>Reschedules itself until the record is finished.</p>
+
+<div id= "#Functions##_Watchdog" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Rec</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Suppression record.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -3151,7 +3546,7 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3192,6 +3587,28 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
 <a id="#(SEAD).EngagementRange" ><strong>SEAD.EngagementRange</strong></a>
     
 <p>Engagement Range.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).FarShot" ><strong>SEAD.FarShot</strong></a>
+    
+<p>Shots with an estimated flight time above this many seconds count as "from afar".</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).GlideRatio" ><strong>SEAD.GlideRatio</strong></a>
+    
+<p>Glide weapons (AGM-154) without target data: assumed range = release height x this ratio.</p>
 
 </div>
 
@@ -3243,6 +3660,28 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(SEAD).StaticTargetRadius" ><strong>SEAD.StaticTargetRadius</strong></a>
+    
+<p>Shots at a static: only SEAD groups within this radius (meters) count as attacked.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).StayActive" ><strong>SEAD.StayActive</strong></a>
+    
+<p>Shots from afar: stay active until the weapon is this many seconds out.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(SEAD).SuppressedGroups" ><strong>SEAD.SuppressedGroups</strong></a>
     
@@ -3255,9 +3694,31 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(SEAD).SuppressionState" ><strong>SEAD.SuppressionState</strong></a>
+    
+<p>Table of active/planned suppressions, indexed by group name.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(SEAD).TargetSkill" ><strong>SEAD.TargetSkill</strong></a>
     
 <p>Table of target skills.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SEAD).TrackInterval" ><strong>SEAD.TrackInterval</strong></a>
+    
+<p>Weapon tracking time step in seconds.</p>
 
 </div>
 
@@ -3291,6 +3752,17 @@ SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 
 <a id="#(SEAD).WeaponTrack" ><strong>SEAD.WeaponTrack</strong></a>
     
 <p>Track switch, if true track weapon speed for 30 secs.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SEAD).WeaponTracks" ><strong>SEAD.WeaponTracks</strong></a>
+    
+<p>Table of tracked weapons (WEAPON object => groups waiting for its impact).</p>
 
 </div>
 
