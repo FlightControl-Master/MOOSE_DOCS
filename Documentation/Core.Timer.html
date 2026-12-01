@@ -1497,7 +1497,14 @@
 <pre><code>local mytimer=TIMER:New(myfunction, a, b)
 </code></pre>
 
-<p>The first parameter <em>func</em> is the function that is called followed by the necessary comma separeted parameters that are passed to that function.</p>
+<p>The first parameter <em>func</em> is the function that is called followed by the necessary comma separated parameters that are passed to that function.
+All parameters are passed, including <code>nil</code> values. The function receives only these parameters, neither the timer nor the current time.
+Its return value is ignored. Unlike <a href="Core.Scheduler.html##(SCHEDULER)">Core.Scheduler#SCHEDULER</a>, returning <code>false</code> does not stop the timer.</p>
+
+<p>To call a method of an object, pass the method and the object as first parameter</p>
+
+<pre><code>self.timerStatus=TIMER:New(self._Status, self)
+</code></pre>
 
 <h2>Starting the Timer</h2>
 
@@ -1509,9 +1516,11 @@
 <p>where</p>
 
 <ul>
-    <li><em>Tstart</em> is the relative start time in seconds. In the example, the first function call happens after 5 sec.</li>
+    <li><em>Tstart</em> is the delay in seconds until the first function call. In the example, the first function call happens after 5 sec.</li>
     <li><em>dT</em> is the time interval between function calls in seconds. Above, the function is called once per second.</li>
-    <li><em>Duration</em> is the duration in seconds after which the timer is stopped. This is relative to the start time. Here, the timer will run for 20 seconds.</li>
+    <li><em>Duration</em> is the duration in seconds after which the timer is stopped. This is relative to the first function call.
+    A call that falls exactly on the end is still made. In the example, the function is called at 5, 6, ..., 25 seconds, i.e. 21 times.
+    The timer runs until the end of the duration, even if no function call is due until then.</li>
 </ul>
 
 <p>Note that</p>
@@ -1526,8 +1535,23 @@
 
 <pre><code>mytimer:Start(3)            -- Will call the function once after 3 seconds.
 mytimer:Start(nil, 0.5)     -- Will call right now and then every 0.5 sec until all eternity.
-mytimer:Start(nil, 2.0, 20) -- Will call right now and then every 2.0 sec for 20 sec.
-mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only called once anyway. 
+mytimer:Start(nil, 2.0, 20) -- Will call right now and then every 2.0 sec for 20 sec, i.e. 11 times.
+mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only called once anyway.
+</code></pre>
+
+<p>The interval <em>dT</em> is at least one millisecond. DCS calls scheduled functions at most once per millisecond of mission time, so smaller intervals are not possible.</p>
+
+<p>Calling <a href="##(TIMER).Start">TIMER.Start</a> on a running timer replaces the current run. The new run starts with its own duration and call counter.
+The timer can also be restarted from within its function.</p>
+
+<p>The <a href="##(TIMER).StartIf">TIMER.StartIf</a>(<em>Condition</em>, <em>Tstart</em>, <em>dT</em>, <em>Duration</em>) function starts the timer only if <em>Condition</em> is <code>true</code>, e.g. for debug output.</p>
+
+<h2>Changing the Interval</h2>
+
+<p>The interval can be changed with the <a href="##(TIMER).SetTimeInterval">TIMER.SetTimeInterval</a>(<em>dT</em>) function, also while the timer is running.
+The new interval applies after the next function call.</p>
+
+<pre><code>mytimer:SetTimeInterval(5)
 </code></pre>
 
 <h2>Stopping the Timer</h2>
@@ -1537,16 +1561,32 @@ mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only calle
 <pre><code>mytimer:Stop()
 </code></pre>
 
-<p>If the optional paramter <em>Delay</em> is specified, the timer is stopped after <em>delay</em> seconds.</p>
+<p>If the optional parameter <em>Delay</em> is specified, the timer is stopped after <em>Delay</em> seconds. No function call happens after that time.
+Until then, the timer keeps running, even if no function call is due before that time.</p>
+
+<p>The timer can also be stopped from within its function. The function needs access to the timer for that, e.g.</p>
+
+<pre><code>local mytimer
+mytimer=TIMER:New(function()
+  if MyMissionIsDone() then
+    mytimer:Stop()
+  end
+end)
+mytimer:Start(1, 10)
+</code></pre>
+
+<p>The <a href="##(TIMER).IsRunning">TIMER.IsRunning</a>() function returns <code>true</code> while the timer is started and not stopped.</p>
+
+<p>If the function raises an error, the error is written to the DCS log together with the timer id and a traceback, and the timer is stopped.</p>
 
 <h2>Limit Function Calls</h2>
 
-<p>The timer can be stopped after a certain amount of function calles with the <a href="##(TIMER).SetMaxFunctionCalls">TIMER.SetMaxFunctionCalls</a>(<em>Nmax</em>) function</p>
+<p>The timer can be stopped after a certain amount of function calls with the <a href="##(TIMER).SetMaxFunctionCalls">TIMER.SetMaxFunctionCalls</a>(<em>Nmax</em>) function</p>
 
 <pre><code>mytimer:SetMaxFunctionCalls(20)
 </code></pre>
 
-<p>where <em>Nmax</em> is the number of calls after which the timer is stopped, here 20.</p>
+<p>where <em>Nmax</em> is the number of calls after which the timer is stopped, here 20. The calls are counted per run. Passing <code>nil</code> removes the limit.</p>
 
 <p>For example,</p>
 
@@ -1642,21 +1682,57 @@ mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only calle
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).Tnext">TIMER.Tnext</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Mission time of the pending function call in seconds.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).Tstart">TIMER.Tstart</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Relative start time in seconds.</p>
+<p>Mission time of the first function call in seconds.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).Tstop">TIMER.Tstop</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Relative stop time in seconds.</p>
+<p>Mission time in seconds after which the function is not called any more. <code>nil</code> if there is no stop time.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER)._ErrorHandler">TIMER._ErrorHandler(message)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Error handler for the timer function.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER)._Function">TIMER:_Function(time)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Call timer function.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER)._IsAfterStop">TIMER:_IsAfterStop(time)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check if a time is after the stop time.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER)._Reschedule">TIMER:_Reschedule(time)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Move the native timer of the running run to a new time.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER)._Schedule">TIMER:_Schedule(time)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule the native timer of this TIMER and set the log id.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).call">TIMER.call</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Calls the timer function with its parameters.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1672,6 +1748,12 @@ mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only calle
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).generation">TIMER.generation</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Number of the current run. Increased by every start.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).isrunning">TIMER.isrunning</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>If <code>true</code>, timer is running. Else it was not started yet or was stopped.</p>
@@ -1684,9 +1766,15 @@ mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only calle
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).nativeToken">TIMER.nativeToken</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Number of the current native timer. Increased by every scheduling, so older native timers are ignored.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).ncalls">TIMER.ncalls</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Counter of function calls.</p>
+<p>Counter of function calls in the current run.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1698,7 +1786,13 @@ mytimer:Start(1.0, nil, 10) -- Does not make sense as the function is only calle
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).para">TIMER.para</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Parameters passed to the timer function.</p>
+<p>Parameters passed to the timer function, with their count in <code>n</code>.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIMER).stopPending">TIMER.stopPending</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If <code>true</code>, the pending call only ends the run at the stop time.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2378,9 +2472,20 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
+<a id="#(TIMER).Tnext" ><strong>TIMER.Tnext</strong></a>
+    
+<p>Mission time of the pending function call in seconds.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(TIMER).Tstart" ><strong>TIMER.Tstart</strong></a>
     
-<p>Relative start time in seconds.</p>
+<p>Mission time of the first function call in seconds.</p>
 
 </div>
 
@@ -2391,7 +2496,18 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #number
 <a id="#(TIMER).Tstop" ><strong>TIMER.Tstop</strong></a>
     
-<p>Relative stop time in seconds.</p>
+<p>Mission time in seconds after which the function is not called any more. <code>nil</code> if there is no stop time.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #function
+<a id="#(TIMER).call" ><strong>TIMER.call</strong></a>
+    
+<p>Calls the timer function with its parameters.</p>
 
 </div>
 
@@ -2414,6 +2530,17 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <a id="#(TIMER).func" ><strong>TIMER.func</strong></a>
     
 <p>Timer function.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIMER).generation" ><strong>TIMER.generation</strong></a>
+    
+<p>Number of the current run. Increased by every start.</p>
 
 </div>
 
@@ -2444,9 +2571,20 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
+<a id="#(TIMER).nativeToken" ><strong>TIMER.nativeToken</strong></a>
+    
+<p>Number of the current native timer. Increased by every scheduling, so older native timers are ignored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(TIMER).ncalls" ><strong>TIMER.ncalls</strong></a>
     
-<p>Counter of function calls.</p>
+<p>Counter of function calls in the current run.</p>
 
 </div>
 
@@ -2468,7 +2606,18 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #table
 <a id="#(TIMER).para" ><strong>TIMER.para</strong></a>
     
-<p>Parameters passed to the timer function.</p>
+<p>Parameters passed to the timer function, with their count in <code>n</code>.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(TIMER).stopPending" ><strong>TIMER.stopPending</strong></a>
+    
+<p>If <code>true</code>, the pending call only ends the run at the stop time.</p>
 
 </div>
 
@@ -2563,7 +2712,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>The function to call.</p>
+<p>The function to call. Its return value is ignored.</p>
 
           </div>
         </div>
@@ -2575,7 +2724,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Parameters passed to the function if any.</p>
+<p>Parameters passed to the function if any, including <code>nil</code> values.</p>
 
           </div>
         </div>
@@ -2604,7 +2753,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <p>Set max number of function calls.</p>
 
     
-<p>When the function has been called this many times, the TIMER is stopped.</p>
+<p>When the function has been called this many times in the current run, the TIMER is stopped.</p>
 
 <div id= "#Functions##SetMaxFunctionCalls" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2622,7 +2771,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Set number of max function calls.</p>
+<p>Max number of function calls per run. If <code>nil</code>, there is no limit.</p>
 
           </div>
         </div>
@@ -2669,7 +2818,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Time interval in seconds.</p>
+<p>Time interval in seconds. Values below one millisecond are raised to one millisecond. If <code>nil</code>, the function is called only once.</p>
 
           </div>
         </div>
@@ -2697,6 +2846,9 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     
 <p>Start TIMER object.</p>
 
+    
+<p>A running timer is stopped first, and the new run starts with a reset call counter and stop time.</p>
+
 <div id= "#Functions##Start" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -2713,7 +2865,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Relative start time in seconds.</p>
+<p>(Optional) Delay in seconds until the first function call. Default and minimum is one millisecond.</p>
 
           </div>
         </div>
@@ -2726,7 +2878,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Interval between function calls in seconds. If not specified <code>nil</code>, the function is called only once.</p>
+<p>Interval between function calls in seconds, at least one millisecond. If not specified <code>nil</code>, the function is called only once.</p>
 
           </div>
         </div>
@@ -2799,7 +2951,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Relative start time in seconds.</p>
+<p>(Optional) Delay in seconds until the first function call. Default and minimum is one millisecond.</p>
 
           </div>
         </div>
@@ -2812,7 +2964,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Interval between function calls in seconds. If not specified <code>nil</code>, the function is called only once.</p>
+<p>Interval between function calls in seconds, at least one millisecond. If not specified <code>nil</code>, the function is called only once.</p>
 
           </div>
         </div>
@@ -2869,7 +3021,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(Optional) Delay in seconds, before the timer is stopped.</p>
+<p>(Optional) Delay in seconds, before the timer is stopped. No function call happens after this time.</p>
 
           </div>
         </div>
@@ -2881,6 +3033,53 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       <div class="w3-half">
         
 <p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIMER)._ErrorHandler" ><strong>TIMER._ErrorHandler(message)</strong></a></h2>
+</div>
+    
+<p>Error handler for the timer function.</p>
+
+    
+<p>Adds a traceback if the debug library is available.</p>
+
+<div id= "#Functions##_ErrorHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIMER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>message</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Error message.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Error message with traceback.</p>
 
       </div>
     </div>
@@ -2913,7 +3112,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>DCS model time in seconds.</p>
+<p>DCS model time in seconds. DCS rounds scheduled times up to the next millisecond.</p>
 
           </div>
         </div>
@@ -2928,6 +3127,123 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIMER)._IsAfterStop" ><strong>TIMER:_IsAfterStop(time)</strong></a></h2>
+</div>
+    
+<p>Check if a time is after the stop time.</p>
+
+    
+<p>A tolerance of 10 microseconds absorbs floating point errors of sums like 1+10*0.1.
+It is far below the one millisecond resolution of the DCS scheduler, so a call that DCS rounds up past the stop time is rejected.</p>
+
+<div id= "#Functions##_IsAfterStop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIMER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>time</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Mission time in seconds.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If <code>true</code>, there is a stop time and the time is after it.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIMER)._Reschedule" ><strong>TIMER:_Reschedule(time)</strong></a></h2>
+</div>
+    
+<p>Move the native timer of the running run to a new time.</p>
+
+<div id= "#Functions##_Reschedule" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIMER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>time</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Mission time in seconds.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIMER)._Schedule" ><strong>TIMER:_Schedule(time)</strong></a></h2>
+</div>
+    
+<p>Schedule the native timer of this TIMER and set the log id.</p>
+
+    
+<p>A native timer may survive a failed removal, so only the most recently scheduled native timer may enter.</p>
+
+<div id= "#Functions##_Schedule" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIMER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>time</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Mission time in seconds.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -2951,9 +3267,20 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
+<a id="#(TIMER).Tnext" ><strong>TIMER.Tnext</strong></a>
+    
+<p>Mission time of the pending function call in seconds.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(TIMER).Tstart" ><strong>TIMER.Tstart</strong></a>
     
-<p>Relative start time in seconds.</p>
+<p>Mission time of the first function call in seconds.</p>
 
 </div>
 
@@ -2964,7 +3291,18 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #number
 <a id="#(TIMER).Tstop" ><strong>TIMER.Tstop</strong></a>
     
-<p>Relative stop time in seconds.</p>
+<p>Mission time in seconds after which the function is not called any more. <code>nil</code> if there is no stop time.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #function
+<a id="#(TIMER).call" ><strong>TIMER.call</strong></a>
+    
+<p>Calls the timer function with its parameters.</p>
 
 </div>
 
@@ -2987,6 +3325,17 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <a id="#(TIMER).func" ><strong>TIMER.func</strong></a>
     
 <p>Timer function.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIMER).generation" ><strong>TIMER.generation</strong></a>
+    
+<p>Number of the current run. Increased by every start.</p>
 
 </div>
 
@@ -3017,9 +3366,20 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
+<a id="#(TIMER).nativeToken" ><strong>TIMER.nativeToken</strong></a>
+    
+<p>Number of the current native timer. Increased by every scheduling, so older native timers are ignored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(TIMER).ncalls" ><strong>TIMER.ncalls</strong></a>
     
-<p>Counter of function calls.</p>
+<p>Counter of function calls in the current run.</p>
 
 </div>
 
@@ -3041,7 +3401,18 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #table
 <a id="#(TIMER).para" ><strong>TIMER.para</strong></a>
     
-<p>Parameters passed to the timer function.</p>
+<p>Parameters passed to the timer function, with their count in <code>n</code>.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(TIMER).stopPending" ><strong>TIMER.stopPending</strong></a>
+    
+<p>If <code>true</code>, the pending call only ends the run at the stop time.</p>
 
 </div>
 
