@@ -83,7 +83,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Core.Condition.html">Core.Condition</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Core</strong> - Define any or all conditions to be evaluated.</p>
+<p><strong>Core</strong> - Combine callback results into a single condition.</p>
 </p></div>
        </div>         
      </div>
@@ -1436,15 +1436,15 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
-<p><strong>Core</strong> - Define any or all conditions to be evaluated.</p>
+<p><strong>Core</strong> - Combine callback results into a single condition.</p>
 
     
 
 <p><strong>Main Features:</strong></p>
 
 <ul>
-    <li>Add arbitrary numbers of conditon functions</li>
-    <li>Evaluate <em>any</em> or <em>all</em> conditions</li>
+    <li>Register callbacks with optional arguments.</li>
+    <li>Combine groups in which any or all callbacks must pass.</li>
 </ul>
 
 <hr/>
@@ -1472,8 +1472,7 @@
 
 <h1>The CONDITION Concept</h1>
 
-
-
+<p>A CONDITION evaluates up to three groups of callbacks according to how they were registered.</p>
 </td>
       </tr>
     </table>
@@ -1490,7 +1489,22 @@
 
 <h1>The CONDITION Concept</h1>
 
+<p>A CONDITION evaluates up to three groups of callbacks according to how they were registered.</p>
 
+    
+
+<ul>
+    <li><a href="##(CONDITION).AddFunction">CONDITION.AddFunction</a>() adds to the general group. All its callbacks must pass by default. Use <a href="##(CONDITION).SetAny">CONDITION.SetAny</a>() to change the default or pass <code>AnyTrue</code> to <a href="##(CONDITION).Evaluate">CONDITION.Evaluate</a>() for a single call.</li>
+    <li><a href="##(CONDITION).AddFunctionAny">CONDITION.AddFunctionAny</a>() adds to a group that passes when any callback returns <code>true</code>.</li>
+    <li><a href="##(CONDITION).AddFunctionAll">CONDITION.AddFunctionAll</a>() adds to a group that passes when all callbacks return <code>true</code>.</li>
+</ul>
+
+<p>Each group evaluates callbacks in registration order. A group that requires any callback to pass stops at the first <code>true</code> result.
+A group that requires all callbacks to pass stops at the first <code>false</code> or <code>nil</code> result.</p>
+
+<p>The combined result is <code>true</code> when every populated group passes. Use <a href="##(CONDITION).SetNegateResult">CONDITION.SetNegateResult</a>() to invert that result.
+If there are no callbacks, <a href="##(CONDITION).Evaluate">CONDITION.Evaluate</a>() returns the value set by <a href="##(CONDITION).SetNoneResult">CONDITION.SetNoneResult</a>().
+If an evaluated callback raises a Lua error, the error is logged and the evaluation returns <code>false</code> even when negation is enabled.</p>
 
 
 </div>
@@ -1511,19 +1525,19 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).AddFunction">CONDITION:AddFunction(Function, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add a function that is evaluated.</p>
+<p>Add a callback to the general group.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).AddFunctionAll">CONDITION:AddFunctionAll(Function, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add a function that is evaluated.</p>
+<p>Add a callback to the group that passes when all callbacks return <code>true</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).AddFunctionAny">CONDITION:AddFunctionAny(Function, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add a function that is evaluated.</p>
+<p>Add a callback to the group that passes when any callback returns <code>true</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1535,19 +1549,19 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).Evaluate">CONDITION:Evaluate(AnyTrue)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Evaluate conditon functions.</p>
+<p>Evaluate the callback groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).IsRandomSuccess">CONDITION.IsRandomSuccess(Probability)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Function that returns <code>true</code> (success) with a certain probability.</p>
+<p>Return <code>true</code> with the specified probability.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).IsTimeGreater">CONDITION.IsTimeGreater(Time, Absolute)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Condition to check if time is greater than a given threshold time.</p>
+<p>Check whether the current simulation time exceeds a threshold.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1559,13 +1573,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).RemoveFunction">CONDITION:RemoveFunction(ConditionFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove a condition function.</p>
+<p>Remove a registered callback from this CONDITION instance.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).RemoveNonPersistant">CONDITION:RemoveNonPersistant()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove all non-persistant condition functions.</p>
+<p>Remove all nonpersistent callbacks from all three groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1583,43 +1597,49 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).SetAny">CONDITION:SetAny(Any)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set that general condition functions return <code>true</code> if <code>any</code> function returns <code>true</code>.</p>
+<p>Set how the general group added through <a href="##(CONDITION).AddFunction">CONDITION.AddFunction</a>() is evaluated.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).SetDefaultPersistence">CONDITION:SetDefaultPersistence(IsPersistent)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set whether condition functions are persistent, <em>i.e.</em> are removed.</p>
+<p>Set the default persistence for newly added callbacks.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).SetNegateResult">CONDITION:SetNegateResult(Negate)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Negate result.</p>
+<p>Invert the combined result of the callback groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).SetNoneResult">CONDITION:SetNoneResult(ReturnValue)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set whether <code>true</code> or <code>false</code> is returned, if no conditions at all were specified.</p>
+<p>Set the result of an evaluation with no registered callbacks.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION)._CallCondition">CONDITION:_CallCondition(condition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Call a condition callback with its arguments and log any Lua error it raises.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION)._CreateCondition">CONDITION:_CreateCondition(Ftype, Function, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create conditon function object.</p>
+<p>Create a callback registration with the original argument count.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION)._EvalConditionsAll">CONDITION:_EvalConditionsAll(functions)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if all given condition are true.</p>
+<p>Check whether all callbacks in a group pass.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION)._EvalConditionsAny">CONDITION:_EvalConditionsAny(functions)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if any of the given conditions is true.</p>
+<p>Check whether any callback in a group passes.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1656,7 +1676,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).isAny">CONDITION.isAny</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>General functions are evaluated as any condition.</p>
+<p>Whether any callback in the general group can make that group pass.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1674,13 +1694,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).negateResult">CONDITION.negateResult</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Negate result of evaluation.</p>
+<p>Whether to invert the combined group result.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION).noneResult">CONDITION.noneResult</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Boolean that is returned if no condition functions at all were specified.</p>
+<p>Result returned when all three callback groups are empty. Defaults to <code>false</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2331,13 +2351,19 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION.Function).arg">CONDITION.Function.arg</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Optional) Arguments passed to the condition callback function if any.</p>
+<p>Arguments passed to the callback.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION.Function).func">CONDITION.Function.func</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Callback function to check for a condition. Must return a <code>#boolean</code>.</p>
+<p>Callback that returns <code>true</code>, <code>false</code>, or <code>nil</code>. A <code>nil</code> result counts as <code>false</code>.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION.Function).narg">CONDITION.Function.narg</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Number of arguments passed to the condition callback function (including <code>nil</code> values).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2349,13 +2375,13 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION.Function).type">CONDITION.Function.type</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Type of the condition function: "gen", "any", "all".</p>
+<p>Type of the condition function: 0=general (<code>AddFunction</code>), 1=any (<code>AddFunctionAny</code>), 2=all (<code>AddFunctionAll</code>).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONDITION.Function).uid">CONDITION.Function.uid</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Unique ID of the condition function.</p>
+<p>ID of the callback within this CONDITION instance.</p>
 </td>
           </tr>
         </table>
@@ -2371,7 +2397,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div id= "#Types##CONDITION" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p>CONDITON class.</p>
+<p>CONDITION class.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -2449,7 +2475,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #boolean
 <a id="#(CONDITION).isAny" ><strong>CONDITION.isAny</strong></a>
     
-<p>General functions are evaluated as any condition.</p>
+<p>Whether any callback in the general group can make that group pass.</p>
 
 </div>
 
@@ -2482,7 +2508,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #boolean
 <a id="#(CONDITION).negateResult" ><strong>CONDITION.negateResult</strong></a>
     
-<p>Negate result of evaluation.</p>
+<p>Whether to invert the combined group result.</p>
 
 </div>
 
@@ -2493,7 +2519,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #boolean
 <a id="#(CONDITION).noneResult" ><strong>CONDITION.noneResult</strong></a>
     
-<p>Boolean that is returned if no condition functions at all were specified.</p>
+<p>Result returned when all three callback groups are empty. Defaults to <code>false</code>.</p>
 
 </div>
 
@@ -2518,10 +2544,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(CONDITION).AddFunction" ><strong>CONDITION:AddFunction(Function, ...)</strong></a></h2>
 </div>
     
-<p>Add a function that is evaluated.</p>
+<p>Add a callback to the general group.</p>
 
     
-<p>It must return a <code>#boolean</code> value, <em>i.e.</em> either <code>true</code> or <code>false</code> (or <code>nil</code>).</p>
+<p>Use <a href="##(CONDITION).SetAny">CONDITION.SetAny</a>() to choose whether any or all callbacks in this group must pass.</p>
 
 <div id= "#Functions##AddFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2539,7 +2565,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>The function to call.</p>
+<p>Callback that returns <code>true</code>, <code>false</code>, or <code>nil</code>. A <code>nil</code> result counts as <code>false</code>.</p>
 
           </div>
         </div>
@@ -2551,8 +2577,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(Optional) Parameters passed to the function (if any).</p>
-
+<p>(Optional) Arguments passed to the callback, including any <code>nil</code> values.</p>
 
           </div>
         </div>
@@ -2563,17 +2588,17 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>Condition function table.</p>
+<p>Callback table. Pass this table to <a href="##(CONDITION).RemoveFunction">CONDITION.RemoveFunction</a>() to remove the callback.</p>
 
       </div>
     </div>
       <h2><strong>Usage:</strong></h2>
-    <pre class="example"><code>local function isAequalB(a, b)
-  return a==b
+    <pre class="example"><code>local function valuesMatch(a, b)
+  return a == b
 end
-
-myCondition:AddFunction(isAequalB, a, b)
-</code></pre>
+local condition = CONDITION:New("Matching values")
+condition:AddFunction(valuesMatch, 3, 3)
+local matches = condition:Evaluate() -- true</code></pre>
 
 </div>
 
@@ -2586,10 +2611,7 @@ myCondition:AddFunction(isAequalB, a, b)
 <h2><a id="#(CONDITION).AddFunctionAll" ><strong>CONDITION:AddFunctionAll(Function, ...)</strong></a></h2>
 </div>
     
-<p>Add a function that is evaluated.</p>
-
-    
-<p>It must return a <code>#boolean</code> value, <em>i.e.</em> either <code>true</code> or <code>false</code> (or <code>nil</code>).</p>
+<p>Add a callback to the group that passes when all callbacks return <code>true</code>.</p>
 
 <div id= "#Functions##AddFunctionAll" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2607,7 +2629,7 @@ myCondition:AddFunction(isAequalB, a, b)
           </div>
           <div class="w3-half">
               
-<p>The function to call.</p>
+<p>Callback that returns <code>true</code>, <code>false</code>, or <code>nil</code>. A <code>nil</code> result counts as <code>false</code>.</p>
 
           </div>
         </div>
@@ -2619,7 +2641,7 @@ myCondition:AddFunction(isAequalB, a, b)
           </div>
           <div class="w3-half">
               
-<p>(Optional) Parameters passed to the function (if any).</p>
+<p>(Optional) Arguments passed to the callback, including any <code>nil</code> values.</p>
 
           </div>
         </div>
@@ -2630,7 +2652,7 @@ myCondition:AddFunction(isAequalB, a, b)
       </div>
       <div class="w3-half">
         
-<p>Condition function table.</p>
+<p>Callback table. Pass this table to <a href="##(CONDITION).RemoveFunction">CONDITION.RemoveFunction</a>() to remove the callback.</p>
 
       </div>
     </div>
@@ -2645,10 +2667,7 @@ myCondition:AddFunction(isAequalB, a, b)
 <h2><a id="#(CONDITION).AddFunctionAny" ><strong>CONDITION:AddFunctionAny(Function, ...)</strong></a></h2>
 </div>
     
-<p>Add a function that is evaluated.</p>
-
-    
-<p>It must return a <code>#boolean</code> value, <em>i.e.</em> either <code>true</code> or <code>false</code> (or <code>nil</code>).</p>
+<p>Add a callback to the group that passes when any callback returns <code>true</code>.</p>
 
 <div id= "#Functions##AddFunctionAny" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2666,7 +2685,7 @@ myCondition:AddFunction(isAequalB, a, b)
           </div>
           <div class="w3-half">
               
-<p>The function to call.</p>
+<p>Callback that returns <code>true</code>, <code>false</code>, or <code>nil</code>. A <code>nil</code> result counts as <code>false</code>.</p>
 
           </div>
         </div>
@@ -2678,7 +2697,7 @@ myCondition:AddFunction(isAequalB, a, b)
           </div>
           <div class="w3-half">
               
-<p>(Optional) Parameters passed to the function (if any).</p>
+<p>(Optional) Arguments passed to the callback, including any <code>nil</code> values.</p>
 
           </div>
         </div>
@@ -2689,7 +2708,7 @@ myCondition:AddFunction(isAequalB, a, b)
       </div>
       <div class="w3-half">
         
-<p>Condition function table.</p>
+<p>Callback table. Pass this table to <a href="##(CONDITION).RemoveFunction">CONDITION.RemoveFunction</a>() to remove the callback.</p>
 
       </div>
     </div>
@@ -2704,7 +2723,11 @@ myCondition:AddFunction(isAequalB, a, b)
 <h2><a id="#(CONDITION).Evaluate" ><strong>CONDITION:Evaluate(AnyTrue)</strong></a></h2>
 </div>
     
-<p>Evaluate conditon functions.</p>
+<p>Evaluate the callback groups.</p>
+
+    
+<p>Every populated group must pass. With no callbacks, the return value is the one configured by <a href="##(CONDITION).SetNoneResult">CONDITION.SetNoneResult</a>().
+An error raised by an evaluated callback is logged and makes this call return <code>false</code> even when negation is enabled.</p>
 
 <div id= "#Functions##Evaluate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2722,7 +2745,7 @@ myCondition:AddFunction(isAequalB, a, b)
           </div>
           <div class="w3-half">
               
-<p>(Optional) If <code>true</code>, evaluation return <code>true</code> if <em>any</em> condition function returns <code>true</code>. By default, <em>all</em> condition functions must return true.</p>
+<p>(Optional) Override the general group for this call. Use <code>true</code> to require any callback to pass or <code>false</code> to require all callbacks to pass. Defaults to the setting from <a href="##(CONDITION).SetAny">CONDITION.SetAny</a>().</p>
 
           </div>
         </div>
@@ -2733,7 +2756,7 @@ myCondition:AddFunction(isAequalB, a, b)
       </div>
       <div class="w3-half">
         
-<p>Result of condition functions.</p>
+<p>Combined result of the populated groups after applying negation. An empty evaluation returns the configured empty result, and a callback error returns <code>false</code>.</p>
 
       </div>
     </div>
@@ -2748,11 +2771,7 @@ myCondition:AddFunction(isAequalB, a, b)
 <h2><a id="#(CONDITION).IsRandomSuccess" ><strong>CONDITION.IsRandomSuccess(Probability)</strong></a></h2>
 </div>
     
-<p>Function that returns <code>true</code> (success) with a certain probability.</p>
-
-    
-<p>For example, if you specify <code>Probability=80</code> there is an 80% chance that <code>true</code> is returned.
-Technically, a random number between 0 and 100 is created. If the given success probability is less then this number, <code>true</code> is returned.</p>
+<p>Return <code>true</code> with the specified probability.</p>
 
 <div id= "#Functions##IsRandomSuccess" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2770,7 +2789,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>(Optional) Success probability in percent. Default 50 %.</p>
+<p>(Optional) Success probability in percent, from 0 to 100. Defaults to 50.</p>
 
           </div>
         </div>
@@ -2781,7 +2800,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
       </div>
       <div class="w3-half">
         
-<p>Returns <code>true</code> for success and <code>false</code> otherwise.</p>
+<p><code>true</code> if the random draw falls below the specified probability.</p>
 
       </div>
     </div>
@@ -2796,7 +2815,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).IsTimeGreater" ><strong>CONDITION.IsTimeGreater(Time, Absolute)</strong></a></h2>
 </div>
     
-<p>Condition to check if time is greater than a given threshold time.</p>
+<p>Check whether the current simulation time exceeds a threshold.</p>
 
 <div id= "#Functions##IsTimeGreater" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2814,7 +2833,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>Time in seconds.</p>
+<p>Threshold in seconds on the selected clock.</p>
 
           </div>
         </div>
@@ -2827,7 +2846,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>(Optional) If <code>true</code>, abs. mission time from <code>timer.getAbsTime()</code> is checked. Default is relative mission time from <code>timer.getTime()</code>.</p>
+<p>(Optional) If <code>true</code>, use mission time from <code>timer.getAbsTime()</code>. Defaults to model time from <code>timer.getTime()</code>.</p>
 
           </div>
         </div>
@@ -2838,7 +2857,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
       </div>
       <div class="w3-half">
         
-<p>Returns <code>true</code> if time is greater than give the time.</p>
+<p><code>true</code> when the selected clock is strictly past the threshold.</p>
 
       </div>
     </div>
@@ -2897,7 +2916,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).RemoveFunction" ><strong>CONDITION:RemoveFunction(ConditionFunction)</strong></a></h2>
 </div>
     
-<p>Remove a condition function.</p>
+<p>Remove a registered callback from this CONDITION instance.</p>
 
 <div id= "#Functions##RemoveFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2915,7 +2934,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>The condition function to be removed.</p>
+<p>Original callback table returned by <a href="##(CONDITION).AddFunction">CONDITION.AddFunction</a>(), <a href="##(CONDITION).AddFunctionAny">CONDITION.AddFunctionAny</a>(), or <a href="##(CONDITION).AddFunctionAll">CONDITION.AddFunctionAll</a>() on this instance.</p>
 
           </div>
         </div>
@@ -2941,7 +2960,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).RemoveNonPersistant" ><strong>CONDITION:RemoveNonPersistant()</strong></a></h2>
 </div>
     
-<p>Remove all non-persistant condition functions.</p>
+<p>Remove all nonpersistent callbacks from all three groups.</p>
 
 <div id= "#Functions##RemoveNonPersistant" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3031,10 +3050,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).SetAny" ><strong>CONDITION:SetAny(Any)</strong></a></h2>
 </div>
     
-<p>Set that general condition functions return <code>true</code> if <code>any</code> function returns <code>true</code>.</p>
-
-    
-<p>Default is that <em>all</em> functions must return <code>true</code>.</p>
+<p>Set how the general group added through <a href="##(CONDITION).AddFunction">CONDITION.AddFunction</a>() is evaluated.</p>
 
 <div id= "#Functions##SetAny" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3052,7 +3068,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>If <code>true</code>, <em>any</em> condition can be true. Else <em>all</em> conditions must result <code>true</code>.</p>
+<p>If <code>true</code>, the general group passes when any callback returns <code>true</code>. Otherwise all callbacks in the group must return <code>true</code>, which is the default.</p>
 
           </div>
         </div>
@@ -3078,7 +3094,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).SetDefaultPersistence" ><strong>CONDITION:SetDefaultPersistence(IsPersistent)</strong></a></h2>
 </div>
     
-<p>Set whether condition functions are persistent, <em>i.e.</em> are removed.</p>
+<p>Set the default persistence for newly added callbacks.</p>
 
 <div id= "#Functions##SetDefaultPersistence" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3096,7 +3112,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>If <code>true</code>, condition functions are persistent.</p>
+<p>If <code>true</code>, newly added callbacks survive <a href="##(CONDITION).RemoveNonPersistant">CONDITION.RemoveNonPersistant</a>(). Defaults to <code>false</code>.</p>
 
           </div>
         </div>
@@ -3122,7 +3138,10 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).SetNegateResult" ><strong>CONDITION:SetNegateResult(Negate)</strong></a></h2>
 </div>
     
-<p>Negate result.</p>
+<p>Invert the combined result of the callback groups.</p>
+
+    
+<p>Empty evaluations return the value configured by <a href="##(CONDITION).SetNoneResult">CONDITION.SetNoneResult</a>(). A callback error always makes the evaluation return <code>false</code>.</p>
 
 <div id= "#Functions##SetNegateResult" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3140,7 +3159,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>If <code>true</code>, result is negated else  not.</p>
+<p>If <code>true</code>, invert the combined result.</p>
 
           </div>
         </div>
@@ -3166,10 +3185,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION).SetNoneResult" ><strong>CONDITION:SetNoneResult(ReturnValue)</strong></a></h2>
 </div>
     
-<p>Set whether <code>true</code> or <code>false</code> is returned, if no conditions at all were specified.</p>
-
-    
-<p>By default <code>false</code> is returned.</p>
+<p>Set the result of an evaluation with no registered callbacks.</p>
 
 <div id= "#Functions##SetNoneResult" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3187,7 +3203,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>Returns this boolean.</p>
+<p>Result to return for an empty evaluation. Defaults to <code>false</code>.</p>
 
           </div>
         </div>
@@ -3210,10 +3226,61 @@ Technically, a random number between 0 and 100 is created. If the given success 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(CONDITION)._CallCondition" ><strong>CONDITION:_CallCondition(condition)</strong></a></h2>
+</div>
+    
+<p>Call a condition callback with its arguments and log any Lua error it raises.</p>
+
+<div id= "#Functions##_CallCondition" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CONDITION</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CONDITION.Function)">#CONDITION.Function</a>
+            <strong><strong>condition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Callback registration.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+        </div>
+        <div class="w3-half">
+          
+<p>Callback result (<code>true</code>, <code>false</code>, or <code>nil</code>). Returns <code>false</code> on error.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Whether the callback raised a Lua error.</p>
+
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(CONDITION)._CreateCondition" ><strong>CONDITION:_CreateCondition(Ftype, Function, ...)</strong></a></h2>
 </div>
     
-<p>Create conditon function object.</p>
+<p>Create a callback registration with the original argument count.</p>
 
 <div id= "#Functions##_CreateCondition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3231,7 +3298,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>Function type: 0=Gen, 1=All, 2=Any.</p>
+<p>Function type: 0=Gen, 1=Any, 2=All.</p>
 
           </div>
         </div>
@@ -3282,7 +3349,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION)._EvalConditionsAll" ><strong>CONDITION:_EvalConditionsAll(functions)</strong></a></h2>
 </div>
     
-<p>Check if all given condition are true.</p>
+<p>Check whether all callbacks in a group pass.</p>
 
 <div id= "#Functions##_EvalConditionsAll" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3300,20 +3367,28 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>Functions to evaluate.</p>
+<p>Callbacks to evaluate.</p>
 
           </div>
         </div>
-    <h2><strong>Return value:</strong></h2>
+    <h2><strong>Return values:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p>#boolean:</p>
-      </div>
-      <div class="w3-half">
-        
-<p>If true, all conditions were true (or functions was empty/nil). Returns false if at least one condition returned false.</p>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Whether all callbacks passed. An empty group passes. The first failing callback ends the evaluation of this group.</p>
 
-      </div>
+        </div>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Whether an evaluated callback raised a Lua error.</p>
+
+        </div>
     </div>
 </div>
 
@@ -3326,7 +3401,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
 <h2><a id="#(CONDITION)._EvalConditionsAny" ><strong>CONDITION:_EvalConditionsAny(functions)</strong></a></h2>
 </div>
     
-<p>Check if any of the given conditions is true.</p>
+<p>Check whether any callback in a group passes.</p>
 
 <div id= "#Functions##_EvalConditionsAny" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3344,20 +3419,28 @@ Technically, a random number between 0 and 100 is created. If the given success 
           </div>
           <div class="w3-half">
               
-<p>Functions to evaluate.</p>
+<p>Callbacks to evaluate.</p>
 
           </div>
         </div>
-    <h2><strong>Return value:</strong></h2>
+    <h2><strong>Return values:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p>#boolean:</p>
-      </div>
-      <div class="w3-half">
-        
-<p>If true, at least one condition is true (or functions was emtpy/nil).</p>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Whether a callback passed or the group was empty. The first passing callback ends the evaluation of this group.</p>
 
-      </div>
+        </div>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Whether an evaluated callback raised a Lua error.</p>
+
+        </div>
     </div>
 </div>
 
@@ -3440,7 +3523,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
     #boolean
 <a id="#(CONDITION).isAny" ><strong>CONDITION.isAny</strong></a>
     
-<p>General functions are evaluated as any condition.</p>
+<p>Whether any callback in the general group can make that group pass.</p>
 
 </div>
 
@@ -3473,7 +3556,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
     #boolean
 <a id="#(CONDITION).negateResult" ><strong>CONDITION.negateResult</strong></a>
     
-<p>Negate result of evaluation.</p>
+<p>Whether to invert the combined group result.</p>
 
 </div>
 
@@ -3484,7 +3567,7 @@ Technically, a random number between 0 and 100 is created. If the given success 
     #boolean
 <a id="#(CONDITION).noneResult" ><strong>CONDITION.noneResult</strong></a>
     
-<p>Boolean that is returned if no condition functions at all were specified.</p>
+<p>Result returned when all three callback groups are empty. Defaults to <code>false</code>.</p>
 
 </div>
 
@@ -7383,7 +7466,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #table
 <a id="#(CONDITION.Function).arg" ><strong>CONDITION.Function.arg</strong></a>
     
-<p>(Optional) Arguments passed to the condition callback function if any.</p>
+<p>Arguments passed to the callback.</p>
 
 </div>
 
@@ -7394,7 +7477,18 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #function
 <a id="#(CONDITION.Function).func" ><strong>CONDITION.Function.func</strong></a>
     
-<p>Callback function to check for a condition. Must return a <code>#boolean</code>.</p>
+<p>Callback that returns <code>true</code>, <code>false</code>, or <code>nil</code>. A <code>nil</code> result counts as <code>false</code>.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(CONDITION.Function).narg" ><strong>CONDITION.Function.narg</strong></a>
+    
+<p>Number of arguments passed to the condition callback function (including <code>nil</code> values).</p>
 
 </div>
 
@@ -7413,10 +7507,10 @@ When moose is loading dynamically (for moose class development), tracing is swit
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #string
+    #number
 <a id="#(CONDITION.Function).type" ><strong>CONDITION.Function.type</strong></a>
     
-<p>Type of the condition function: "gen", "any", "all".</p>
+<p>Type of the condition function: 0=general (<code>AddFunction</code>), 1=any (<code>AddFunctionAny</code>), 2=all (<code>AddFunctionAll</code>).</p>
 
 </div>
 
@@ -7427,7 +7521,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #number
 <a id="#(CONDITION.Function).uid" ><strong>CONDITION.Function.uid</strong></a>
     
-<p>Unique ID of the condition function.</p>
+<p>ID of the callback within this CONDITION instance.</p>
 
 </div>
 
