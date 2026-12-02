@@ -1443,9 +1443,8 @@
 <p><strong>Main Features:</strong></p>
 
 <ul>
-    <li>Path from A to B</li>
-    <li>Arbitrary number of points</li>
-    <li>Automatically from lines drawtool</li>
+    <li>Build a path from an ordered list of points or a Mission Editor line drawing.</li>
+    <li>Measure the path and display its segments and points on the F10 map.</li>
 </ul>
 
 <hr/>
@@ -1467,7 +1466,7 @@
 
 <h1>The PATHLINE Concept</h1>
 
-<p>List of points defining a path from A to B.</p>
+<p>A pathline is a sequence of points connected by straight segments.</p>
 </td>
       </tr>
     </table>
@@ -1484,24 +1483,26 @@
 
 <h1>The PATHLINE Concept</h1>
 
-<p>List of points defining a path from A to B.</p>
+<p>A pathline is a sequence of points connected by straight segments.</p>
 
     
-<p>The pathline can consist of multiple points. Each point holds the information of its position, the surface type, the land height
-and the water depth (if over sea).</p>
+<p>Each point stores its 2D and 3D positions, surface type, surface height, and water depth.</p>
 
-<p>Line drawings created in the mission editor are automatically registered as pathlines and stored in the MOOSE database.
-They can be accessed with the <a href="##(PATHLINE).FindByName">PATHLINE.FindByName</a> and <a href="##(PATHLINE).AddPointFromVec3">PATHLINE.AddPointFromVec3</a></p>
+<h1>Constructor</h1>
 
-<p>For a given table of 2D or 3D positions, a new PATHLINE object can be created with the <a href="##(PATHLINE).NewFromVec2Array">PATHLINE.NewFromVec2Array</a> or <a href="##(PATHLINE).NewFromVec3Array">PATHLINE.NewFromVec3Array</a>, respectively.</p>
+<p>Use <a href="##(PATHLINE).New">PATHLINE.New</a>() for an empty path and <a href="##(PATHLINE).AddPointFromVec2">PATHLINE.AddPointFromVec2</a>() or <a href="##(PATHLINE).AddPointFromVec3">PATHLINE.AddPointFromVec3</a>() to append points.
+Use <a href="##(PATHLINE).NewFromVec2Array">PATHLINE.NewFromVec2Array</a>() or <a href="##(PATHLINE).NewFromVec3Array">PATHLINE.NewFromVec3Array</a>() to create a path from an existing array of positions.</p>
 
 <h1>Line Drawings</h1>
 
-<p>The most convenient way to create a pathline is the draw panel feature in the DCS mission editor. You can select "Line" and then "Segments", "Segment" or "Free" to draw your lines.
-These line drawings are then automatically added to the MOOSE database as PATHLINE objects and can be retrieved with the <a href="##(PATHLINE).FindByName">PATHLINE.FindByName</a>(<code>true</code>) function. The mark points contain information of the surface type, land height and 
-water depth.</p>
+<p>In the Mission Editor Draw panel, select <strong>Line</strong> and choose <strong>Segments</strong>, <strong>Segment</strong>, or <strong>Free</strong>.
+MOOSE registers drawings with at least two points. Use <a href="##(PATHLINE).FindByName">PATHLINE.FindByName</a>() with the name assigned in the Draw panel.
+For a closed drawing, MOOSE repeats the first point at the end if needed, so drawing and measuring the path include the closing segment.</p>
 
-<p>To remove the marks, use <a href="##(PATHLINE).MarkPoints">PATHLINE.MarkPoints</a>(<code>false</code>).</p>
+<h1>F10 Map</h1>
+
+<p>Use <a href="##(PATHLINE).DrawLine">PATHLINE.DrawLine</a>() to draw or replace the path's line segments and <a href="##(PATHLINE).UnDrawLine">PATHLINE.UnDrawLine</a>() to remove them.
+Use <a href="##(PATHLINE).MarkPoints">PATHLINE.MarkPoints</a>() to label points with their surface type, surface height, and water depth. Pass <code>false</code> to remove those labels.</p>
 
 
 </div>
@@ -1540,25 +1541,25 @@ water depth.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).DrawLine">PATHLINE:DrawLine(Recipient, Color, LineType)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Draw line on F10 map.</p>
+<p>Draw this path on the F10 map and replace its existing line segments.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).FindByName">PATHLINE:FindByName(Name)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Find a pathline in the database.</p>
+<p>Look up a registered pathline by name.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).GetCoordinates">PATHLINE:GetCoordinates()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get COORDINATES of pathline.</p>
+<p>Create a COORDINATE for each point in path order.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).GetLength">PATHLINE:GetLength(Project2D)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Calculate the length of the line.</p>
+<p>Calculate the sum of the distances between consecutive points.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1594,55 +1595,55 @@ water depth.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).GetPoints">PATHLINE:GetPoints()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get points of pathline.</p>
+<p>Return the path's stored point records, including positions and surface data.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).GetPoints2D">PATHLINE:GetPoints2D()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get 2D points of pathline.</p>
+<p>Get the 2D positions in path order.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).GetPoints3D">PATHLINE:GetPoints3D()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get 3D points of pathline.</p>
+<p>Get the 3D positions in path order.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).MarkPoints">PATHLINE:MarkPoints(Switch)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Mark points on F10 map.</p>
+<p>Draw, replace, or remove this path's point markers on the F10 map.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).New">PATHLINE:New(Name)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create a new PATHLINE object.</p>
+<p>Create an empty pathline.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).NewFromVec2Array">PATHLINE:NewFromVec2Array(Name, Vec2Array)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create a new PATHLINE object from a given list of 2D points.</p>
+<p>Create a pathline from a list of 2D points.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).NewFromVec3Array">PATHLINE:NewFromVec3Array(Name, Vec3Array)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create a new PATHLINE object from a given list of 3D points.</p>
+<p>Create a pathline from a list of 3D points, preserving their altitudes.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).UnDrawLine">PATHLINE:UnDrawLine(Delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove line on F10 map.</p>
+<p>Remove this path's line segments from the F10 map.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE)._CreatePoint">PATHLINE:_CreatePoint(Vec)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get 3D points of pathline.</p>
+<p>Create a point of the pathline.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1660,7 +1661,7 @@ water depth.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE).points">PATHLINE.points</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>List of 3D points defining the path.</p>
+<p>Ordered list of <a href="##(PATHLINE).Point">PATHLINE.Point</a> records defining the path.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2317,7 +2318,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PATHLINE.Point).landHeight">PATHLINE.Point.landHeight</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Land height in meters.</p>
+<p>Surface height in meters.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2407,7 +2408,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #table
 <a id="#(PATHLINE).points" ><strong>PATHLINE.points</strong></a>
     
-<p>List of 3D points defining the path.</p>
+<p>Ordered list of <a href="##(PATHLINE).Point">PATHLINE.Point</a> records defining the path.</p>
 
 </div>
 
@@ -2497,7 +2498,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>The 3D vector (x,y) to add.</p>
+<p>The 3D vector (x,y,z) to add.</p>
 
           </div>
         </div>
@@ -2523,7 +2524,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).DrawLine" ><strong>PATHLINE:DrawLine(Recipient, Color, LineType)</strong></a></h2>
 </div>
     
-<p>Draw line on F10 map.</p>
+<p>Draw this path on the F10 map and replace its existing line segments.</p>
+
+    
+<p>Segments already scheduled for removal by <a href="##(PATHLINE).UnDrawLine">PATHLINE.UnDrawLine</a>() remain visible until their delay expires.
+Point markers are managed separately by <a href="##(PATHLINE).MarkPoints">PATHLINE.MarkPoints</a>().</p>
 
 <div id= "#Functions##DrawLine" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2541,7 +2546,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Recipent of the line: -1=All.</p>
+<p>(Optional) Coalition that can see the lines. Defaults to <code>-1</code> for all coalitions.</p>
 
           </div>
         </div>
@@ -2554,7 +2559,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(optional) Color as RGB table plus alpha value. Default {1, 0, 0, 1.0}.</p>
+<p>(Optional) RGB color with an alpha value. Defaults to <code>{1, 0, 0, 1.0}</code>.</p>
 
           </div>
         </div>
@@ -2567,7 +2572,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(optional) Line type: 1=Solid (default).</p>
+<p>(Optional) Line style. Defaults to <code>1</code> for a solid line.</p>
 
           </div>
         </div>
@@ -2593,7 +2598,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).FindByName" ><strong>PATHLINE:FindByName(Name)</strong></a></h2>
 </div>
     
-<p>Find a pathline in the database.</p>
+<p>Look up a registered pathline by name.</p>
 
 <div id= "#Functions##FindByName" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2622,7 +2627,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>The registered pathline, or <code>nil</code> if the name was not found.</p>
 
       </div>
     </div>
@@ -2637,10 +2642,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).GetCoordinates" ><strong>PATHLINE:GetCoordinates()</strong></a></h2>
 </div>
     
-<p>Get COORDINATES of pathline.</p>
-
-    
-<p>Note that COORDINATE objects are created when calling this function. That does involve deep copy calls and can have an impact on performance if done too often.</p>
+<p>Create a COORDINATE for each point in path order.</p>
 
 <div id= "#Functions##GetCoordinates" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2651,10 +2653,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
+        <p>#list&lt;Core.Point#COORDINATE&gt;:</p>
       </div>
       <div class="w3-half">
         
-<p><Core.Point#COORDINATE> List of COORDINATES points.</p>
+<p>List of newly created coordinates.</p>
 
       </div>
     </div>
@@ -2669,7 +2672,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).GetLength" ><strong>PATHLINE:GetLength(Project2D)</strong></a></h2>
 </div>
     
-<p>Calculate the length of the line.</p>
+<p>Calculate the sum of the distances between consecutive points.</p>
 
 <div id= "#Functions##GetLength" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2687,7 +2690,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Calculate 2D distance between points.</p>
+<p>(Optional) If <code>true</code>, use horizontal distances. Defaults to 3D distances.</p>
 
           </div>
         </div>
@@ -2698,7 +2701,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>Length in meters.</p>
+<p>Path length in meters, or <code>0</code> for a path with fewer than two points.</p>
 
       </div>
     </div>
@@ -2791,7 +2794,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>The n-th point.</p>
+<p>(Optional) One-based point index. Defaults to <code>1</code>.</p>
 
           </div>
         </div>
@@ -2802,7 +2805,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>Position in 3D.</p>
+<p>The 2D position, or <code>nil</code> if no point exists at that index.</p>
 
       </div>
     </div>
@@ -2835,7 +2838,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>The n-th point.</p>
+<p>(Optional) One-based point index. Defaults to <code>1</code>.</p>
 
           </div>
         </div>
@@ -2846,7 +2849,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>Position in 3D.</p>
+<p>The 3D position, or <code>nil</code> if no point exists at that index.</p>
 
       </div>
     </div>
@@ -2879,7 +2882,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(optional) The index of the point. Default is the first point.</p>
+<p>(Optional) One-based point index. Defaults to <code>1</code>.</p>
 
           </div>
         </div>
@@ -2890,7 +2893,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>Point.</p>
+<p>The point record, or <code>nil</code> if no point exists at that index.</p>
 
       </div>
     </div>
@@ -2905,10 +2908,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).GetPoints" ><strong>PATHLINE:GetPoints()</strong></a></h2>
 </div>
     
-<p>Get points of pathline.</p>
-
-    
-<p>Not that points are tables, that contain more information as just the 2D or 3D position but also the surface type etc.</p>
+<p>Return the path's stored point records, including positions and surface data.</p>
 
 <div id= "#Functions##GetPoints" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2923,7 +2923,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
       </div>
       <div class="w3-half">
         
-<p>List of points.</p>
+<p>Point records in path order.</p>
 
       </div>
     </div>
@@ -2938,7 +2938,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).GetPoints2D" ><strong>PATHLINE:GetPoints2D()</strong></a></h2>
 </div>
     
-<p>Get 2D points of pathline.</p>
+<p>Get the 2D positions in path order.</p>
 
 <div id= "#Functions##GetPoints2D" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2949,10 +2949,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
+        <p>#list&lt;DCS#Vec2&gt;:</p>
       </div>
       <div class="w3-half">
         
-<p><DCS#Vec2> List of DCS#Vec2 points.</p>
+<p>List of stored 2D positions.</p>
 
       </div>
     </div>
@@ -2967,7 +2968,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).GetPoints3D" ><strong>PATHLINE:GetPoints3D()</strong></a></h2>
 </div>
     
-<p>Get 3D points of pathline.</p>
+<p>Get the 3D positions in path order.</p>
 
 <div id= "#Functions##GetPoints3D" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2978,10 +2979,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
+        <p>#list&lt;DCS#Vec3&gt;:</p>
       </div>
       <div class="w3-half">
         
-<p><DCS#Vec3> List of DCS#Vec3 points.</p>
+<p>List of stored 3D positions.</p>
 
       </div>
     </div>
@@ -2996,7 +2998,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).MarkPoints" ><strong>PATHLINE:MarkPoints(Switch)</strong></a></h2>
 </div>
     
-<p>Mark points on F10 map.</p>
+<p>Draw, replace, or remove this path's point markers on the F10 map.</p>
 
 <div id= "#Functions##MarkPoints" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3014,7 +3016,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>If <code>true</code> or nil, set marks. If <code>false</code>, remove marks.</p>
+<p>(Optional) Draw or replace point markers when <code>true</code>. Remove them when <code>false</code>. Defaults to <code>true</code>.</p>
 
           </div>
         </div>
@@ -3040,10 +3042,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).New" ><strong>PATHLINE:New(Name)</strong></a></h2>
 </div>
     
-<p>Create a new PATHLINE object.</p>
-
-    
-<p>Points need to be added later.</p>
+<p>Create an empty pathline.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3061,7 +3060,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Name of the path.</p>
+<p>(Optional) Path name. Defaults to <code>"Unknown Path"</code>.</p>
 
           </div>
         </div>
@@ -3087,7 +3086,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).NewFromVec2Array" ><strong>PATHLINE:NewFromVec2Array(Name, Vec2Array)</strong></a></h2>
 </div>
     
-<p>Create a new PATHLINE object from a given list of 2D points.</p>
+<p>Create a pathline from a list of 2D points.</p>
+
+    
+<p>The altitude of each point is taken from the terrain.</p>
 
 <div id= "#Functions##NewFromVec2Array" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3105,7 +3107,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Name of the pathline.</p>
+<p>(Optional) Path name. Pass <code>nil</code> to use <code>"Unknown Path"</code>.</p>
 
           </div>
         </div>
@@ -3118,7 +3120,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>List of DCS#Vec2 points.</p>
+<p>Ordered array of DCS#Vec2 positions.</p>
 
           </div>
         </div>
@@ -3144,7 +3146,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).NewFromVec3Array" ><strong>PATHLINE:NewFromVec3Array(Name, Vec3Array)</strong></a></h2>
 </div>
     
-<p>Create a new PATHLINE object from a given list of 3D points.</p>
+<p>Create a pathline from a list of 3D points, preserving their altitudes.</p>
 
 <div id= "#Functions##NewFromVec3Array" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3162,7 +3164,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Name of the pathline.</p>
+<p>(Optional) Path name. Pass <code>nil</code> to use <code>"Unknown Path"</code>.</p>
 
           </div>
         </div>
@@ -3175,7 +3177,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>List of DCS#Vec3 points.</p>
+<p>Ordered array of DCS#Vec3 positions.</p>
 
           </div>
         </div>
@@ -3201,7 +3203,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE).UnDrawLine" ><strong>PATHLINE:UnDrawLine(Delay)</strong></a></h2>
 </div>
     
-<p>Remove line on F10 map.</p>
+<p>Remove this path's line segments from the F10 map.</p>
+
+    
+<p>Delayed removal applies to the segments tracked at the time of this call. Redrawing creates new segments with their own IDs.</p>
 
 <div id= "#Functions##UnDrawLine" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3219,7 +3224,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds before line is removed.</p>
+<p>(Optional) Seconds to wait before removing these segments. Defaults to immediate removal.</p>
 
           </div>
         </div>
@@ -3245,7 +3250,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(PATHLINE)._CreatePoint" ><strong>PATHLINE:_CreatePoint(Vec)</strong></a></h2>
 </div>
     
-<p>Get 3D points of pathline.</p>
+<p>Create a point of the pathline.</p>
 
 <div id= "#Functions##_CreatePoint" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3325,7 +3330,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #table
 <a id="#(PATHLINE).points" ><strong>PATHLINE.points</strong></a>
     
-<p>List of 3D points defining the path.</p>
+<p>Ordered list of <a href="##(PATHLINE).Point">PATHLINE.Point</a> records defining the path.</p>
 
 </div>
 
@@ -7213,7 +7218,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
         <div id= "#Types##PATHLINE.Point" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p>Point of line.</p>
+<p>Point on the pathline.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -7235,7 +7240,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #number
 <a id="#(PATHLINE.Point).landHeight" ><strong>PATHLINE.Point.landHeight</strong></a>
     
-<p>Land height in meters.</p>
+<p>Surface height in meters.</p>
 
 </div>
 
