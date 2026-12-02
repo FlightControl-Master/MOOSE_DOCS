@@ -1501,25 +1501,25 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).ActivateICLS">BEACON:ActivateICLS(Channel, Callsign, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Activates an ICLS BEACON.</p>
+<p>Activates ICLS on a supported aircraft carrier.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).ActivateLink4">BEACON:ActivateLink4(Frequency, Morse, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Activates a LINK4 BEACON.</p>
+<p>Activates Link4 on a supported aircraft carrier.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).ActivateTACAN">BEACON:ActivateTACAN(Channel, Mode, Message, Bearing, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Activates a TACAN BEACON.</p>
+<p>Activates TACAN on a supported controllable.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).BeaconName">BEACON.BeaconName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Name of the current radio transmission, or <code>nil</code> if none is running.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1531,32 +1531,37 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).New">BEACON:New(Positionable)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create a new BEACON Object.</p>
+<p>Creates an inactive BEACON for the given positionable.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).Positionable">BEACON.Positionable</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>The <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a> that will receive radio capabilities.</p>
+<p>The source of the beacon. Controller beacons require a supported CONTROLLABLE.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).RadioBeacon">BEACON:RadioBeacon(FileName, Frequency, Modulation, Power, BeaconDuration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Activates a general purpose Radio Beacon
-This uses the very generic singleton function "trigger.action.radioTransmission()" provided by DCS to broadcast a sound file on a specific frequency.</p>
+<p>Starts a looped radio transmission at the positionable's current location using <code>trigger.action.radioTransmission()</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).StopAATACAN">BEACON:StopAATACAN()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the AA TACAN BEACON</p>
+<p>Stops the active TACAN beacon of the controllable.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).StopRadioBeacon">BEACON:StopRadioBeacon()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the Radio Beacon</p>
+<p>Stops this BEACON's current <a href="##(BEACON).RadioBeacon">BEACON.RadioBeacon</a>() transmission.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).StopTokens">BEACON.StopTokens</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Token of the latest scheduled stop for each beacon system ("TACAN", "ICLS", "Link4").</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1574,19 +1579,25 @@ This uses the very generic singleton function "trigger.action.radioTransmission(
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).UniqueName">BEACON.UniqueName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Counter to make the unique naming work.</p>
+<p>Shared counter used to name radio transmissions.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON)._ScheduleStop">BEACON:_ScheduleStop(System, Duration, StopFunction)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Applies the new duration for one controller beacon system.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON)._TACANToFrequency">BEACON:_TACANToFrequency(TACANChannel, TACANMode)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Converts a TACAN Channel/Mode couple into a frequency in Hz</p>
+<p>[Internal] Converts a TACAN channel and mode into a frequency.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON).name">BEACON.name</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Name of the positionable.</p>
 </td>
           </tr>
         </table>
@@ -2265,27 +2276,15 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON.System).PRGM_GLIDESLOPE">BEACON.System.PRGM_GLIDESLOPE</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>PRGM glide slope.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON.System).PRGM_LOCALIZER">BEACON.System.PRGM_LOCALIZER</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>PRGM localizer.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON.System).PRMG_GLIDESLOPE">BEACON.System.PRMG_GLIDESLOPE</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>PRMG glide slope.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(BEACON.System).PRMG_LOCALIZER">BEACON.System.PRMG_LOCALIZER</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>PRMG localizer.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2496,28 +2495,46 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
   
 <p><em>In order for the light to shine so brightly, the darkness must be present.</em> -- Francis Bacon</p>
 
-<p>After attaching a <a href="##(BEACON)">#BEACON</a> to your <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>, you need to select the right function to activate the kind of beacon you want.</p>
+<p>Obtain a BEACON with <a href="Wrapper.Positionable.html##(POSITIONABLE).GetBeacon">Wrapper.Positionable#POSITIONABLE.GetBeacon</a>().</p>
 
   
-<p>There are two types of BEACONs available : the (aircraft) TACAN Beacon and the general purpose Radio Beacon.
-Note that in both case, you can set an optional parameter : the <code>BeaconDuration</code>. This can be very useful to simulate the battery time if your BEACON is
-attach to a cargo crate, for example. </p>
+<p>Keep the returned object for later calls because <code>GetBeacon()</code> creates a new instance each time.</p>
 
-<h2>Aircraft TACAN Beacon usage</h2>
+<h2>Controller beacons</h2>
 
-<p>This beacon only works with airborne <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a> or a <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>. Use <a href="##(BEACON).ActivateTACAN">BEACON.ActivateTACAN</a>() to set the beacon parameters and start the beacon.
-Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it.</p>
+<p>TACAN, ICLS and Link4 use the controller of a <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a> that supports the selected system.</p>
 
-<h2>General Purpose Radio Beacon usage</h2>
+<ul>
+    <li><a href="##(BEACON).ActivateTACAN">BEACON.ActivateTACAN</a>() selects the TACAN system for an aircraft or other supported controllable. Stop it with <a href="Wrapper.Controllable.html##(CONTROLLABLE).CommandDeactivateBeacon">Wrapper.Controllable#CONTROLLABLE.CommandDeactivateBeacon</a>() on the controllable.</li>
+    <li><a href="##(BEACON).ActivateICLS">BEACON.ActivateICLS</a>() starts ICLS on a supported aircraft carrier. Stop it with <a href="Wrapper.Controllable.html##(CONTROLLABLE).CommandDeactivateICLS">Wrapper.Controllable#CONTROLLABLE.CommandDeactivateICLS</a>() on the controllable.</li>
+    <li><a href="##(BEACON).ActivateLink4">BEACON.ActivateLink4</a>() starts Link4 on a supported aircraft carrier. Stop it with <a href="Wrapper.Controllable.html##(CONTROLLABLE).CommandDeactivateLink4">Wrapper.Controllable#CONTROLLABLE.CommandDeactivateLink4</a>() on the controllable.</li>
+</ul>
 
-<p>This beacon will work with any <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>, but **it won't follow the <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>** ! This means that you should only use it with
-<a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> that don't move, or move very slowly. Use <a href="##(BEACON).RadioBeacon">BEACON.RadioBeacon</a>() to set the beacon parameters and start the beacon.
-Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it.</p>
+<p>A positive duration schedules a stop in seconds. A duration of <code>0</code> or less stops the beacon immediately after activation. Omit the duration to leave the beacon running until stopped.
+Reactivating the same system on the same BEACON instance makes the earlier scheduled stop ineffective, even when the new call omits the duration.
+The legacy <a href="##(BEACON).AATACAN">BEACON.AATACAN</a>() counts as TACAN and shares the scheduled stop with <a href="##(BEACON).ActivateTACAN">BEACON.ActivateTACAN</a>().</p>
+
+<h2>General-purpose radio beacons</h2>
+
+<p><a href="##(BEACON).RadioBeacon">BEACON.RadioBeacon</a>() broadcasts a looped mission audio file from the position of a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> at activation.
+The transmission stays at that location. A successful start replaces the current transmission of this BEACON.
+Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop the transmission manually.</p>
 
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(BEACON).BeaconName" ><strong>BEACON.BeaconName</strong></a>
+    
+<p>Name of the current radio transmission, or <code>nil</code> if none is running.</p>
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -2532,10 +2549,21 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a>
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
 <a id="#(BEACON).Positionable" ><strong>BEACON.Positionable</strong></a>
     
-<p>The <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a> that will receive radio capabilities.</p>
+<p>The source of the beacon. Controller beacons require a supported CONTROLLABLE.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(BEACON).StopTokens" ><strong>BEACON.StopTokens</strong></a>
+    
+<p>Token of the latest scheduled stop for each beacon system ("TACAN", "ICLS", "Link4").</p>
 
 </div>
 
@@ -2568,7 +2596,7 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
     #number
 <a id="#(BEACON).UniqueName" ><strong>BEACON.UniqueName</strong></a>
     
-<p>Counter to make the unique naming work.</p>
+<p>Shared counter used to name radio transmissions.</p>
 
 </div>
 
@@ -2576,10 +2604,10 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(BEACON).name" ><strong>BEACON.name</strong></a>
     
-
+<p>Name of the positionable.</p>
 
 </div>
 
@@ -2614,7 +2642,7 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
           </div>
           <div class="w3-half">
               
-<p>(the "10" part in "10Y"). Note that AA TACAN are only available on Y Channels</p>
+<p>TACAN channel number. This legacy method uses <code>Y</code> mode.</p>
 
           </div>
         </div>
@@ -2640,7 +2668,7 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
           </div>
           <div class="w3-half">
               
-<p>Can the BEACON be homed on ?</p>
+<p>(Optional) Pass <code>true</code> to request bearing information on supported aircraft.</p>
 
           </div>
         </div>
@@ -2653,7 +2681,7 @@ Use <a href="##(BEACON).StopRadioBeacon">BEACON.StopRadioBeacon</a>() to stop it
           </div>
           <div class="w3-half">
               
-<p>How long will the beacon last in seconds. Omit for forever.</p>
+<p>(Optional) Seconds until deactivation. A value of <code>0</code> or less stops immediately. Omit to keep the beacon running until stopped.</p>
 
           </div>
         </div>
@@ -2686,10 +2714,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
 <h2><a id="#(BEACON).ActivateICLS" ><strong>BEACON:ActivateICLS(Channel, Callsign, Duration)</strong></a></h2>
 </div>
     
-<p>Activates an ICLS BEACON.</p>
-
-    
-<p>The unit the BEACON is attached to should be an aircraft carrier supporting this system.</p>
+<p>Activates ICLS on a supported aircraft carrier.</p>
 
 <div id= "#Functions##ActivateICLS" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2720,7 +2745,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The Message that is going to be coded in Morse and broadcasted by the beacon.</p>
+<p>Beacon identification passed to the controller.</p>
 
           </div>
         </div>
@@ -2733,7 +2758,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>How long will the beacon last in seconds. Omit for forever.</p>
+<p>(Optional) Seconds until deactivation. A value of <code>0</code> or less stops immediately. Omit to keep the beacon running until stopped.</p>
 
           </div>
         </div>
@@ -2759,10 +2784,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
 <h2><a id="#(BEACON).ActivateLink4" ><strong>BEACON:ActivateLink4(Frequency, Morse, Duration)</strong></a></h2>
 </div>
     
-<p>Activates a LINK4 BEACON.</p>
-
-    
-<p>The unit the BEACON is attached to should be an aircraft carrier supporting this system.</p>
+<p>Activates Link4 on a supported aircraft carrier.</p>
 
 <div id= "#Functions##ActivateLink4" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2780,7 +2802,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>LINK4 FRequency in MHz, eg 336.</p>
+<p>(Optional) Link4 frequency in MHz. Defaults to <code>336</code>.</p>
 
           </div>
         </div>
@@ -2793,7 +2815,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The ID that is going to be coded in Morse and broadcasted by the beacon.</p>
+<p>(Optional) Beacon identification. Defaults to <code>"LNK"</code>.</p>
 
           </div>
         </div>
@@ -2806,7 +2828,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>How long will the beacon last in seconds. Omit for forever.</p>
+<p>(Optional) Seconds until deactivation. A value of <code>0</code> or less stops immediately. Omit to keep the beacon running until stopped.</p>
 
           </div>
         </div>
@@ -2832,7 +2854,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
 <h2><a id="#(BEACON).ActivateTACAN" ><strong>BEACON:ActivateTACAN(Channel, Mode, Message, Bearing, Duration)</strong></a></h2>
 </div>
     
-<p>Activates a TACAN BEACON.</p>
+<p>Activates TACAN on a supported controllable.</p>
 
 <div id= "#Functions##ActivateTACAN" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2850,7 +2872,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>TACAN channel, i.e. the "10" part in "10Y".</p>
+<p>TACAN channel number, such as <code>10</code> for <code>10Y</code>.</p>
 
           </div>
         </div>
@@ -2863,7 +2885,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>TACAN mode, i.e. the "Y" part in "10Y".</p>
+<p>(Optional) TACAN mode <code>X</code> or <code>Y</code>. Defaults to <code>Y</code>.</p>
 
           </div>
         </div>
@@ -2876,7 +2898,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The Message that is going to be coded in Morse and broadcasted by the beacon.</p>
+<p>(Optional) Beacon identification callsign.</p>
 
           </div>
         </div>
@@ -2889,7 +2911,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>If true, beacon provides bearing information. If false (or nil), only distance information is available.</p>
+<p>(Optional) Pass <code>true</code> to request bearing information on supported controllables.</p>
 
           </div>
         </div>
@@ -2902,7 +2924,7 @@ myBeacon:AATACAN(20, "TEXACO", true) -- Activate the beacon</code></pre>
           </div>
           <div class="w3-half">
               
-<p>How long will the beacon last in seconds. Omit for forever.</p>
+<p>(Optional) Seconds until deactivation. A value of <code>0</code> or less stops immediately. Omit to keep the beacon running until stopped.</p>
 
           </div>
         </div>
@@ -2935,11 +2957,10 @@ myBeacon:ActivateTACAN(20, "Y", "TEXACO", true) -- Activate the beacon</code></p
 <h2><a id="#(BEACON).New" ><strong>BEACON:New(Positionable)</strong></a></h2>
 </div>
     
-<p>Create a new BEACON Object.</p>
+<p>Creates an inactive BEACON for the given positionable.</p>
 
     
-<p>This doesn't activate the beacon, though, use <a href="##(BEACON).ActivateTACAN">BEACON.ActivateTACAN</a> etc.
-If you want to create a BEACON, you probably should use <a href="Wrapper.Positionable.html##(POSITIONABLE).GetBeacon">Wrapper.Positionable#POSITIONABLE.GetBeacon</a>() instead.</p>
+<p><a href="Wrapper.Positionable.html##(POSITIONABLE).GetBeacon">Wrapper.Positionable#POSITIONABLE.GetBeacon</a>() also creates a new instance.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2957,7 +2978,7 @@ If you want to create a BEACON, you probably should use <a href="Wrapper.Positio
           </div>
           <div class="w3-half">
               
-<p>The <a href="Wrapper.Positionable.html">Wrapper.Positionable</a> that will receive radio capabilities.</p>
+<p>Source object for the beacon.</p>
 
           </div>
         </div>
@@ -2968,7 +2989,7 @@ If you want to create a BEACON, you probably should use <a href="Wrapper.Positio
       </div>
       <div class="w3-half">
         
-<p>Beacon object or #nil if the positionable is invalid.</p>
+<p>The new beacon, or <code>nil</code> if the provided object has no position.</p>
 
       </div>
     </div>
@@ -2983,18 +3004,22 @@ If you want to create a BEACON, you probably should use <a href="Wrapper.Positio
 <h2><a id="#(BEACON).RadioBeacon" ><strong>BEACON:RadioBeacon(FileName, Frequency, Modulation, Power, BeaconDuration)</strong></a></h2>
 </div>
     
-<p>Activates a general purpose Radio Beacon
-This uses the very generic singleton function "trigger.action.radioTransmission()" provided by DCS to broadcast a sound file on a specific frequency.</p>
+<p>Starts a looped radio transmission at the positionable's current location using <code>trigger.action.radioTransmission()</code>.</p>
 
     
-<p>Although any frequency could be used, only a few DCS Modules can home on radio beacons at the time of writing, i.e. the Mi-8, Huey, Gazelle etc.
-The following e.g. can home in on these specific frequencies : 
-<em> <strong>Mi8</strong>
-</em> R-828 -> 20-60MHz
-* ARKUD -> 100-150MHz (canal 1 : 114166, canal 2 : 114333, canal 3 : 114583, canal 4 : 121500, canal 5 : 123100, canal 6 : 124100) AM
-* ARK9 -> 150-1300KHz
-<em> <strong>Huey</strong>
-</em> AN/ARC-131 -> 30-76 Mhz FM</p>
+<p>Receiver support depends on the DCS module and its radio equipment.</p>
+
+<ul>
+    <li><strong>Mi-8</strong></li>
+    <li>R-828, 20–60 MHz</li>
+    <li>ARK-UD, 100–150 MHz AM
+    Presets 1 through 6 in kHz are 114166, 114333, 114583, 121500, 123100 and 124100.</li>
+    <li>ARK-9, 150–1300 kHz</li>
+    <li><strong>Huey</strong></li>
+    <li>AN/ARC-131, 30–76 MHz FM</li>
+</ul>
+
+<p>A successful start replaces any active radio transmission on this BEACON. Invalid parameters or an unavailable position leave the current transmission running.</p>
 
 <div id= "#Functions##RadioBeacon" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3012,7 +3037,7 @@ The following e.g. can home in on these specific frequencies :
           </div>
           <div class="w3-half">
               
-<p>The name of the audio file</p>
+<p>Mission audio file ending in <code>.ogg</code> or <code>.wav</code>. The extension is checked without regard to case. A name without <code>l10n/DEFAULT/</code> is prefixed with it.</p>
 
           </div>
         </div>
@@ -3025,7 +3050,7 @@ The following e.g. can home in on these specific frequencies :
           </div>
           <div class="w3-half">
               
-<p>in MHz</p>
+<p>Frequency in MHz, e.g. <code>0.4</code> for 400 kHz.</p>
 
           </div>
         </div>
@@ -3038,7 +3063,7 @@ The following e.g. can home in on these specific frequencies :
           </div>
           <div class="w3-half">
               
-<p>either radio.modulation.AM or radio.modulation.FM</p>
+<p>(Optional) <code>radio.modulation.AM</code> or <code>radio.modulation.FM</code>. Defaults to AM.</p>
 
           </div>
         </div>
@@ -3051,7 +3076,7 @@ The following e.g. can home in on these specific frequencies :
           </div>
           <div class="w3-half">
               
-<p>in W</p>
+<p>Transmitter power in watts.</p>
 
           </div>
         </div>
@@ -3064,7 +3089,7 @@ The following e.g. can home in on these specific frequencies :
           </div>
           <div class="w3-half">
               
-<p>How long will the beacon last in seconds. Omit for forever.</p>
+<p>(Optional) Seconds until the scheduled stop. A value of <code>0</code> or less stops immediately. Omit to keep transmitting until the beacon is stopped or replaced.</p>
 
           </div>
         </div>
@@ -3080,14 +3105,10 @@ The following e.g. can home in on these specific frequencies :
       </div>
     </div>
       <h2><strong>Usage:</strong></h2>
-    <pre class="example"><code>-- Let's create a beacon for a unit in distress.
--- Frequency will be 40MHz FM (home-able by a Huey's AN/ARC-131)
--- The beacon they use is battery-powered, and only lasts for 5 min
+    <pre class="example"><code>-- Broadcast a mission sound file for five minutes from Unit1's current location.
 local UnitInDistress = UNIT:FindByName("Unit1")
 local UnitBeacon = UnitInDistress:GetBeacon()
-
--- Set the beacon and start it
-UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)</code></pre>
+UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 300)</code></pre>
 
 </div>
 
@@ -3100,7 +3121,11 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
 <h2><a id="#(BEACON).StopAATACAN" ><strong>BEACON:StopAATACAN()</strong></a></h2>
 </div>
     
-<p>Stops the AA TACAN BEACON</p>
+<p>Stops the active TACAN beacon of the controllable.</p>
+
+    
+<p>Counterpart of the legacy <a href="##(BEACON).AATACAN">BEACON.AATACAN</a>() method.
+This also stops a beacon started with <a href="##(BEACON).ActivateTACAN">BEACON.ActivateTACAN</a>(), because DCS deactivates any active beacon of the controllable.</p>
 
 <div id= "#Functions##StopAATACAN" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3130,7 +3155,10 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
 <h2><a id="#(BEACON).StopRadioBeacon" ><strong>BEACON:StopRadioBeacon()</strong></a></h2>
 </div>
     
-<p>Stops the Radio Beacon</p>
+<p>Stops this BEACON's current <a href="##(BEACON).RadioBeacon">BEACON.RadioBeacon</a>() transmission.</p>
+
+    
+<p>Without a running transmission, nothing is sent to DCS.</p>
 
 <div id= "#Functions##StopRadioBeacon" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3157,10 +3185,75 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(BEACON)._ScheduleStop" ><strong>BEACON:_ScheduleStop(System, Duration, StopFunction)</strong></a></h2>
+</div>
+    
+<p>[Internal] Applies the new duration for one controller beacon system.</p>
+
+    
+<p>Earlier stop callbacks for that system become ineffective.</p>
+
+<div id= "#Functions##_ScheduleStop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>BEACON</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>System</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Beacon system key, i.e. "TACAN", "ICLS" or "Link4".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Seconds until deactivation. A value of <code>0</code> or less stops immediately. An omitted duration makes earlier stops ineffective.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #function
+            <strong><strong>StopFunction</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Function that stops the beacon.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(BEACON)._TACANToFrequency" ><strong>BEACON:_TACANToFrequency(TACANChannel, TACANMode)</strong></a></h2>
 </div>
     
-<p>Converts a TACAN Channel/Mode couple into a frequency in Hz</p>
+<p>[Internal] Converts a TACAN channel and mode into a frequency.</p>
+
+    
+<p>Use <a href="Utilities.Utils.html##(UTILS).TACANToFrequency">Utilities.Utils#UTILS.TACANToFrequency</a>() instead.</p>
 
 <div id= "#Functions##_TACANToFrequency" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3177,7 +3270,9 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>TACAN channel number, such as <code>10</code> for <code>10Y</code>.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3188,27 +3283,21 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>TACAN mode <code>X</code> or <code>Y</code>.</p>
+
           </div>
         </div>
-    <h2><strong>Return values:</strong></h2>
+    <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
-        <div class="w3-half">
-          <p>#number:</p>
-        </div>
-        <div class="w3-half">
-          
-<p>Frequecy</p>
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Frequency in Hz, or <code>nil</code> if the parameters are invalid.</p>
 
-        </div>
-        <div class="w3-half">
-          <p>#nil:</p>
-        </div>
-        <div class="w3-half">
-          
-<p>if parameters are invalid</p>
-
-        </div>
+      </div>
     </div>
 </div>
 
@@ -3218,6 +3307,17 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(BEACON).BeaconName" ><strong>BEACON.BeaconName</strong></a>
+    
+<p>Name of the current radio transmission, or <code>nil</code> if none is running.</p>
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -3232,10 +3332,21 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a>
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
 <a id="#(BEACON).Positionable" ><strong>BEACON.Positionable</strong></a>
     
-<p>The <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a> that will receive radio capabilities.</p>
+<p>The source of the beacon. Controller beacons require a supported CONTROLLABLE.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(BEACON).StopTokens" ><strong>BEACON.StopTokens</strong></a>
+    
+<p>Token of the latest scheduled stop for each beacon system ("TACAN", "ICLS", "Link4").</p>
 
 </div>
 
@@ -3268,7 +3379,7 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
     #number
 <a id="#(BEACON).UniqueName" ><strong>BEACON.UniqueName</strong></a>
     
-<p>Counter to make the unique naming work.</p>
+<p>Shared counter used to name radio transmissions.</p>
 
 </div>
 
@@ -3276,10 +3387,10 @@ UnitBeacon:RadioBeacon("MySoundFileSOS.ogg", 40, radio.modulation.FM, 20, 5*60)<
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(BEACON).name" ><strong>BEACON.name</strong></a>
     
-
+<p>Name of the positionable.</p>
 
 </div>
 
@@ -7234,31 +7345,9 @@ When moose is loading dynamically (for moose class development), tracing is swit
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
-<a id="#(BEACON.System).PRGM_GLIDESLOPE" ><strong>BEACON.System.PRGM_GLIDESLOPE</strong></a>
-    
-<p>PRGM glide slope.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(BEACON.System).PRGM_LOCALIZER" ><strong>BEACON.System.PRGM_LOCALIZER</strong></a>
-    
-<p>PRGM localizer.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(BEACON.System).PRMG_GLIDESLOPE" ><strong>BEACON.System.PRMG_GLIDESLOPE</strong></a>
     
-
+<p>PRMG glide slope.</p>
 
 </div>
 
@@ -7269,7 +7358,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #number
 <a id="#(BEACON.System).PRMG_LOCALIZER" ><strong>BEACON.System.PRMG_LOCALIZER</strong></a>
     
-
+<p>PRMG localizer.</p>
 
 </div>
 
