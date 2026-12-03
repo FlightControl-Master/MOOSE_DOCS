@@ -1457,7 +1457,7 @@
 
 <hr/>
 
-<h3>Author : <em>*applevangelist *</em></h3>
+<h3>Author : <strong>applevangelist</strong></h3>
 
 
   </div>
@@ -1527,6 +1527,22 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
     <li>myshorad:SetActiveTimer(seconds)</li>
     <li>myshorad:SetDefenseRadius(meters)</li>
     <li>myshorad:AddScootZones(ZoneSet,Number,Random,Formation)</li>
+    <li>myshorad:SetUsingEmOnOff(switch)</li>
+</ul>
+
+<h2>How it works</h2>
+
+<ul>
+    <li>At start, all SHORAD groups go to sleep: emissions off (alarm state red), or alarm state green with <code>SetUsingEmOnOff(false)</code>.</li>
+    <li>An enemy HARM or AG missile (detected with a probability between <code>DefenseLowProb</code> and <code>DefenseHighProb</code>) aimed at a protected SAM or a
+    SHORAD group wakes up all SHORAD groups within <code>Radius</code> around the target for <code>ActiveTimer</code> seconds (randomized 75-100%).
+    Further wake-up calls restart this timer. AGM-88, AGM-45 and AGM-154 shots without target data (e.g. range known mode) are
+    handled with a predicted hit zone, same calculation as <a href="Functional.Sead.html##(SEAD)">Functional.Sead#SEAD</a>.</li>
+    <li>A SHORAD group that is itself the target evades (goes dark and relocates) <strong>only</strong> if a callback object (e.g. MANTIS via <code>AddCallBack()</code>)
+    allows the suppression; without a callback it wakes up and fights. Groups without a working radar (MANTIS ammo data) never evade.</li>
+    <li>A weapon aimed at a static object counts as shot at the nearest SAM/SHORAD group within <code>StaticTargetRadius</code> (3000m).</li>
+    <li>Sleeping or evading groups have the group property <code>SHORAD_ACTIVE</code> = false, awake groups true (used by SEAD and MANTIS).</li>
+    <li>Groups spawned after <code>New()</code> are not put to sleep automatically.</li>
 </ul>
 
 
@@ -1612,6 +1628,12 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).GlideRatio">SHORAD.GlideRatio</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>AGM-154 without target data: assumed range = release height x this ratio, default 10.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).Groupset">SHORAD.Groupset</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>The set of Shorad groups</p>
@@ -1680,7 +1702,7 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).SetUsingEmOnOff">SHORAD:SetUsingEmOnOff(switch)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set using Emission on/off instead of changing alarm state</p>
+<p>Set using Emission on/off instead of changing alarm state.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1698,13 +1720,19 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).SmokeDecoy">SHORAD.SmokeDecoy</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>= false,</p>
+<p>Throw smoke decoys when activated, default false.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).SmokeDecoyColor">SHORAD.SmokeDecoyColor</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>= SMOKECOLOR.White  </p>
+<p>Smoke color, default SMOKECOLOR.White.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).StaticTargetRadius">SHORAD.StaticTargetRadius</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Weapons targeting a static count as shot at the nearest SAM/SHORAD group within this radius (m), default 3000.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1828,9 +1856,9 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).onafterCalculateHitZone">SHORAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).onafterCalculateHitZone">SHORAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, SEADWeaponName, From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Calculate hit zone of an AGM-88</p>
+<p>(Internal) Calculate hit zone of an AGM-88, AGM-45 or AGM-154 fired without target data.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1861,6 +1889,12 @@ When a missile is detected, SHORAD will activate defense groups in the given rad
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).shootandscoot">SHORAD.shootandscoot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>If true, shoot and scoot between zones</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SHORAD).version">SHORAD.version</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Version string.</p>
 </td>
           </tr>
         </table>
@@ -2615,6 +2649,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(SHORAD).GlideRatio" ><strong>SHORAD.GlideRatio</strong></a>
+    
+<p>AGM-154 without target data: assumed range = release height x this ratio, default 10.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(SHORAD).Groupset" ><strong>SHORAD.Groupset</strong></a>
     
@@ -2711,7 +2756,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(SHORAD).SmokeDecoy" ><strong>SHORAD.SmokeDecoy</strong></a>
     
-<p>= false,</p>
+<p>Throw smoke decoys when activated, default false.</p>
 
 </div>
 
@@ -2722,7 +2767,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #number
 <a id="#(SHORAD).SmokeDecoyColor" ><strong>SHORAD.SmokeDecoyColor</strong></a>
     
-<p>= SMOKECOLOR.White  </p>
+<p>Smoke color, default SMOKECOLOR.White.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SHORAD).StaticTargetRadius" ><strong>SHORAD.StaticTargetRadius</strong></a>
+    
+<p>Weapons targeting a static count as shot at the nearest SAM/SHORAD group within this radius (m), default 3000.</p>
 
 </div>
 
@@ -2833,6 +2889,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(SHORAD).shootandscoot" ><strong>SHORAD.shootandscoot</strong></a>
     
 <p>If true, shoot and scoot between zones</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(SHORAD).version" ><strong>SHORAD.version</strong></a>
+    
+<p>Version string.</p>
 
 </div>
 
@@ -3139,7 +3206,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) SMOLECOLOR to use. Defaults to SMOLECOLOR.White</p>
+<p>(Optional) SMOKECOLOR to use. Defaults to SMOKECOLOR.White</p>
 
           </div>
         </div>
@@ -3310,7 +3377,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SHORAD).SetUsingEmOnOff" ><strong>SHORAD:SetUsingEmOnOff(switch)</strong></a></h2>
 </div>
     
-<p>Set using Emission on/off instead of changing alarm state</p>
+<p>Set using Emission on/off instead of changing alarm state.</p>
+
+    
+<p>Re-initializes all (sleeping) SHORAD groups.</p>
 
 <div id= "#Functions##SetUsingEmOnOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3328,7 +3398,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Decide if we are changing alarm state or AI state</p>
+<p>If true, use emission on/off (alarm state stays red), else alarm state red/green.</p>
 
           </div>
         </div>
@@ -3339,7 +3409,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3371,7 +3441,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) false switches the defense off, defaults to true.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3381,7 +3453,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3527,7 +3599,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) false switches the defense off, defaults to true.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3537,7 +3611,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3868,10 +3942,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SHORAD).onafterCalculateHitZone" ><strong>SHORAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, From, Event, To)</strong></a></h2>
+<h2><a id="#(SHORAD).onafterCalculateHitZone" ><strong>SHORAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, SEADWeaponName, From, Event, To)</strong></a></h2>
 </div>
     
-<p>(Internal) Calculate hit zone of an AGM-88</p>
+<p>(Internal) Calculate hit zone of an AGM-88, AGM-45 or AGM-154 fired without target data.</p>
+
+    
+<p>Uses the same prediction as SEAD.</p>
 
 <div id= "#Functions##onafterCalculateHitZone" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3935,6 +4012,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
+            <strong><strong>SEADWeaponName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Weapon type name, defaults to AGM-88 data.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
             <strong><strong>From</strong></strong>
             </p>
           </div>
@@ -3969,7 +4059,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -4309,6 +4399,17 @@ mymantis:Start()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(SHORAD).GlideRatio" ><strong>SHORAD.GlideRatio</strong></a>
+    
+<p>AGM-154 without target data: assumed range = release height x this ratio, default 10.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(SHORAD).Groupset" ><strong>SHORAD.Groupset</strong></a>
     
@@ -4405,7 +4506,7 @@ mymantis:Start()</code></pre>
     #boolean
 <a id="#(SHORAD).SmokeDecoy" ><strong>SHORAD.SmokeDecoy</strong></a>
     
-<p>= false,</p>
+<p>Throw smoke decoys when activated, default false.</p>
 
 </div>
 
@@ -4416,7 +4517,18 @@ mymantis:Start()</code></pre>
     #number
 <a id="#(SHORAD).SmokeDecoyColor" ><strong>SHORAD.SmokeDecoyColor</strong></a>
     
-<p>= SMOKECOLOR.White  </p>
+<p>Smoke color, default SMOKECOLOR.White.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(SHORAD).StaticTargetRadius" ><strong>SHORAD.StaticTargetRadius</strong></a>
+    
+<p>Weapons targeting a static count as shot at the nearest SAM/SHORAD group within this radius (m), default 3000.</p>
 
 </div>
 
@@ -4527,6 +4639,17 @@ mymantis:Start()</code></pre>
 <a id="#(SHORAD).shootandscoot" ><strong>SHORAD.shootandscoot</strong></a>
     
 <p>If true, shoot and scoot between zones</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(SHORAD).version" ><strong>SHORAD.version</strong></a>
+    
+<p>Version string.</p>
 
 </div>
 

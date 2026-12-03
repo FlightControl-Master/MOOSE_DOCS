@@ -1442,7 +1442,7 @@
 
 <hr/>
 
-<p><strong>AUOTLASE</strong> - Autolase targets in the field.</p>
+<p><strong>AUTOLASE</strong> - Autolase targets in the field.</p>
 
 <hr/>
 
@@ -1519,6 +1519,21 @@
        -- Note - message are shown to pilots in the #SET_CLIENT only if using the pilotset option, else to the coalition.
 </code></pre>
 
+<h1>3 How it works</h1>
+
+<ul>
+    <li>Every <code>MonitorFrequency</code> seconds (30) the Recce detections (INTEL) are updated. Ground groups within lasing distance and with at least
+    the minimum threat level are sorted by threat; their units are sorted by threat, radar and optical tracker units first.</li>
+    <li>The lasing unit of a Recce group is its first alive unit. Each Recce lases up to <code>maxlasing</code> (4) targets at once
+    (<a href="##(AUTOLASE).SetMaxLasingTargets">AUTOLASE.SetMaxLasingTargets</a>()), each unit is lased by one Recce only.</li>
+    <li>A target can be lased if it is in line of sight and within <code>LaseDistance</code> (5000m ground distance; for airborne Recces the
+    corresponding slant range), and has none of the blacklisted attributes.</li>
+    <li>A spot ends when the target is destroyed, the Recce is killed, the target is out of sight/range (<code>TargetLost</code>) or after
+    <code>LaseDuration</code> (300s, <code>LaserTimeout</code>). With cooldown on (default, 60s), a laser timeout ends <strong>all</strong> spots of that Recce and
+    it does not lase again until the cooldown is over. Losing sight does not start a cooldown.</li>
+    <li>Statics detected by INTEL are reported, but not lased.</li>
+    <li><code>Cancel()</code> switches all lasers off, removes the menus and stops the monitoring.</li>
+</ul>
 
 <h3>Author: <strong>applevangelist</strong></h3>
 
@@ -1563,7 +1578,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).CanLase">AUTOLASE:CanLase(Recce, Unit)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).CanLase">AUTOLASE:CanLase(Recce, Unit, IgnoreCooldown)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Function to check if a unit can be lased.</p>
 </td>
@@ -1583,7 +1598,8 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).CleanCurrentLasing">AUTOLASE:CleanCurrentLasing()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Function to check on lased targets.</p>
+<p>(Internal) Function to check on lased targets: registers new Recces, removes dead ones and ends laser spots
+(Recce dead, target destroyed, laser timeout/cooldown, target lost).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1941,6 +1957,12 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).SetRoundingPrecision">AUTOLASE:SetRoundingPrecision(IDP)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(User) Function to set rounding precision for BR distance output.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).SetRoundingPrecsion">AUTOLASE:SetRoundingPrecsion(IDP)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(User) Function to set rounding precision for BR distance output.</p>
@@ -1995,6 +2017,18 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE)._GetRecceUnit">AUTOLASE:_GetRecceUnit(Recce)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Get the lasing unit of a Recce group: the first alive unit (before: unit #1, which crashed if unit #1 was dead).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE)._IsCoolingDown">AUTOLASE:_IsCoolingDown(RecceName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Check if a Recce is in laser cooldown.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE)._Prescient">AUTOLASE:_Prescient()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Function to do a zone check per ground Recce and make found units and statics "known".</p>
@@ -2020,6 +2054,12 @@
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).blacklistattributes">AUTOLASE.blacklistattributes</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUTOLASE).cancelled">AUTOLASE.cancelled</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2378,7 +2418,7 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(AUTOLASE).GroupsByThreat" ><strong>AUTOLASE.GroupsByThreat</strong></a>
     
 
@@ -2391,28 +2431,6 @@
 
     
 <a id="#(AUTOLASE).Label" ><strong>AUTOLASE.Label</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(AUTOLASE).Menu" ><strong>AUTOLASE.Menu</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(AUTOLASE).MonitorFrequency" ><strong>AUTOLASE.MonitorFrequency</strong></a>
     
 
 
@@ -2510,17 +2528,6 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(AUTOLASE).RoundingPrecision" ><strong>AUTOLASE.RoundingPrecision</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(AUTOLASE).SRS" ><strong>AUTOLASE.SRS</strong></a>
     
@@ -2528,39 +2535,6 @@
 
     
 <p> set up SRS</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(AUTOLASE).SRSFreq" ><strong>AUTOLASE.SRSFreq</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(AUTOLASE).SRSMod" ><strong>AUTOLASE.SRSMod</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #string
-<a id="#(AUTOLASE).SRSPath" ><strong>AUTOLASE.SRSPath</strong></a>
-    
-
 
 </div>
 
@@ -2579,7 +2553,7 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(AUTOLASE).UnitsByThreat" ><strong>AUTOLASE.UnitsByThreat</strong></a>
     
 
@@ -2623,10 +2597,13 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(AUTOLASE).coalition" ><strong>AUTOLASE.coalition</strong></a>
+    #boolean
+<a id="#(AUTOLASE).cancelled" ><strong>AUTOLASE.cancelled</strong></a>
     
 
+
+    
+<p> Before, Cancel only stopped INTEL: Monitor kept running, lasers stayed on and the menus stayed.</p>
 
 </div>
 
@@ -2634,8 +2611,8 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(AUTOLASE).cooldowntime" ><strong>AUTOLASE.cooldowntime</strong></a>
+    
+<a id="#(AUTOLASE).coalition" ><strong>AUTOLASE.coalition</strong></a>
     
 
 
@@ -2657,29 +2634,7 @@
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(AUTOLASE).forcecooldown" ><strong>AUTOLASE.forcecooldown</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
 <a id="#(AUTOLASE).increasegroundawareness" ><strong>AUTOLASE.increasegroundawareness</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(AUTOLASE).lasingindex" ><strong>AUTOLASE.lasingindex</strong></a>
     
 
 
@@ -2703,18 +2658,7 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(AUTOLASE).maxlasing" ><strong>AUTOLASE.maxlasing</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(AUTOLASE).minthreatlevel" ><strong>AUTOLASE.minthreatlevel</strong></a>
     
 
@@ -2758,28 +2702,6 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(AUTOLASE).reporttimelong" ><strong>AUTOLASE.reporttimelong</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(AUTOLASE).reporttimeshort" ><strong>AUTOLASE.reporttimeshort</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(AUTOLASE).smokecolor" ><strong>AUTOLASE.smokecolor</strong></a>
     
@@ -2813,7 +2735,7 @@
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(AUTOLASE).targetsperrecce" ><strong>AUTOLASE.targetsperrecce</strong></a>
     
 
@@ -2928,7 +2850,7 @@ To exclude trucks and artillery:
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(AUTOLASE).CanLase" ><strong>AUTOLASE:CanLase(Recce, Unit)</strong></a></h2>
+<h2><a id="#(AUTOLASE).CanLase" ><strong>AUTOLASE:CanLase(Recce, Unit, IgnoreCooldown)</strong></a></h2>
 </div>
     
 <p>(Internal) Function to check if a unit can be lased.</p>
@@ -2963,6 +2885,19 @@ To exclude trucks and artillery:
           <div class="w3-half">
               
 <p>The lased #UNIT</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>IgnoreCooldown</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, check LOS, distance and blacklist only, not the laser cooldown.</p>
 
           </div>
         </div>
@@ -3051,7 +2986,8 @@ To exclude trucks and artillery:
 <h2><a id="#(AUTOLASE).CleanCurrentLasing" ><strong>AUTOLASE:CleanCurrentLasing()</strong></a></h2>
 </div>
     
-<p>(Internal) Function to check on lased targets.</p>
+<p>(Internal) Function to check on lased targets: registers new Recces, removes dead ones and ends laser spots
+(Recce dead, target destroyed, laser timeout/cooldown, target lost).</p>
 
 <div id= "#Functions##CleanCurrentLasing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3062,11 +2998,11 @@ To exclude trucks and artillery:
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(AUTOLASE)">#AUTOLASE</a>:</p>
+        <p>#number:</p>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>Number of spots still lasing.</p>
 
       </div>
     </div>
@@ -4179,7 +4115,7 @@ Step 2 - send a message, e.g.
           </div>
           <div class="w3-half">
               
-<p>Max number of targets to lase at once</p>
+<p>(Optional) Max number of targets to lase at once <strong>per Recce</strong>, defaults to 4.</p>
 
           </div>
         </div>
@@ -4552,6 +4488,53 @@ Step 2 - send a message, e.g.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(AUTOLASE).SetRoundingPrecision" ><strong>AUTOLASE:SetRoundingPrecision(IDP)</strong></a></h2>
+</div>
+    
+<p>(User) Function to set rounding precision for BR distance output.</p>
+
+    
+<p>Correctly spelled alias of <a href="##(AUTOLASE).SetRoundingPrecsion">AUTOLASE.SetRoundingPrecsion</a>().</p>
+
+<div id= "#Functions##SetRoundingPrecision" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AUTOLASE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>IDP</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Rounding precision, defaults to zero.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AUTOLASE)">#AUTOLASE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(AUTOLASE).SetRoundingPrecsion" ><strong>AUTOLASE:SetRoundingPrecsion(IDP)</strong></a></h2>
 </div>
     
@@ -4630,7 +4613,7 @@ Step 2 - send a message, e.g.
           </div>
           <div class="w3-half">
               
-<p>Smokecolor, e.g. SMOKECOLOR.Red</p>
+<p>(Optional) Smokecolor, e.g. SMOKECOLOR.Red. Defaults to the current color (red initially).</p>
 
           </div>
         </div>
@@ -4641,7 +4624,7 @@ Step 2 - send a message, e.g.
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -4961,6 +4944,95 @@ Note that this must be installed on your windows system. Can also be Google voic
       <div class="w3-half">
         
 <p>self </p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AUTOLASE)._GetRecceUnit" ><strong>AUTOLASE:_GetRecceUnit(Recce)</strong></a></h2>
+</div>
+    
+<p>(Internal) Get the lasing unit of a Recce group: the first alive unit (before: unit #1, which crashed if unit #1 was dead).</p>
+
+<div id= "#Functions##_GetRecceUnit" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AUTOLASE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Recce</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Unit or nil</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AUTOLASE)._IsCoolingDown" ><strong>AUTOLASE:_IsCoolingDown(RecceName)</strong></a></h2>
+</div>
+    
+<p>(Internal) Check if a Recce is in laser cooldown.</p>
+
+    
+<p>Clears the cooldown when the cooldown time is over.</p>
+
+<div id= "#Functions##_IsCoolingDown" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AUTOLASE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>RecceName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Unit name of the Recce.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>InCooldown</p>
 
       </div>
     </div>

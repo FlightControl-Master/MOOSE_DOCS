@@ -1572,6 +1572,12 @@ period of time to stay defensive, before it takes evasive actions.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).HitZoneDelay">SEAD.HitZoneDelay(WeaponName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Delay in seconds before the hit zone of a weapon without target data is calculated.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).New">SEAD:New(SEADGroupPrefixes, Padding)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Creates the main object which is handling defensive actions for SA sites or moving SA vehicles.</p>
@@ -1581,6 +1587,12 @@ period of time to stay defensive, before it takes evasive actions.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).Padding">SEAD.Padding</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Padding in seconds.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).PredictHitRange">SEAD.PredictHitRange(WeaponName, Height, GlideRatio)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Predict the impact range of an ARM/glide weapon fired without target data.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1731,7 +1743,7 @@ in case no impact is reported.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SEAD).onafterCalculateHitZone">SEAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, SEADWeaponName, From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Calculate hit zone of an AGM-88</p>
+<p>(Internal) Calculate hit zone of an AGM-88, AGM-45 or AGM-154 fired without target data</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2703,6 +2715,54 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SEAD).HitZoneDelay" ><strong>SEAD.HitZoneDelay(WeaponName)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Delay in seconds before the hit zone of a weapon without target data is calculated.</p>
+
+    
+<p>The weapon needs some time to
+settle on its course; the AGM-45 (12km, ~18s flight time) was already gone after the former fixed 20 seconds.</p>
+
+<div id= "#Functions##HitZoneDelay" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>WeaponName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>DCS weapon type name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Delay in seconds.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SEAD).New" ><strong>SEAD:New(SEADGroupPrefixes, Padding)</strong></a></h2>
 </div>
     
@@ -2761,6 +2821,97 @@ Chances are big that the missile will miss.</p>
 -- Defends the Russian SA installations from SEAD attacks.
 SEAD_RU_SAM_Defenses = SEAD:New( { 'RU SA-6 Kub', 'RU SA-6 Defenses', 'RU MI-26 Troops', 'RU Attack Gori' } )</code></pre>
 
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SEAD).PredictHitRange" ><strong>SEAD.PredictHitRange(WeaponName, Height, GlideRatio)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Predict the impact range of an ARM/glide weapon fired without target data.</p>
+
+    
+<p>Shared with SHORAD.
+AGM-88 (default) and AGM-45: ballistic estimate, corrected by height and <strong>capped at the maximum range</strong> of the weapon
+(before, the AGM-45 with 12km max range was predicted at ~37km from 5000m). AGM-154: glide, range = height x GlideRatio, capped.</p>
+
+<div id= "#Functions##PredictHitRange" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SEAD</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>WeaponName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>DCS weapon type name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Height</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Release height in meters.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>GlideRatio</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Glide ratio for AGM-154, defaults to SEAD.GlideRatio.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Ropt Predicted range in meters.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Velocity Weapon velocity in m/s.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>ZoneRadius Radius of the search zones around the predicted points, 20km or half the max range for short range weapons.</p>
+
+        </div>
+    </div>
 </div>
 
 </div>
@@ -3297,7 +3448,7 @@ in case no impact is reported.</p>
 <h2><a id="#(SEAD).onafterCalculateHitZone" ><strong>SEAD:onafterCalculateHitZone(SEADWeapon, pos0, height, SEADGroup, SEADWeaponName, From, Event, To)</strong></a></h2>
 </div>
     
-<p>(Internal) Calculate hit zone of an AGM-88</p>
+<p>(Internal) Calculate hit zone of an AGM-88, AGM-45 or AGM-154 fired without target data</p>
 
 <div id= "#Functions##onafterCalculateHitZone" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
