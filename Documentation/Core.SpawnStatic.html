@@ -1450,7 +1450,9 @@
     <li>Spawn new statics from a given type.</li>
     <li>Spawn with a custom heading and location.</li>
     <li>Spawn within a zone.</li>
-    <li>Spawn statics linked to units, .e.g on aircraft carriers.</li>
+    <li>Spawn statics linked to units, e.g. on aircraft carriers.</li>
+    <li>Spawn cargo statics with resources such as weapons and fuel.</li>
+    <li>Spawn FARPs.</li>
 </ul>
 
 <hr/>
@@ -1496,15 +1498,13 @@
 
     
 
-<p>Through creating a copy of an existing static object template as defined in the Mission Editor (ME), SPAWNSTATIC can retireve the properties of the defined static object template (like type, category etc),
+<p>Through creating a copy of an existing static object template as defined in the Mission Editor (ME), SPAWNSTATIC can retrieve the properties of the defined static object template (like type, category etc),
 and "copy" these properties to create a new static object and place it at the desired coordinate.</p>
 
-<p>New spawned <a href="Wrapper.Static.html">Wrapper.Static</a>s get <strong>the same name</strong> as the name of the template Static, or gets the given name when a new name is provided at the Spawn method.
-By default, spawned <a href="Wrapper.Static.html">Wrapper.Static</a>s will follow a naming convention at run-time:</p>
+<p>An explicit <code>NewName</code> applies to a single spawn. Otherwise each SPAWNSTATIC instance appends its own counter to the prefix, as in <code>Tent#00001</code>.
+The prefix defaults to the template name or to the static type when using <a href="##(SPAWNSTATIC).NewFromType">SPAWNSTATIC.NewFromType</a>(). Use <a href="##(SPAWNSTATIC).InitNamePrefix">SPAWNSTATIC.InitNamePrefix</a>() to set it.</p>
 
-<ul>
-    <li>Spawned <a href="Wrapper.Static.html">Wrapper.Static</a>s will have the name <em>StaticName</em>#<em>nnn</em>, where <em>StaticName</em> is the name of the <strong>Template Static</strong>, and <em>nnn</em> is a <strong>counter from 0 to 99999</strong>.</li>
-</ul>
+<p>DCS replaces an existing static when a new one is spawned with the same name. <a href="Wrapper.Static.html##(STATIC).SpawnAt">Wrapper.Static#STATIC.SpawnAt</a>() uses this to respawn a static at a new position.</p>
 
 <h1>SPAWNSTATIC Constructors</h1>
 
@@ -1513,80 +1513,105 @@ By default, spawned <a href="Wrapper.Static.html">Wrapper.Static</a>s will follo
 <h2>Use another Static</h2>
 
 <p>A new SPAWNSTATIC object can be created using another static by the <a href="##(SPAWNSTATIC).NewFromStatic">SPAWNSTATIC.NewFromStatic</a>() function. All parameters such as position, heading, country will be initialized
-from the static.</p>
+from the template of the static. This works for statics placed in the ME and for statics spawned by SPAWNSTATIC, because their templates are registered as well.</p>
 
 <h2>From a Template</h2>
 
-<p>A SPAWNSTATIC object can also be created from a template table using the <a href="##(SPAWNSTATIC).NewFromTemplate">SPAWNSTATIC.NewFromTemplate</a>(SpawnTemplate, CountryID) function. All parameters are taken from the template.</p>
+<p>A SPAWNSTATIC object can also be created from a template table using the <a href="##(SPAWNSTATIC).NewFromTemplate">SPAWNSTATIC.NewFromTemplate</a>(SpawnTemplate, CountryID) function. All parameters are taken from the template.
+The template is a static unit template (see <a href="##(SPAWNSTATIC).TemplateData">SPAWNSTATIC.TemplateData</a>) with at least the fields <code>name</code>, <code>type</code> and <code>category</code>.</p>
 
 <h2>From a Type</h2>
 
 <p>A very basic method is to create a SPAWNSTATIC object by just giving the type of the static. All parameters must be initialized from the InitXYZ functions described below. Otherwise default values
-are used. For example, if no spawn coordinate is given, the static will be created at the origin of the map.</p>
+are used. If no spawn coordinate is given, the static will be created at the origin of the map with heading 0.</p>
 
 <h1>Setting Parameters</h1>
 
-<p>Parameters such as the spawn position, heading, country etc. can be set via :Init<em>XYZ</em> functions. Note that these functions must be given before the actual spawn command!</p>
+<p>Parameters such as the spawn position, heading, country etc. can be set via :Init<em>XYZ</em> functions. Note that these functions must be given before the actual spawn command!
+The values stay set and apply to all later spawns of the same SPAWNSTATIC object.</p>
 
 <ul>
-    <li><a href="##(SPAWNSTATIC).InitCoordinate">SPAWNSTATIC.InitCoordinate</a>(Coordinate) Sets the coordinate where the static is spawned. Statics are always spawnd on the ground.</li>
+    <li><a href="##(SPAWNSTATIC).InitCoordinate">SPAWNSTATIC.InitCoordinate</a>(Coordinate) sets the default spawn position.</li>
     <li><a href="##(SPAWNSTATIC).InitHeading">SPAWNSTATIC.InitHeading</a>(Heading) sets the orientation of the static.</li>
     <li><a href="##(SPAWNSTATIC).InitLivery">SPAWNSTATIC.InitLivery</a>(LiveryName) sets the livery of the static. Not all statics support this.</li>
     <li><a href="##(SPAWNSTATIC).InitType">SPAWNSTATIC.InitType</a>(StaticType) sets the type of the static.</li>
-    <li><a href="##(SPAWNSTATIC).InitShape">SPAWNSTATIC.InitShape</a>(StaticType) sets the shape of the static. Not all statics have this parameter.</li>
+    <li><a href="##(SPAWNSTATIC).InitShape">SPAWNSTATIC.InitShape</a>(StaticShape) sets the shape of the static. Not all statics have this parameter.</li>
     <li><a href="##(SPAWNSTATIC).InitNamePrefix">SPAWNSTATIC.InitNamePrefix</a>(NamePrefix) sets the name prefix of the spawned statics.</li>
     <li><a href="##(SPAWNSTATIC).InitCountry">SPAWNSTATIC.InitCountry</a>(CountryID) sets the country and therefore the coalition of the spawned statics.</li>
     <li><a href="##(SPAWNSTATIC).InitLinkToUnit">SPAWNSTATIC.InitLinkToUnit</a>(Unit, OffsetX, OffsetY, OffsetAngle) links the static to a unit, e.g. to an aircraft carrier.</li>
+    <li><a href="##(SPAWNSTATIC).InitDead">SPAWNSTATIC.InitDead</a>(IsDead) spawns the static as dead (destroyed).</li>
+    <li><a href="##(SPAWNSTATIC).InitHiddenOnMap">SPAWNSTATIC.InitHiddenOnMap</a>(OnOff), <a href="##(SPAWNSTATIC).InitHiddenOnMFD">SPAWNSTATIC.InitHiddenOnMFD</a>() and <a href="##(SPAWNSTATIC).InitHiddenOnPlanner">SPAWNSTATIC.InitHiddenOnPlanner</a>() hide the static on the map, on MFDs or in the planner.</li>
+    <li><a href="##(SPAWNSTATIC).InitFARP">SPAWNSTATIC.InitFARP</a>(CallsignID, Frequency, Modulation, DynamicSpawns, DynamicHotStarts) spawns the static as FARP with the given callsign and radio.</li>
+    <li><a href="##(SPAWNSTATIC).InitValidateAndRepositionStatic">SPAWNSTATIC.InitValidateAndRepositionStatic</a>(OnOff, MaxRadius) moves the spawn position to a clear ground location nearby if necessary.</li>
+    <li><a href="##(SPAWNSTATIC).OnSpawnStatic">SPAWNSTATIC.OnSpawnStatic</a>(SpawnCallBackFunction, ...) calls a function after each successful spawn.</li>
+</ul>
+
+<h2>Cargo</h2>
+
+<ul>
+    <li><a href="##(SPAWNSTATIC).InitCargo">SPAWNSTATIC.InitCargo</a>(IsCargo) makes the static a cargo that can be sling loaded.</li>
+    <li><a href="##(SPAWNSTATIC).InitCargoMass">SPAWNSTATIC.InitCargoMass</a>(Mass) sets the cargo mass in kg.</li>
+    <li><a href="##(SPAWNSTATIC).AddCargoResource">SPAWNSTATIC.AddCargoResource</a>(Type, Name, Amount, CombinedWeight) adds weapons, liquids or aircraft to the cargo payload.</li>
+    <li><a href="##(SPAWNSTATIC).ResetCargoResources">SPAWNSTATIC.ResetCargoResources</a>() clears the cargo payload, e.g. when the template already contains resources.</li>
 </ul>
 
 <h1>Spawning the Statics</h1>
 
-<p>Once the SPAWNSTATIC object is created and parameters are initialized, the spawn command can be given. There are different methods where some can be used to directly set parameters
-such as position and heading.</p>
+<p>The spawn methods accept an optional heading in degrees and an optional name. A supplied heading remains configured for later spawns.
+When no heading has been configured, spawning uses the template heading.</p>
 
 <ul>
-    <li><a href="##(SPAWNSTATIC).Spawn">SPAWNSTATIC.Spawn</a>(Heading, NewName) spawns the static with the set parameters. Optionally, heading and name can be given. The name <strong>must be unique</strong>!</li>
-    <li><a href="##(SPAWNSTATIC).SpawnFromCoordinate">SPAWNSTATIC.SpawnFromCoordinate</a>(Coordinate, Heading, NewName) spawn the static at the given coordinate. Optionally, heading and name can be given. The name <strong>must be unique</strong>!</li>
-    <li><a href="##(SPAWNSTATIC).SpawnFromPointVec2">SPAWNSTATIC.SpawnFromPointVec2</a>(PointVec2, Heading, NewName) spawns the static at a COORDINATE coordinate. Optionally, heading and name can be given. The name <strong>must be unique</strong>!</li>
-    <li><a href="##(SPAWNSTATIC).SpawnFromZone">SPAWNSTATIC.SpawnFromZone</a>(Zone, Heading, NewName) spawns the static at the center of a <a href="Core.Zone.html">Core.Zone</a>. Optionally, heading and name can be given. The name <strong>must be unique</strong>!</li>
+    <li><a href="##(SPAWNSTATIC).Spawn">SPAWNSTATIC.Spawn</a>(Heading, NewName) spawns the static using the configured position or the template position.</li>
+    <li><a href="##(SPAWNSTATIC).SpawnFromCoordinate">SPAWNSTATIC.SpawnFromCoordinate</a>(Coordinate, Heading, NewName) spawns the static at the supplied coordinate and stores that position for later spawns.</li>
+    <li><a href="##(SPAWNSTATIC).SpawnFromPointVec2">SPAWNSTATIC.SpawnFromPointVec2</a>(PointVec2, Heading, NewName) uses the horizontal position and sets the altitude to terrain height.</li>
+    <li><a href="##(SPAWNSTATIC).SpawnFromZone">SPAWNSTATIC.SpawnFromZone</a>(Zone, Heading, NewName) spawns the static at the center of a <a href="Core.Zone.html">Core.Zone</a>.</li>
 </ul>
+
+<p>All spawn methods return the <a href="Wrapper.Static.html##(STATIC)">Wrapper.Static#STATIC</a> object, or <code>nil</code> if DCS did not spawn the static. In this case, an error is written to the log.</p>
+
+<p>Each SPAWNSTATIC object counts its automatic names itself. Two SPAWNSTATIC objects with the same prefix both create <code>Prefix#00001</code>, so the second static
+replaces the first one. Use <a href="##(SPAWNSTATIC).InitNamePrefix">SPAWNSTATIC.InitNamePrefix</a>() to give each object its own prefix, or create the SPAWNSTATIC object once and reuse it.</p>
+
+<h1>Examples</h1>
+
+<h2>Copy a static from the mission editor</h2>
+
+<pre><code>local spawner = SPAWNSTATIC:NewFromStatic("Tent ME")
+local tent = spawner:SpawnFromZone(ZONE:FindByName("Camp"), 90)  -- Name "Tent ME#00001".
+</code></pre>
+
+<h2>Spawn a static by type at a coordinate</h2>
+
+<pre><code>local spawner = SPAWNSTATIC:NewFromType("Hangar A", "Fortifications", country.id.USA):InitNamePrefix("Hangar")
+local hangar = spawner:SpawnFromCoordinate(coordinate, 270)     -- Name "Hangar#00001".
+</code></pre>
+
+<h2>Spawn a cargo with resources</h2>
+
+<pre><code>local spawner = SPAWNSTATIC:NewFromType("ammo_cargo", "Cargos", country.id.USA)
+spawner:AddCargoResource(STORAGE.Type.WEAPONS, ENUMS.Storage.weapons.bombs.Mk_82, 10)
+spawner:AddCargoResource(STORAGE.Type.LIQUIDS, STORAGE.LiquidName.JETFUEL, 2, 2500)
+local cargo = spawner:SpawnFromCoordinate(coordinate, 0, "Ammo Cargo 1")
+</code></pre>
+
+<h2>Spawn a FARP</h2>
+
+<pre><code>local spawner = SPAWNSTATIC:NewFromType("FARP", "Heliports", country.id.USA):InitFARP(2, 129.5, radio.modulation.AM)
+local farp = spawner:SpawnFromCoordinate(coordinate, 0, "FARP North")
+</code></pre>
+
+<h2>Place a static on a carrier deck</h2>
+
+<pre><code>local carrier = UNIT:FindByName("CVN-75")
+local spawner = SPAWNSTATIC:NewFromType("FA-18C_hornet", "Planes", country.id.USA):InitLinkToUnit(carrier, -50, 20, 90)
+spawner:Spawn(0, "Deck Hornet 1")
+</code></pre>
 
 
 </div>
 
   </div>
   <div class="w3-container w3-theme-l2 w3-margin-top"><h2><strong>Type(s)</strong></h2></div>  
-      <div class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(SPAWN)">Type <strong>SPAWN</strong></a></h2></div>
-         <div class="w3-card-4 w3-padding w3-margin w3-theme-l1">
-     <strong><a href="##(SPAWN)">SPAWN</a></strong>
-   </div>
-        <div class="w3-card w3-margin">
-        <table class="w3-table w3-border-bottom w3-border-theme-l2">
-          <tr class="w3-theme-l1">
-            <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from SPAWN</th>
-            <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnHiddenOnMFD">SPAWN.SpawnHiddenOnMFD</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnHiddenOnMap">SPAWN.SpawnHiddenOnMap</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnHiddenOnPlanner">SPAWN.SpawnHiddenOnPlanner</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-        </table>
-        </div>
-
       <div class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(SPAWNSTATIC)">Type <strong>SPAWNSTATIC</strong></a></h2></div>
          <div class="w3-card-4 w3-padding w3-margin w3-theme-l1">
      <strong><a href="##(SPAWNSTATIC)">SPAWNSTATIC</a></strong>
@@ -1601,7 +1626,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).AddCargoResource">SPAWNSTATIC:AddCargoResource(Type, Name, Amount, CombinedWeight)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(User/Cargo) Add to resource table for STATIC object that should be spawned containing storage objects.</p>
+<p>Set the amount of an item or liquid in the static's cargo payload.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1637,7 +1662,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitCoordinate">SPAWNSTATIC:InitCoordinate(Coordinate)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Initialize heading of the spawned static.</p>
+<p>Initialize coordinate of the spawned static.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1661,7 +1686,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitFarp">SPAWNSTATIC.InitFarp</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>If true, the static is spawned as FARP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1721,7 +1746,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitLinkToUnit">SPAWNSTATIC:InitLinkToUnit(Unit, OffsetX, OffsetY, OffsetAngle)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Init link to a unit.</p>
+<p>Init link to a unit, e.g.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1781,7 +1806,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitStaticCategory">SPAWNSTATIC.InitStaticCategory</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Categrory of the static.</p>
+<p>Category of the static.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1806,12 +1831,6 @@ such as position and heading.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitStaticLivery">SPAWNSTATIC.InitStaticLivery</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Livery for aircraft.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).InitStaticName">SPAWNSTATIC.InitStaticName</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Name of the static.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1857,15 +1876,15 @@ such as position and heading.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).OnSpawnStatic">SPAWNSTATIC:OnSpawnStatic(SpawnCallBackFunction, SpawnFunctionArguments, ...)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).OnSpawnStatic">SPAWNSTATIC:OnSpawnStatic(SpawnCallBackFunction, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Allows to place a CallFunction hook when a new static spawns.</p>
+<p>Register a callback that runs about 0.3 seconds after a successful spawn.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).ResetCargoResources">SPAWNSTATIC:ResetCargoResources()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(User/Cargo) Resets resource table to zero for STATIC object that should be spawned containing storage objects.</p>
+<p>Clear all cargo resources and mark the static as cargo.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1883,7 +1902,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnFromPointVec2">SPAWNSTATIC:SpawnFromPointVec2(PointVec2, Heading, NewName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new <a href="Wrapper.Static.html">Wrapper.Static</a> from a COORDINATE.</p>
+<p>Spawn a static at the terrain height of the coordinate's horizontal position.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1901,7 +1920,25 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnFunctionHook">SPAWNSTATIC.SpawnFunctionHook</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Callback called after each successful spawn.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnHiddenOnMFD">SPAWNSTATIC.SpawnHiddenOnMFD</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If true, the static is hidden on MFDs.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnHiddenOnMap">SPAWNSTATIC.SpawnHiddenOnMap</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If set, the static is hidden (<code>true</code>) or shown (<code>false</code>) on the map.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnHiddenOnPlanner">SPAWNSTATIC.SpawnHiddenOnPlanner</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If true, the static is hidden in the planner.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1913,7 +1950,7 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).SpawnTemplatePrefix">SPAWNSTATIC.SpawnTemplatePrefix</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Name of the template group.</p>
+<p>Prefix used to generate automatic static names.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1925,13 +1962,13 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).TemplateStaticUnit">SPAWNSTATIC.TemplateStaticUnit</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Unit template used for spawning. Init values are written into it at each spawn.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).ValidateAndRepositionStatic">SPAWNSTATIC.ValidateAndRepositionStatic</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>If true, the spawn position is moved to a clear ground location.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1943,11 +1980,11 @@ such as position and heading.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC)._InitResourceTable">SPAWNSTATIC:_InitResourceTable(CombinedWeight)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal/Cargo) Init the resource table for STATIC object that should be spawned containing storage objects.</p>
+<p>Initialize the resource payload and mark the static as cargo.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC)._SpawnStatic">SPAWNSTATIC:_SpawnStatic(Template, CountryID)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC)._SpawnStatic">SPAWNSTATIC:_SpawnStatic(Template, CountryID, NewName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Spawns a new static using a given template.</p>
 </td>
@@ -1966,12 +2003,6 @@ such as position and heading.</p>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).heliport_modulation">SPAWNSTATIC.heliport_modulation</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC).hidden">SPAWNSTATIC.hidden</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2618,7 +2649,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).alt">SPAWNSTATIC.TemplateData.alt</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) Altitude in meters.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2672,31 +2703,31 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).hidden">SPAWNSTATIC.TemplateData.hidden</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) If true, the static is hidden on the map.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).hiddenOnMFD">SPAWNSTATIC.TemplateData.hiddenOnMFD</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) If true, the static is hidden on MFDs.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).hiddenOnPlanner">SPAWNSTATIC.TemplateData.hiddenOnPlanner</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) If true, the static is hidden in the planner.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).linkOffset">SPAWNSTATIC.TemplateData.linkOffset</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) If true, <code>offsets</code> are used relative to the linked unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).linkUnit">SPAWNSTATIC.TemplateData.linkUnit</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) ID of the unit the static is linked to.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2720,13 +2751,19 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).offsets">SPAWNSTATIC.TemplateData.offsets</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Offset parameters when linked to a unit.</p>
+<p>Offset parameters when linked to a unit: <code>x</code> and <code>y</code> in meters, <code>angle</code> in rad.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).resourcePayload">SPAWNSTATIC.TemplateData.resourcePayload</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Optional) Cargo resources: <code>weapons</code>, <code>aircrafts</code> and the liquids <code>jet_fuel</code>, <code>gasoline</code>, <code>methanol_mixture</code> and <code>diesel</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).shape_name">SPAWNSTATIC.TemplateData.shape_name</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>(Optional) Shape of the static.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2744,13 +2781,13 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).x">SPAWNSTATIC.TemplateData.x</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>X-coordinate of the static.</p>
+<p>X-coordinate of the static in meters.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWNSTATIC.TemplateData).y">SPAWNSTATIC.TemplateData.y</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Y-coordinate of teh static.</p>
+<p>Y-coordinate of the static in meters (the z-coordinate of a Vec3).</p>
 </td>
           </tr>
         </table>
@@ -2762,40 +2799,6 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 </div>
 
     </div>
-      <div onclick="myFunction('#Types##SPAWN')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(SPAWN)">Type <strong>SPAWN</strong></a></h2></div>
-        <div id= "#Types##SPAWN" class="w3-container w3-white w3-padding-16" id="module_other_types">
-          <div class="w3-white" id="record_type">
-<div class="fields w3-container w3-theme-l2">
-  <h2>Field(s)</h2>
-</div>
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(SPAWN).SpawnHiddenOnMFD" ><strong>SPAWN.SpawnHiddenOnMFD</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(SPAWN).SpawnHiddenOnPlanner" ><strong>SPAWN.SpawnHiddenOnPlanner</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div class="functions  w3-container w3-theme-l2">
-  <h2>Function(s)</h2>
-</div>  
-</div>
-
-        </div>
       <div onclick="myFunction('#Types##SPAWNSTATIC')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(SPAWNSTATIC)">Type <strong>SPAWNSTATIC</strong></a></h2></div>
         <div id= "#Types##SPAWNSTATIC" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
@@ -2841,7 +2844,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #boolean
 <a id="#(SPAWNSTATIC).InitFarp" ><strong>SPAWNSTATIC.InitFarp</strong></a>
     
-
+<p>If true, the static is spawned as FARP.</p>
 
 </div>
 
@@ -2929,7 +2932,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #string
 <a id="#(SPAWNSTATIC).InitStaticCategory" ><strong>SPAWNSTATIC.InitStaticCategory</strong></a>
     
-<p>Categrory of the static.</p>
+<p>Category of the static.</p>
 
 </div>
 
@@ -2982,17 +2985,6 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #string
-<a id="#(SPAWNSTATIC).InitStaticName" ><strong>SPAWNSTATIC.InitStaticName</strong></a>
-    
-<p>Name of the static.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #string
 <a id="#(SPAWNSTATIC).InitStaticShape" ><strong>SPAWNSTATIC.InitStaticShape</strong></a>
     
 <p>Shape of the static.</p>
@@ -3025,10 +3017,43 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #function
 <a id="#(SPAWNSTATIC).SpawnFunctionHook" ><strong>SPAWNSTATIC.SpawnFunctionHook</strong></a>
     
+<p>Callback called after each successful spawn.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnMFD" ><strong>SPAWNSTATIC.SpawnHiddenOnMFD</strong></a>
+    
+<p>If true, the static is hidden on MFDs.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnMap" ><strong>SPAWNSTATIC.SpawnHiddenOnMap</strong></a>
+    
+<p>If set, the static is hidden (<code>true</code>) or shown (<code>false</code>) on the map.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnPlanner" ><strong>SPAWNSTATIC.SpawnHiddenOnPlanner</strong></a>
+    
+<p>If true, the static is hidden in the planner.</p>
 
 </div>
 
@@ -3050,7 +3075,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     #string
 <a id="#(SPAWNSTATIC).SpawnTemplatePrefix" ><strong>SPAWNSTATIC.SpawnTemplatePrefix</strong></a>
     
-<p>Name of the template group.</p>
+<p>Prefix used to generate automatic static names.</p>
 
 </div>
 
@@ -3069,10 +3094,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="##(SPAWNSTATIC.TemplateData)">#SPAWNSTATIC.TemplateData</a>
 <a id="#(SPAWNSTATIC).TemplateStaticUnit" ><strong>SPAWNSTATIC.TemplateStaticUnit</strong></a>
     
-
+<p>Unit template used for spawning. Init values are written into it at each spawn.</p>
 
 </div>
 
@@ -3080,10 +3105,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #boolean
 <a id="#(SPAWNSTATIC).ValidateAndRepositionStatic" ><strong>SPAWNSTATIC.ValidateAndRepositionStatic</strong></a>
     
-
+<p>If true, the spawn position is moved to a clear ground location.</p>
 
 </div>
 
@@ -3132,17 +3157,6 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 </div>
 
 </div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWNSTATIC).hidden" ><strong>SPAWNSTATIC.hidden</strong></a>
-    
-
-
-</div>
-
-</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -3152,10 +3166,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(SPAWNSTATIC).AddCargoResource" ><strong>SPAWNSTATIC:AddCargoResource(Type, Name, Amount, CombinedWeight)</strong></a></h2>
 </div>
     
-<p>(User/Cargo) Add to resource table for STATIC object that should be spawned containing storage objects.</p>
+<p>Set the amount of an item or liquid in the static's cargo payload.</p>
 
     
-<p>Inits the object table if necessary and sets it to be cargo for helicopters.</p>
+<p>The first call initializes a missing payload and marks the static as cargo. Repeated calls for the same item or liquid replace its amount and preserve the other entries.</p>
 
 <div id= "#Functions##AddCargoResource" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3199,7 +3213,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>of tons (liquids) or number (everything else) to add.</p>
+<p>Amount in tons for liquids, or a count for other items.</p>
 
           </div>
         </div>
@@ -3212,7 +3226,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Combined weight to be set to this static cargo object. NOTE - some static cargo objects have fixed weights!</p>
+<p>(Optional) Cargo mass override in kilograms. If omitted, the configured mass is kept. A new payload defaults to 1 kg when no mass is configured. Some DCS cargo objects have a fixed mass.</p>
 
           </div>
         </div>
@@ -3326,7 +3340,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(SPAWNSTATIC).InitCoordinate" ><strong>SPAWNSTATIC:InitCoordinate(Coordinate)</strong></a></h2>
 </div>
     
-<p>Initialize heading of the spawned static.</p>
+<p>Initialize coordinate of the spawned static.</p>
 
 <div id= "#Functions##InitCoordinate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3373,7 +3387,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <p>Initialize country of the spawned static.</p>
 
     
-<p>This determines the category.</p>
+<p>This determines the coalition.</p>
 
 <div id= "#Functions##InitCountry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3385,7 +3399,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                <a href="DCS.html##(country.id)">DCS#country.id</a>
             <strong><strong>CountryID</strong></strong>
             </p>
           </div>
@@ -3505,7 +3519,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(Optional) Modulation 0=AM, 1=FM. Defaults to 0</p>
+<p>(Optional) Modulation 0=AM, 1=FM. Default 0.</p>
 
           </div>
         </div>
@@ -3518,7 +3532,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>If true, allow Dynamic Spawns</p>
+<p>(Optional) If true, allow dynamic spawns.</p>
 
           </div>
         </div>
@@ -3531,7 +3545,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>If true, and DynamicSpawns is true, then allow Dynamic Spawns with hot starts.</p>
+<p>(Optional) If true and DynamicSpawns is true, allow dynamic spawns with hot starts.</p>
 
           </div>
         </div>
@@ -3612,11 +3626,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(SPAWN)">#SPAWN</a>:</p>
+        <p><a href="##(SPAWNSTATIC)">#SPAWNSTATIC</a>:</p>
       </div>
       <div class="w3-half">
         
-<p>The SPAWN object</p>
+<p>self</p>
 
       </div>
     </div>
@@ -3649,18 +3663,18 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Defaults to true</p>
+<p>(Optional) If <code>false</code>, the static is shown on the map, even if the template hides it. Default <code>true</code>.</p>
 
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(SPAWN)">#SPAWN</a>:</p>
+        <p><a href="##(SPAWNSTATIC)">#SPAWNSTATIC</a>:</p>
       </div>
       <div class="w3-half">
         
-<p>The SPAWN object</p>
+<p>self</p>
 
       </div>
     </div>
@@ -3686,11 +3700,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(SPAWN)">#SPAWN</a>:</p>
+        <p><a href="##(SPAWNSTATIC)">#SPAWNSTATIC</a>:</p>
       </div>
       <div class="w3-half">
         
-<p>The SPAWN object</p>
+<p>self</p>
 
       </div>
     </div>
@@ -3705,7 +3719,11 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <h2><a id="#(SPAWNSTATIC).InitLinkToUnit" ><strong>SPAWNSTATIC:InitLinkToUnit(Unit, OffsetX, OffsetY, OffsetAngle)</strong></a></h2>
 </div>
     
-<p>Init link to a unit.</p>
+<p>Init link to a unit, e.g.</p>
+
+    
+<p>to place a static on the deck of a ship. The static moves with the unit.
+The unit must exist when the static is spawned.</p>
 
 <div id= "#Functions##InitLinkToUnit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3736,7 +3754,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Offset in X.</p>
+<p>(Optional) Offset in meters along the x-axis of the unit. Default 0.</p>
 
           </div>
         </div>
@@ -3749,7 +3767,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Offset in Y.</p>
+<p>(Optional) Offset in meters along the y-axis of the unit. Default 0.</p>
 
           </div>
         </div>
@@ -3762,7 +3780,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Offset angle in degrees.</p>
+<p>(Optional) Heading offset to the unit in degrees. Default 0.</p>
 
           </div>
         </div>
@@ -3835,7 +3853,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <p>Initialize name prefix statics get.</p>
 
     
-<p>This will be appended by "#0001", "#0002" etc.</p>
+<p>This will be appended by "#00001", "#00002" etc.</p>
 
 <div id= "#Functions##InitNamePrefix" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3853,7 +3871,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Name prefix of statics spawned. Will append #0001, etc to the name.</p>
+<p>Name prefix of statics spawned. Will append #00001, etc to the name.</p>
 
           </div>
         </div>
@@ -3973,11 +3991,10 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <p>Uses Disposition and other fallback logic to find a better and valid ground spawn position.</p>
 
     
-<ul>
-    <li>NOTE: This is not a spawn randomizer.</li>
-    <li>It will try to a find clear ground location avoiding trees, water, roads, runways, map scenery, other statics and other units in the area.</li>
-    <li>Uses the initial position if it's a valid location.</li>
-</ul>
+<p>NOTE: This is not a spawn randomizer.
+It will try to find a clear ground location avoiding trees, water, roads, runways, map scenery, other statics and other units in the area.
+Uses the initial position if it's a valid location.
+To measure the static, a temporary static of the same type is spawned and destroyed before each spawn.</p>
 
 <div id= "#Functions##InitValidateAndRepositionStatic" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4008,7 +4025,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(Optional) Max radius to search for a valid ground location in meters. Default is 10 times the max radius of the static.</p>
+<p>(Optional) Max radius to search for a valid ground location in meters. Default is 5 times the bounding radius of the static, but at least 100 m.</p>
 
           </div>
         </div>
@@ -4035,6 +4052,9 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 </div>
     
 <p>Creates the main object to spawn a <a href="Wrapper.Static.html">Wrapper.Static</a> defined in the mission editor (ME).</p>
+
+    
+<p>Statics spawned by SPAWNSTATIC can be used as well. Raises a Lua error if no static template with this name exists.</p>
 
 <div id= "#Functions##NewFromStatic" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4065,7 +4085,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>(Optional) The ID of the country.</p>
+<p>(Optional) The ID of the country. Default is the country of the template.</p>
 
           </div>
         </div>
@@ -4103,13 +4123,13 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="##(SPAWNSTATIC.TemplateData)">#SPAWNSTATIC.TemplateData</a>
             <strong><strong>SpawnTemplate</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Template used for spawning.</p>
+<p>Static unit template used for spawning. It needs at least <code>name</code>, <code>type</code> and <code>category</code>. The <code>name</code> is used as name prefix. The table is copied.</p>
 
           </div>
         </div>
@@ -4151,7 +4171,8 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
 <p>Creates the main object to spawn a <a href="Wrapper.Static.html">Wrapper.Static</a> from a given type.</p>
 
     
-<p>NOTE that you have to init many other parameters as spawn coordinate etc.</p>
+<p>NOTE that you have to init many other parameters as spawn coordinate etc. Without them, the static is spawned at the origin of the map with heading 0.
+The type is used as name prefix.</p>
 
 <div id= "#Functions##NewFromType" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4169,7 +4190,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Type of the static.</p>
+<p>Type of the static, e.g. "Hangar A".</p>
 
           </div>
         </div>
@@ -4182,7 +4203,7 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
           </div>
           <div class="w3-half">
               
-<p>Category of the static, e.g. "Planes".</p>
+<p>Category of the static, e.g. "Fortifications", "Cargos", "Heliports" or "Planes".</p>
 
           </div>
         </div>
@@ -4218,14 +4239,13 @@ When Moose is loaded statically, (as one file), tracing is switched off by defau
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPAWNSTATIC).OnSpawnStatic" ><strong>SPAWNSTATIC:OnSpawnStatic(SpawnCallBackFunction, SpawnFunctionArguments, ...)</strong></a></h2>
+<h2><a id="#(SPAWNSTATIC).OnSpawnStatic" ><strong>SPAWNSTATIC:OnSpawnStatic(SpawnCallBackFunction, ...)</strong></a></h2>
 </div>
     
-<p>Allows to place a CallFunction hook when a new static spawns.</p>
+<p>Register a callback that runs about 0.3 seconds after a successful spawn.</p>
 
     
-<p>The provided method will be called when a new group is spawned, including its given parameters.
-The first parameter of the SpawnFunction is the <a href="Wrapper.Static.html##(STATIC)">Wrapper.Static#STATIC</a> that was spawned.</p>
+<p>The callback receives the spawned <a href="Wrapper.Static.html##(STATIC)">Wrapper.Static#STATIC</a> as its first argument.</p>
 
 <div id= "#Functions##OnSpawnStatic" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4243,19 +4263,7 @@ The first parameter of the SpawnFunction is the <a href="Wrapper.Static.html##(S
           </div>
           <div class="w3-half">
               
-<p>The function to be called when a group spawns.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>SpawnFunctionArguments</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>A random amount of arguments to be provided to the function when the group spawns.</p>
+<p>Callback to call after a successful spawn, or <code>nil</code> to clear it.</p>
 
           </div>
         </div>
@@ -4266,7 +4274,9 @@ The first parameter of the SpawnFunction is the <a href="Wrapper.Static.html##(S
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Additional arguments passed after the spawned static.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4291,11 +4301,10 @@ The first parameter of the SpawnFunction is the <a href="Wrapper.Static.html##(S
 <h2><a id="#(SPAWNSTATIC).ResetCargoResources" ><strong>SPAWNSTATIC:ResetCargoResources()</strong></a></h2>
 </div>
     
-<p>(User/Cargo) Resets resource table to zero for STATIC object that should be spawned containing storage objects.</p>
+<p>Clear all cargo resources and mark the static as cargo.</p>
 
     
-<p>Inits the object table if necessary and sets it to be cargo for helicopters.
-Handy if you spawn from cargo statics which have resources already set.</p>
+<p>The configured cargo mass is kept. If none is configured, the mass defaults to 1 kg.</p>
 
 <div id= "#Functions##ResetCargoResources" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4310,7 +4319,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -4343,7 +4352,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The heading of the static, which is a number in degrees from 0 to 360. Default is the heading of the template.</p>
+<p>(Optional) Heading in degrees. Defaults to the last heading set on this spawner, or the template heading if none has been set.</p>
 
           </div>
         </div>
@@ -4356,7 +4365,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The name of the new static.</p>
+<p>(Optional) The name of the new static. It is only used for this spawn. Default is the name prefix with a running number.</p>
 
           </div>
         </div>
@@ -4367,7 +4376,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>The static spawned.</p>
+<p>The static spawned or <code>nil</code> if DCS did not spawn it.</p>
 
       </div>
     </div>
@@ -4413,7 +4422,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Heading The heading of the static in degrees. Default is 0 degrees.</p>
+<p>(Optional) The heading of the static in degrees. Default is the heading set before or the heading of the template.</p>
 
           </div>
         </div>
@@ -4426,7 +4435,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The name of the new static.</p>
+<p>(Optional) The name of the new static. It is only used for this spawn.</p>
 
           </div>
         </div>
@@ -4437,7 +4446,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>The spawned STATIC object.</p>
+<p>The spawned STATIC object or <code>nil</code> if DCS did not spawn it.</p>
 
       </div>
     </div>
@@ -4452,7 +4461,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 <h2><a id="#(SPAWNSTATIC).SpawnFromPointVec2" ><strong>SPAWNSTATIC:SpawnFromPointVec2(PointVec2, Heading, NewName)</strong></a></h2>
 </div>
     
-<p>Creates a new <a href="Wrapper.Static.html">Wrapper.Static</a> from a COORDINATE.</p>
+<p>Spawn a static at the terrain height of the coordinate's horizontal position.</p>
 
 <div id= "#Functions##SpawnFromPointVec2" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4470,7 +4479,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>The 2D coordinate where to spawn the static.</p>
+<p>Coordinate whose horizontal position is used.</p>
 
           </div>
         </div>
@@ -4483,7 +4492,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>The heading of the static, which is a number in degrees from 0 to 360.</p>
+<p>(Optional) The heading of the static in degrees. Default is the heading set before or the heading of the template.</p>
 
           </div>
         </div>
@@ -4496,7 +4505,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The name of the new static.</p>
+<p>(Optional) The name of the new static. It is only used for this spawn.</p>
 
           </div>
         </div>
@@ -4507,7 +4516,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>The static spawned.</p>
+<p>The static spawned or <code>nil</code> if DCS did not spawn it.</p>
 
       </div>
     </div>
@@ -4553,7 +4562,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional)The heading of the static in degrees. Default is the heading of the template.</p>
+<p>(Optional) The heading of the static in degrees. Default is the heading set before or the heading of the template.</p>
 
           </div>
         </div>
@@ -4566,7 +4575,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The name of the new static.</p>
+<p>(Optional) The name of the new static. It is only used for this spawn.</p>
 
           </div>
         </div>
@@ -4577,7 +4586,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>The static spawned.</p>
+<p>The static spawned or <code>nil</code> if DCS did not spawn it.</p>
 
       </div>
     </div>
@@ -4592,10 +4601,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 <h2><a id="#(SPAWNSTATIC)._InitResourceTable" ><strong>SPAWNSTATIC:_InitResourceTable(CombinedWeight)</strong></a></h2>
 </div>
     
-<p>(Internal/Cargo) Init the resource table for STATIC object that should be spawned containing storage objects.</p>
-
-    
-<p>NOTE that you have to init many other parameters as the resources.</p>
+<p>Initialize the resource payload and mark the static as cargo.</p>
 
 <div id= "#Functions##_InitResourceTable" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4613,7 +4619,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The weight this cargo object should have (some have fixed weights!), defaults to 1kg.</p>
+<p>(Optional) Cargo mass in kilograms. Defaults to the configured cargo mass or 1 kg if none is configured.</p>
 
           </div>
         </div>
@@ -4636,7 +4642,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPAWNSTATIC)._SpawnStatic" ><strong>SPAWNSTATIC:_SpawnStatic(Template, CountryID)</strong></a></h2>
+<h2><a id="#(SPAWNSTATIC)._SpawnStatic" ><strong>SPAWNSTATIC:_SpawnStatic(Template, CountryID, NewName)</strong></a></h2>
 </div>
     
 <p>Spawns a new static using a given template.</p>
@@ -4677,6 +4683,19 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 
           </div>
         </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>NewName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Name of the new static. Default is the name prefix with a running number.</p>
+
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -4684,7 +4703,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
       </div>
       <div class="w3-half">
         
-<p>The static spawned.</p>
+<p>The static spawned or <code>nil</code> if DCS did not spawn it.</p>
 
       </div>
     </div>
@@ -4735,7 +4754,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
     #boolean
 <a id="#(SPAWNSTATIC).InitFarp" ><strong>SPAWNSTATIC.InitFarp</strong></a>
     
-
+<p>If true, the static is spawned as FARP.</p>
 
 </div>
 
@@ -4823,7 +4842,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
     #string
 <a id="#(SPAWNSTATIC).InitStaticCategory" ><strong>SPAWNSTATIC.InitStaticCategory</strong></a>
     
-<p>Categrory of the static.</p>
+<p>Category of the static.</p>
 
 </div>
 
@@ -4876,17 +4895,6 @@ Handy if you spawn from cargo statics which have resources already set.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #string
-<a id="#(SPAWNSTATIC).InitStaticName" ><strong>SPAWNSTATIC.InitStaticName</strong></a>
-    
-<p>Name of the static.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #string
 <a id="#(SPAWNSTATIC).InitStaticShape" ><strong>SPAWNSTATIC.InitStaticShape</strong></a>
     
 <p>Shape of the static.</p>
@@ -4919,10 +4927,43 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #function
 <a id="#(SPAWNSTATIC).SpawnFunctionHook" ><strong>SPAWNSTATIC.SpawnFunctionHook</strong></a>
     
+<p>Callback called after each successful spawn.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnMFD" ><strong>SPAWNSTATIC.SpawnHiddenOnMFD</strong></a>
+    
+<p>If true, the static is hidden on MFDs.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnMap" ><strong>SPAWNSTATIC.SpawnHiddenOnMap</strong></a>
+    
+<p>If set, the static is hidden (<code>true</code>) or shown (<code>false</code>) on the map.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWNSTATIC).SpawnHiddenOnPlanner" ><strong>SPAWNSTATIC.SpawnHiddenOnPlanner</strong></a>
+    
+<p>If true, the static is hidden in the planner.</p>
 
 </div>
 
@@ -4944,7 +4985,7 @@ Handy if you spawn from cargo statics which have resources already set.</p>
     #string
 <a id="#(SPAWNSTATIC).SpawnTemplatePrefix" ><strong>SPAWNSTATIC.SpawnTemplatePrefix</strong></a>
     
-<p>Name of the template group.</p>
+<p>Prefix used to generate automatic static names.</p>
 
 </div>
 
@@ -4963,10 +5004,10 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="##(SPAWNSTATIC.TemplateData)">#SPAWNSTATIC.TemplateData</a>
 <a id="#(SPAWNSTATIC).TemplateStaticUnit" ><strong>SPAWNSTATIC.TemplateStaticUnit</strong></a>
     
-
+<p>Unit template used for spawning. Init values are written into it at each spawn.</p>
 
 </div>
 
@@ -4974,10 +5015,10 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #boolean
 <a id="#(SPAWNSTATIC).ValidateAndRepositionStatic" ><strong>SPAWNSTATIC.ValidateAndRepositionStatic</strong></a>
     
-
+<p>If true, the spawn position is moved to a clear ground location.</p>
 
 </div>
 
@@ -5020,17 +5061,6 @@ Handy if you spawn from cargo statics which have resources already set.</p>
 
     
 <a id="#(SPAWNSTATIC).heliport_modulation" ><strong>SPAWNSTATIC.heliport_modulation</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWNSTATIC).hidden" ><strong>SPAWNSTATIC.hidden</strong></a>
     
 
 
@@ -8917,10 +8947,10 @@ When moose is loading dynamically (for moose class development), tracing is swit
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWNSTATIC.TemplateData).alt" ><strong>SPAWNSTATIC.TemplateData.alt</strong></a>
     
-
+<p>(Optional) Altitude in meters.</p>
 
 </div>
 
@@ -9016,10 +9046,10 @@ When moose is loading dynamically (for moose class development), tracing is swit
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #boolean
 <a id="#(SPAWNSTATIC.TemplateData).hidden" ><strong>SPAWNSTATIC.TemplateData.hidden</strong></a>
     
-
+<p>(Optional) If true, the static is hidden on the map.</p>
 
 </div>
 
@@ -9030,7 +9060,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #boolean
 <a id="#(SPAWNSTATIC.TemplateData).hiddenOnMFD" ><strong>SPAWNSTATIC.TemplateData.hiddenOnMFD</strong></a>
     
-
+<p>(Optional) If true, the static is hidden on MFDs.</p>
 
 </div>
 
@@ -9041,7 +9071,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #boolean
 <a id="#(SPAWNSTATIC.TemplateData).hiddenOnPlanner" ><strong>SPAWNSTATIC.TemplateData.hiddenOnPlanner</strong></a>
     
-
+<p>(Optional) If true, the static is hidden in the planner.</p>
 
 </div>
 
@@ -9052,7 +9082,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #boolean
 <a id="#(SPAWNSTATIC.TemplateData).linkOffset" ><strong>SPAWNSTATIC.TemplateData.linkOffset</strong></a>
     
-
+<p>(Optional) If true, <code>offsets</code> are used relative to the linked unit.</p>
 
 </div>
 
@@ -9060,10 +9090,10 @@ When moose is loading dynamically (for moose class development), tracing is swit
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWNSTATIC.TemplateData).linkUnit" ><strong>SPAWNSTATIC.TemplateData.linkUnit</strong></a>
     
-
+<p>(Optional) ID of the unit the static is linked to.</p>
 
 </div>
 
@@ -9107,7 +9137,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #table
 <a id="#(SPAWNSTATIC.TemplateData).offsets" ><strong>SPAWNSTATIC.TemplateData.offsets</strong></a>
     
-<p>Offset parameters when linked to a unit.</p>
+<p>Offset parameters when linked to a unit: <code>x</code> and <code>y</code> in meters, <code>angle</code> in rad.</p>
 
 </div>
 
@@ -9115,10 +9145,21 @@ When moose is loading dynamically (for moose class development), tracing is swit
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #table
+<a id="#(SPAWNSTATIC.TemplateData).resourcePayload" ><strong>SPAWNSTATIC.TemplateData.resourcePayload</strong></a>
     
+<p>(Optional) Cargo resources: <code>weapons</code>, <code>aircrafts</code> and the liquids <code>jet_fuel</code>, <code>gasoline</code>, <code>methanol_mixture</code> and <code>diesel</code>.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
 <a id="#(SPAWNSTATIC.TemplateData).shape_name" ><strong>SPAWNSTATIC.TemplateData.shape_name</strong></a>
     
-
+<p>(Optional) Shape of the static.</p>
 
 </div>
 
@@ -9151,7 +9192,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #number
 <a id="#(SPAWNSTATIC.TemplateData).x" ><strong>SPAWNSTATIC.TemplateData.x</strong></a>
     
-<p>X-coordinate of the static.</p>
+<p>X-coordinate of the static in meters.</p>
 
 </div>
 
@@ -9162,7 +9203,7 @@ When moose is loading dynamically (for moose class development), tracing is swit
     #number
 <a id="#(SPAWNSTATIC.TemplateData).y" ><strong>SPAWNSTATIC.TemplateData.y</strong></a>
     
-<p>Y-coordinate of teh static.</p>
+<p>Y-coordinate of the static in meters (the z-coordinate of a Vec3).</p>
 
 </div>
 
