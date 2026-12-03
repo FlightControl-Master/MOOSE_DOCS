@@ -1477,6 +1477,33 @@ scoring credits are awarded.</p>
 file (<code>TARS.filmLimitMax</code>, <code>TARS.parameters</code>, <code>TARS.allowedAmmo</code>, …) to fit
 your mission before loading.</p>
 
+<p><strong>Important:</strong> <code>TARS:New()</code> creates a (deep) copy of the <code>TARS</code> class table. All configuration and runtime
+state is read from that <strong>instance</strong>. So either change <code>TARS.*</code> fields <strong>before</strong> calling <code>TARS:New()</code>,
+or change the fields on the returned instance afterwards, e.g. <code>TARS_Instance.filmLimitMax = 10</code>.
+Changing <code>TARS.*</code> <strong>after</strong> <code>TARS:New()</code> has no effect on the running instance.</p>
+
+<p>To share an existing MOOSE SCORING object instead of creating a second one, pass it to the constructor:</p>
+
+<pre><code>     local myScoring = SCORING:New("My Mission")
+     TARS_Instance = TARS:New("en", myScoring)
+</code></pre>
+
+<h2>How it works</h2>
+
+<ul>
+    <li><strong>Footprint (cameras):</strong> the camera looks forward-down at <code>offset</code> (depression angle, radians) with a full
+    opening angle of <code>fov</code> (degrees). On flat ground this projects an ellipse ahead of the aircraft. Units and,
+    optionally, statics inside the ellipse are captured when AGL is between <code>minAlt</code> and <code>maxAlt</code> and
+    roll/pitch are below <code>maxRoll</code>/<code>maxPitch</code> (degrees).</li>
+    <li><strong>Footprint (visual helicopters, <code>optimalAlt</code> set):</strong> a circle ahead of the helicopter whose radius is
+    interpolated from <code>minRange</code>/<code>optimalRange</code>/<code>maxRange</code> over <code>minAlt</code>/<code>optimalAlt</code>/<code>maxAlt</code>.</li>
+    <li><strong>Capture interval:</strong> each tick uses one exposition (<code>duration</code>). The time to the next tick is derived from
+    footprint size, ground speed and <code>overlap</code>, clamped to <code>min_interval</code>..120 seconds.</li>
+    <li><strong>Debrief:</strong> after the film is stopped (menu, film exhausted or capture limit reached) land within
+    <code>landingDistance</code> of a friendly airbase/FARP. Stopping the film while already on the ground at a base
+    also starts the debrief.</li>
+</ul>
+
 <h2>Player workflow</h2>
 <p>1. Spawn into a recon-capable slot and open the <strong>F10 › Task TARS</strong> radio menu. <br/>
 2. Select <strong>TARS validation</strong> on the ground. The system checks your loadout and
@@ -1595,11 +1622,13 @@ To broadcast over SRS, init the SRS system with <code>TARS_Instance:SetSRS(...)<
 <p>Two scoring backends are supported:</p>
 
 <ul>
-    <li><p><strong>MOOSE SCORING</strong> — set <code>TARS_Instance.mooseScoring = true</code>. Requires a SCORING object
-    and awards <code>TARS_Instance.valueScoring</code> points per target.</p></li>
-    <li><p><strong>DCSBot</strong> — fallback when mooseScoring is false. Awards <code>ceil(count/4)</code> credits
+    <li><p><strong>MOOSE SCORING</strong> — <code>TARS.mooseScoring = true</code> (default, set before <code>TARS:New()</code>). Uses the SCORING object
+    passed to <code>TARS:New(locale, Scoring)</code> or creates one, and awards <code>TARS_Instance.valueScoring</code> points per target.</p></li>
+    <li><p><strong>DCSBot</strong> — used when mooseScoring is false. Awards <code>ceil(count/4)</code> credits
     via <code>dcsbot.addUserPoints()</code> if the DCSBot table is present.</p></li>
 </ul>
+
+<p>No points are awarded for a debrief without (new or updated) targets.</p>
 
 <h2>Mission Scripting integration</h2>
 
@@ -1638,7 +1667,7 @@ To broadcast over SRS, init the SRS system with <code>TARS_Instance:SetSRS(...)<
 validated slot. It holds the remaining film, the list of targets captured
 this pass, and all flags that drive the capture state-machine.</p>
 
-<p>Instances are stored in <code>TARS.instances[unitName]</code> and are reset (not
+<p>Instances are stored in <code>TARS_Instance.instances[unitName]</code> and are reset (not
 destroyed) at the end of each successful debrief so the pilot can fly
 another sortie in the same slot without rejoining.</p>
 
@@ -1726,7 +1755,7 @@ another sortie in the same slot without rejoining.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).New">TARS:New(locale)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).New">TARS:New(self, locale, Scoring)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Creates the TARS singleton and wires up all event handlers.</p>
 </td>
@@ -1770,7 +1799,7 @@ another sortie in the same slot without rejoining.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).RemoveUnusedMarks">TARS:RemoveUnusedMarks(_, time)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Removes F10 marks for units that no longer exist.</p>
+<p>[INTERNAL] Removes F10 marks for units and statics that no longer exist.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1794,7 +1823,7 @@ another sortie in the same slot without rejoining.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).SetSRSPiperSpeaker">TARS:SetSRSPiperSpeaker(Speaker)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p> Set SRS Voice Speaker for Hound/Piper</p>
+<p> Set SRS Voice Speaker for Hound/Piper.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1855,6 +1884,12 @@ another sortie in the same slot without rejoining.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS)._GetUnitFromPlayerName">TARS:_GetUnitFromPlayerName(playerName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Resolves the MOOSE UNIT for a player from the groundMenus registry.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS)._MatchRecoNameFilter">TARS:_MatchRecoNameFilter(name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Checks a group name against <code>recoNameFilter</code> (plain text, case-insensitive).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1930,6 +1965,12 @@ another sortie in the same slot without rejoining.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS)._ScheduleDebrief">TARS:_ScheduleDebrief(instance)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Schedules the landing validation and debrief for an ended session on the ground.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS)._Txt">TARS:_Txt(id, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Resolves a localized string by message ID.</p>
@@ -1978,12 +2019,6 @@ another sortie in the same slot without rejoining.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).blueMarkCount">TARS.blueMarkCount</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Next available mark ID for Blue coalition marks.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).debriefDelay">TARS.debriefDelay</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Seconds after confirmation before F10 marks appear.</p>
@@ -2028,13 +2063,13 @@ another sortie in the same slot without rejoining.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).getPitch">TARS.getPitch(mooseUnit)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Returns the aircraft's pitch angle in radians.</p>
+<p>[INTERNAL] Returns the aircraft's pitch angle in degrees.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).getRoll">TARS.getRoll(mooseUnit)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Returns the aircraft's signed bank/roll angle in radians.</p>
+<p>[INTERNAL] Returns the aircraft's signed bank/roll angle in degrees.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2082,7 +2117,7 @@ another sortie in the same slot without rejoining.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).marks">TARS.marks</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>.</p>
+<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>. Mark IDs come from <code>UTILS.GetMarkID()</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2107,12 +2142,6 @@ another sortie in the same slot without rejoining.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).reconTypes">TARS.reconTypes</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Map of <code>[typeName] = true</code> for all recon-capable DCS type names.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).redMarkCount">TARS.redMarkCount</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Next available mark ID for Red coalition marks.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2870,13 +2899,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).duration">TARS.PlatformParams.duration</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remaining expositions (shots) for this sortie.</p>
+<p>Expositions (shots) available per sortie.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).fov">TARS.PlatformParams.fov</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Camera half-angle FOV (degrees). Not used for visual-recon helis.</p>
+<p>Camera full opening angle (degrees). Not used for visual-recon helis.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2916,6 +2945,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).min_interval">TARS.PlatformParams.min_interval</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Optional minimum seconds between two capture ticks (default 2).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).name">TARS.PlatformParams.name</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Human-readable label in player messages.</p>
@@ -2924,7 +2959,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).offset">TARS.PlatformParams.offset</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Forward look-ahead (radians).</p>
+<p>Camera depression angle below the horizon (radians); the footprint centre is <code>AGL / tan(offset)</code> ahead.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3077,17 +3112,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).Delete">TARS_SESSION:Delete()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Removes this session from the global registry.</p>
+<p>[INTERNAL] Stops any running capture loop and removes this session from the registry.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).FindTargets">TARS_SESSION:FindTargets(self)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).FindTargets">TARS_SESSION:FindTargets()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] earches for targets in a sphere ahead of the aircraft.</p>
+<p>[INTERNAL] Searches for targets in the sensor footprint ahead of the aircraft.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).New">TARS_SESSION:New(unit, Callback)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).New">TARS_SESSION:New(unit, Callback, NoMenu)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Creates a new TARS_SESSION for the given MOOSE UNIT.</p>
 </td>
@@ -3105,7 +3140,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).SetObjectParams">TARS_SESSION:SetObjectParams(unit)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).SetObjectParams">TARS_SESSION:SetObjectParams(unit, NoMenu)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Fully initialises (or resets) all sortie state.</p>
 </td>
@@ -3114,6 +3149,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).SetObjectParamsLight">TARS_SESSION:SetObjectParamsLight(unit)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Refreshes aircraft references WITHOUT resetting sortie state.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION)._CalcFootprint">TARS_SESSION:_CalcFootprint(params, alt)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Calculates the sensor footprint at a given AGL.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3144,6 +3185,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION)._OffsetCalc">TARS_SESSION:_OffsetCalc(unit, params, center_shift)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Calculates the 2-D ground point ahead of the aircraft.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION)._ScheduleLoop">TARS_SESSION:_ScheduleLoop(delay)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Schedules the next capture tick for the current loop generation.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3195,6 +3242,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).debriefID">TARS_SESSION.debriefID</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).debug">TARS_SESSION.debug</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Enable debugging in TARS_SESSION.</p>
@@ -3209,7 +3262,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).duration">TARS_SESSION.duration</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Total expositions (shots) available per sortie.</p>
+<p>Remaining expositions (shots) for this sortie. One exposition is used per capture tick.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3258,6 +3311,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).loop">TARS_SESSION.loop</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).loopID">TARS_SESSION.loopID</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Generation counter of the capture loop. Stale timer callbacks with an old ID are ignored.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4125,17 +4184,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
-<a id="#(TARS).blueMarkCount" ><strong>TARS.blueMarkCount</strong></a>
-    
-<p>Next available mark ID for Blue coalition marks.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(TARS).debriefDelay" ><strong>TARS.debriefDelay</strong></a>
     
 <p>Seconds after confirmation before F10 marks appear.</p>
@@ -4281,7 +4329,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TARS).marks" ><strong>TARS.marks</strong></a>
     
-<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>.</p>
+<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>. Mark IDs come from <code>UTILS.GetMarkID()</code>.</p>
 
 </div>
 
@@ -4326,17 +4374,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(TARS).reconTypes" ><strong>TARS.reconTypes</strong></a>
     
 <p>Map of <code>[typeName] = true</code> for all recon-capable DCS type names.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(TARS).redMarkCount" ><strong>TARS.redMarkCount</strong></a>
-    
-<p>Next available mark ID for Red coalition marks.</p>
 
 </div>
 
@@ -4575,6 +4612,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 <p>[INTERNAL] Creates and registers a new TARS_SESSION.</p>
 
+    
+<p>Called on takeoff, so no validation menu item is added.</p>
+
 <div id= "#Functions##CreateInstance" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -4696,7 +4736,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TARS).New" ><strong>TARS:New(locale)</strong></a></h2>
+<h2><a id="#(TARS).New" ><strong>TARS:New(self, locale, Scoring)</strong></a></h2>
 </div>
     
 <p>Creates the TARS singleton and wires up all event handlers.</p>
@@ -4707,7 +4747,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
    <div class="w3-margin-left">
 <p>TARS</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(TARS)">#TARS</a>
+            <strong><strong>self</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -4718,6 +4769,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <div class="w3-half">
               
 <p>(optional) Set locale for text output, defaults to "en". "fr" and "de" available out-of-the-box.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Functional.Scoring.html##(SCORING)">Functional.Scoring#SCORING</a>
+            <strong><strong>Scoring</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(optional) An existing MOOSE SCORING object to use. If not given and <code>mooseScoring</code> is true, a new SCORING object is created.</p>
 
           </div>
         </div>
@@ -4877,7 +4941,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>counter Mark ID used.</p>
+<p>counter Mark ID used (from <code>UTILS.GetMarkID()</code>, so no clashes with other scripts).</p>
 
       </div>
     </div>
@@ -4954,7 +5018,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TARS).RemoveUnusedMarks" ><strong>TARS:RemoveUnusedMarks(_, time)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Removes F10 marks for units that no longer exist.</p>
+<p>[INTERNAL] Removes F10 marks for units and statics that no longer exist.</p>
+
+    
+<p>Runs every 120 seconds.</p>
 
 <div id= "#Functions##RemoveUnusedMarks" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5199,7 +5266,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TARS).SetSRSPiperSpeaker" ><strong>TARS:SetSRSPiperSpeaker(Speaker)</strong></a></h2>
 </div>
     
-<p> Set SRS Voice Speaker for Hound/Piper</p>
+<p> Set SRS Voice Speaker for Hound/Piper.</p>
+
+    
+<p>Call after <code>TARS:SetSRS()</code>.</p>
 
 <div id= "#Functions##SetSRSPiperSpeaker" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5309,6 +5379,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </div>
     
 <p>[INTERNAL] Ends the capture session; marks it as awaiting debrief.</p>
+
+    
+<p>If the aircraft is already on the ground (e.g. film auto-STB after landing), the debrief is scheduled right away.</p>
 
 <div id= "#Functions##StopCapture" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5579,6 +5652,50 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       <div class="w3-half">
         
 <p>unit or nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TARS)._MatchRecoNameFilter" ><strong>TARS:_MatchRecoNameFilter(name)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Checks a group name against <code>recoNameFilter</code> (plain text, case-insensitive).</p>
+
+<div id= "#Functions##_MatchRecoNameFilter" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TARS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>true if the filter is disabled or the keyword is contained in the name.</p>
 
       </div>
     </div>
@@ -6039,6 +6156,41 @@ Branch 2: film inactive → check approval, create session, add film menus.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(TARS)._ScheduleDebrief" ><strong>TARS:_ScheduleDebrief(instance)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Schedules the landing validation and debrief for an ended session on the ground.</p>
+
+    
+<p>Called on landing and when the film is stopped while already on the ground.
+A debrief generation ID makes sure that only the latest scheduled debrief is processed.</p>
+
+<div id= "#Functions##_ScheduleDebrief" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TARS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(TARS_SESSION)">#TARS_SESSION</a>
+            <strong><strong>instance</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(TARS)._Txt" ><strong>TARS:_Txt(id, ...)</strong></a></h2>
 </div>
     
@@ -6102,7 +6254,7 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
 <h2><a id="#(TARS).getPitch" ><strong>TARS.getPitch(mooseUnit)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Returns the aircraft's pitch angle in radians.</p>
+<p>[INTERNAL] Returns the aircraft's pitch angle in degrees.</p>
 
 <div id= "#Functions##getPitch" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6131,7 +6283,7 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
       </div>
       <div class="w3-half">
         
-<p>Pitch angle in radians.</p>
+<p>Pitch angle in degrees.</p>
 
       </div>
     </div>
@@ -6146,7 +6298,7 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
 <h2><a id="#(TARS).getRoll" ><strong>TARS.getRoll(mooseUnit)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Returns the aircraft's signed bank/roll angle in radians.</p>
+<p>[INTERNAL] Returns the aircraft's signed bank/roll angle in degrees.</p>
 
 <div id= "#Functions##getRoll" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6175,7 +6327,7 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
       </div>
       <div class="w3-half">
         
-<p>Roll angle in radians.</p>
+<p>Roll angle in degrees.</p>
 
       </div>
     </div>
@@ -6356,17 +6508,6 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
-<a id="#(TARS).blueMarkCount" ><strong>TARS.blueMarkCount</strong></a>
-    
-<p>Next available mark ID for Blue coalition marks.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(TARS).debriefDelay" ><strong>TARS.debriefDelay</strong></a>
     
 <p>Seconds after confirmation before F10 marks appear.</p>
@@ -6512,7 +6653,7 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
     #table
 <a id="#(TARS).marks" ><strong>TARS.marks</strong></a>
     
-<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>.</p>
+<p><code>{ blue = {}, red = {} }</code> — maps <code>[unitName] = markID</code>. Mark IDs come from <code>UTILS.GetMarkID()</code>.</p>
 
 </div>
 
@@ -6557,17 +6698,6 @@ Passes extra arguments through <code>string.format</code> when provided.</p>
 <a id="#(TARS).reconTypes" ><strong>TARS.reconTypes</strong></a>
     
 <p>Map of <code>[typeName] = true</code> for all recon-capable DCS type names.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(TARS).redMarkCount" ><strong>TARS.redMarkCount</strong></a>
-    
-<p>Next available mark ID for Red coalition marks.</p>
 
 </div>
 
@@ -10581,7 +10711,7 @@ BASE:TraceOn()</code></pre>
 <p>F10 menu registration data.</p>
 
   
-<p>Stored in <code>TARS.groundMenus[playerName]</code>.</p>
+<p>Stored in <code>self.groundMenus[playerName]</code>.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -10720,7 +10850,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TARS.PlatformParams).duration" ><strong>TARS.PlatformParams.duration</strong></a>
     
-<p>Remaining expositions (shots) for this sortie.</p>
+<p>Expositions (shots) available per sortie.</p>
 
 </div>
 
@@ -10731,7 +10861,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TARS.PlatformParams).fov" ><strong>TARS.PlatformParams.fov</strong></a>
     
-<p>Camera half-angle FOV (degrees). Not used for visual-recon helis.</p>
+<p>Camera full opening angle (degrees). Not used for visual-recon helis.</p>
 
 </div>
 
@@ -10805,6 +10935,17 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(TARS.PlatformParams).min_interval" ><strong>TARS.PlatformParams.min_interval</strong></a>
+    
+<p>Optional minimum seconds between two capture ticks (default 2).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #string
 <a id="#(TARS.PlatformParams).name" ><strong>TARS.PlatformParams.name</strong></a>
     
@@ -10819,7 +10960,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TARS.PlatformParams).offset" ><strong>TARS.PlatformParams.offset</strong></a>
     
-<p>Forward look-ahead (radians).</p>
+<p>Camera depression angle below the horizon (radians); the footprint centre is <code>AGL / tan(offset)</code> ahead.</p>
 
 </div>
 
@@ -11143,7 +11284,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TARS_SESSION).duration" ><strong>TARS_SESSION.duration</strong></a>
     
-<p>Total expositions (shots) available per sortie.</p>
+<p>Remaining expositions (shots) for this sortie. One exposition is used per capture tick.</p>
 
 </div>
 
@@ -11221,6 +11362,17 @@ BASE:TraceOn()</code></pre>
 <a id="#(TARS_SESSION).loop" ><strong>TARS_SESSION.loop</strong></a>
     
 <p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TARS_SESSION).loopID" ><strong>TARS_SESSION.loopID</strong></a>
+    
+<p>Generation counter of the capture loop. Stale timer callbacks with an old ID are ignored.</p>
 
 </div>
 
@@ -11369,7 +11521,8 @@ BASE:TraceOn()</code></pre>
 <p>[INTERNAL] Merges a <code>FindTargets</code> result into this session's target list.</p>
 
     
-<p>Notifies the player per new detection using the active locale.</p>
+<p>Notifies the player per new detection using the active locale.
+Stops adding once the film limit (<code>filmLimitMax</code>) is reached.</p>
 
 <div id= "#Functions##AddToTargetList" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11432,7 +11585,8 @@ BASE:TraceOn()</code></pre>
 The interval between ticks is calculated from the aircraft's current speed
 and camera footprint via <code>_CalcInterval()</code>, ensuring adequate frame overlap
 regardless of whether the platform is a slow helicopter or a fast jet.
-<code>duration</code> is decremented by the actual interval each tick.</p>
+<code>duration</code> is decremented by one exposition each tick.
+Scheduled via <code>_ScheduleLoop()</code>; stale ticks of an older loop generation never get here.</p>
 
 <div id= "#Functions##CaptureLoop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11461,7 +11615,7 @@ regardless of whether the platform is a slow helicopter or a fast jet.
 <h2><a id="#(TARS_SESSION).Delete" ><strong>TARS_SESSION:Delete()</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Removes this session from the global registry.</p>
+<p>[INTERNAL] Stops any running capture loop and removes this session from the registry.</p>
 
 <div id= "#Functions##Delete" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11477,10 +11631,14 @@ regardless of whether the platform is a slow helicopter or a fast jet.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TARS_SESSION).FindTargets" ><strong>TARS_SESSION:FindTargets(self)</strong></a></h2>
+<h2><a id="#(TARS_SESSION).FindTargets" ><strong>TARS_SESSION:FindTargets()</strong></a></h2>
 </div>
     
-<p>[INTERNAL] earches for targets in a sphere ahead of the aircraft.</p>
+<p>[INTERNAL] Searches for targets in the sensor footprint ahead of the aircraft.</p>
+
+    
+<p>Cameras use an elliptical footprint, visual-recon helicopters a circle (see <code>_CalcFootprint</code>).
+Nothing is scanned while the aircraft is outside its altitude/attitude envelope.</p>
 
 <div id= "#Functions##FindTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11488,37 +11646,16 @@ regardless of whether the platform is a slow helicopter or a fast jet.
    <div class="w3-margin-left">
 <p>TARS_SESSION</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                <a href="##(TARS_SESSION)">#TARS_SESSION</a>
-            <strong><strong>self</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
-          </div>
-        </div>
-    <h2><strong>Return values:</strong></h2>
+    <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
-        <div class="w3-half">
-          <p>#table:</p>
-        </div>
-        <div class="w3-half">
-          
-<p><code>[unitName] = Wrapper.Unit#UNIT</code>
-- [INTERNAL] Searches for targets in an elliptical footprint ahead of the aircraft.</p>
-
-        </div>
-        <div class="w3-half">
-          <p>#table:</p>
-        </div>
-        <div class="w3-half">
-          
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
 <p><code>[unitName] = Wrapper.Unit#UNIT</code></p>
 
-        </div>
+      </div>
     </div>
 </div>
 
@@ -11528,7 +11665,7 @@ regardless of whether the platform is a slow helicopter or a fast jet.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TARS_SESSION).New" ><strong>TARS_SESSION:New(unit, Callback)</strong></a></h2>
+<h2><a id="#(TARS_SESSION).New" ><strong>TARS_SESSION:New(unit, Callback, NoMenu)</strong></a></h2>
 </div>
     
 <p>[INTERNAL] Creates a new TARS_SESSION for the given MOOSE UNIT.</p>
@@ -11563,6 +11700,19 @@ regardless of whether the platform is a slow helicopter or a fast jet.
           <div class="w3-half">
               
 <p>The TARS singleton (for callbacks and config access).</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>NoMenu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, do not (re-)add the validation menu item.</p>
 
           </div>
         </div>
@@ -11615,7 +11765,7 @@ regardless of whether the platform is a slow helicopter or a fast jet.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TARS_SESSION).SetObjectParams" ><strong>TARS_SESSION:SetObjectParams(unit)</strong></a></h2>
+<h2><a id="#(TARS_SESSION).SetObjectParams" ><strong>TARS_SESSION:SetObjectParams(unit, NoMenu)</strong></a></h2>
 </div>
     
 <p>[INTERNAL] Fully initialises (or resets) all sortie state.</p>
@@ -11629,7 +11779,7 @@ regardless of whether the platform is a slow helicopter or a fast jet.
    <div class="w3-margin-left">
 <p>TARS_SESSION</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -11640,6 +11790,19 @@ regardless of whether the platform is a slow helicopter or a fast jet.
           <div class="w3-half">
               
 <p>The recon aircraft's MOOSE UNIT.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>NoMenu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, do not re-add the validation menu item (e.g. when airborne).</p>
 
           </div>
         </div>
@@ -11695,6 +11858,84 @@ regardless of whether the platform is a slow helicopter or a fast jet.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(TARS_SESSION)._CalcFootprint" ><strong>TARS_SESSION:_CalcFootprint(params, alt)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Calculates the sensor footprint at a given AGL.</p>
+
+    
+<p>Cameras (<code>fov</code> set): ellipse of a forward-down looking camera (depression <code>offset</code>, full opening angle <code>fov</code>);
+falls back to a circle if <code>offset - fov/2</code> is less than 2°, i.e. the far edge would reach the horizon.
+Visual-recon helicopters (<code>optimalAlt</code> set): circle with radius from <code>_CalcVisualRange()</code>.</p>
+
+<div id= "#Functions##_CalcFootprint" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TARS_SESSION</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(TARS.PlatformParams)">#TARS.PlatformParams</a>
+            <strong><strong>params</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Platform parameter table.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>alt</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>AGL in metres.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>a Along-track semi-axis (m).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>b Cross-track semi-axis (m).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>center_shift Shift (m) of the footprint centre relative to the point <code>AGL / tan(offset)</code> ahead.</p>
+
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(TARS_SESSION)._CalcInterval" ><strong>TARS_SESSION:_CalcInterval(unit, params)</strong></a></h2>
 </div>
     
@@ -11703,7 +11944,7 @@ regardless of whether the platform is a slow helicopter or a fast jet.
     
 <p>Uses the camera footprint width and the configured overlap to determine how long
 the aircraft needs to travel before the next frame is needed.
-Clamped between 5 and 120 seconds to prevent extreme values.</p>
+Clamped between <code>min_interval</code> (default 2) and 120 seconds to prevent extreme values.</p>
 
 <div id= "#Functions##_CalcInterval" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11956,6 +12197,42 @@ Clamped between 5 and 120 seconds to prevent extreme values.</p>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TARS_SESSION)._ScheduleLoop" ><strong>TARS_SESSION:_ScheduleLoop(delay)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Schedules the next capture tick for the current loop generation.</p>
+
+    
+<p>The tick runs protected (pcall); errors are logged instead of silently killing the timer.</p>
+
+<div id= "#Functions##_ScheduleLoop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TARS_SESSION</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Seconds until the next tick.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -12261,7 +12538,7 @@ Clamped between 5 and 120 seconds to prevent extreme values.</p>
     #number
 <a id="#(TARS_SESSION).duration" ><strong>TARS_SESSION.duration</strong></a>
     
-<p>Total expositions (shots) available per sortie.</p>
+<p>Remaining expositions (shots) for this sortie. One exposition is used per capture tick.</p>
 
 </div>
 
@@ -12339,6 +12616,17 @@ Clamped between 5 and 120 seconds to prevent extreme values.</p>
 <a id="#(TARS_SESSION).loop" ><strong>TARS_SESSION.loop</strong></a>
     
 <p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TARS_SESSION).loopID" ><strong>TARS_SESSION.loopID</strong></a>
+    
+<p>Generation counter of the capture loop. Stale timer callbacks with an old ID are ignored.</p>
 
 </div>
 
