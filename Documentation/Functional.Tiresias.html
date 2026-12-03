@@ -613,7 +613,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Functional.Tiresias.html">Functional.Tiresias</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-
+<p><strong>Functional</strong> - TIRESIAS - manages AI behaviour.</p>
 </p></div>
        </div>         
      </div>
@@ -1436,6 +1436,29 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
+<p><strong>Functional</strong> - TIRESIAS - manages AI behaviour.</p>
+
+    
+
+<hr/>
+
+<p>The <a href="##(TIRESIAS)">#TIRESIAS</a> class is working in the back to keep your large-scale ground units in check.</p>
+
+<h2>Features:</h2>
+
+<ul>
+    <li>Designed to keep CPU and Network usage lower on missions with a lot of ground units.</li>
+    <li>Does not affect ships to keep the Navy guys happy.</li>
+    <li>Does not affect OpsGroup type groups.</li>
+    <li>Distinguishes between SAM groups, AAA groups and other ground groups.</li>
+    <li>Exceptions can be defined to keep certain actions going.</li>
+    <li>Works coalition-independent in the back</li>
+    <li>Easy setup.</li>
+</ul>
+
+<hr/>
+
+<h3>Author : <strong>applevangelist</strong></h3>
 
 
   </div>
@@ -1484,29 +1507,41 @@
     <li>Easy setup.</li>
 </ul>
 
+<h2>How it works</h2>
+
+<ul>
+    <li>All ground groups (except ships, OpsGroups and exceptions) are set <strong>invisible</strong> for AI. Vehicles get their <strong>AI switched off</strong>,
+    AAA too (if <code>SwitchAAA</code>), and AAA gets a reduced engagement range. SAM groups stay active, only invisible.</li>
+    <li>Every <code>Interval</code> seconds (default 20) and when a player enters an aircraft: ground groups of the <strong>other</strong> coalition within
+    <code>HeloSwitchRange</code> (10 NM) of a helicopter or <code>PlaneSwitchRange</code> (25 NM) of an airplane are made visible and their AI is switched on.</li>
+    <li>Groups that are no longer near any flight are switched off again in the next cycle. Groups that stay near a flight stay on
+    (they are not toggled every cycle, so they keep their tasks).</li>
+    <li>Stopping TIRESIAS restores all managed groups (visible, AI on).</li>
+</ul>
+
 <h2>Setup</h2>
-<p>--  Setup is a one-liner:</p>
 
-<pre><code>      local blinder = TIRESIAS:New()
+<p>Setup is a one-liner:</p>
+
+<pre><code>       local blinder = TIRESIAS:New()
 </code></pre>
 
-<p>--  Optionally you can set up exceptions, e.g. for convoys driving around</p>
+<p>Optionally you can set up exceptions, e.g. for convoys driving around:</p>
 
-<pre><code>     local exceptionset = SET_GROUP:New():FilterCoalitions(" red" ):FilterPrefixes(" Convoy" ):FilterStart()
-     local blinder = TIRESIAS:New()
-     blinder:AddExceptionSet(exceptionset)
+<pre><code>      local exceptionset = SET_GROUP:New():FilterCoalitions("red"):FilterPrefixes("Convoy"):FilterStart()
+      local blinder = TIRESIAS:New()
+      blinder:AddExceptionSet(exceptionset)
 </code></pre>
 
-<p>--  Options</p>
+<p>Options:</p>
 
-<pre><code>     --  Setup different radius for activation around helo and airplane groups (applies to AI and humans)
-     blinder:SetActivationRanges(10,25) --  defaults are 10, and 25
+<pre><code>      -- Setup different radius for activation around helo and airplane groups (applies to AI and humans)
+      blinder:SetActivationRanges(10,25) -- defaults are 10, and 25
 
-     --  Setup engagement ranges for AAA (non-advanced SAM units like Flaks etc) and if you want them to be AIOff
-     blinder:SetAAARanges(60,true) --  defaults are 60, and true
+      -- Setup engagement ranges for AAA (non-advanced SAM units like Flaks etc) and if you want them to be AIOff
+      blinder:SetAAARanges(60,true) -- defaults are 60, and true
 </code></pre>
 
-<p>-</p>
 
 </div>
 
@@ -1557,13 +1592,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).ExceptionSet">TIRESIAS.ExceptionSet</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Groups TIRESIAS does not touch.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).FlightSet">TIRESIAS.FlightSet</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>All planes and helicopters (AI and players) around which ground groups are switched on.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1581,7 +1616,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).Interval">TIRESIAS.Interval</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Status interval in seconds.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1593,7 +1628,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).OpsGroupSet">TIRESIAS.OpsGroupSet</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>OpsGroups, added to the exceptions automatically.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1641,49 +1676,68 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).VehicleSet">TIRESIAS.VehicleSet</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Ground groups that are neither AAA nor SAM.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._EventHandler">TIRESIAS:_EventHandler(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Event handler function - Optimized</p>
+<p>[INTERNAL] Event handler function</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._FilterAAA">TIRESIAS._FilterAAA(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - only ground AAA groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._FilterNotAAA">TIRESIAS._FilterNotAAA(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - keep air, ships and ground groups that are not AAA.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._FilterNotSAM">TIRESIAS._FilterNotSAM(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - keep air, ships and ground groups that are not SAM.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._FilterSAM">TIRESIAS._FilterSAM(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - only ground SAM groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._InitGroups">TIRESIAS:_InitGroups()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Init Groups - Optimized with reduced function calls</p>
+<p>[INTERNAL] Init Groups: initialize new ground groups (switched off) and switch off managed groups that are no longer near any flight,
+i.e.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._IsException">TIRESIAS._IsException(Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Is this group an exception (not managed by TIRESIAS)?</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._NewData">TIRESIAS._NewData(Type, AIOff, Range)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Create a new per-group data table.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._SwitchOffGroup">TIRESIAS:_SwitchOffGroup(grp)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Switch a managed group off: invisible, AI off (vehicles, AAA if SwitchAAA), emission off (AAA).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._SwitchOnGroups">TIRESIAS:_SwitchOnGroups(group, radius)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Switch Groups Behaviour - Optimized with zone caching</p>
+<p>[INTERNAL] Switch on (visible, AI on) the managed ground groups of the other coalition around a flight group.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1699,15 +1753,15 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._cached_groupsets">TIRESIAS._cached_groupsets</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._cached_zones">TIRESIAS._cached_zones</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Cache of {zone, group} entries per flight group and radius.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._cached_zones">TIRESIAS._cached_zones</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._cycle">TIRESIAS._cycle</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Status cycle counter, used to keep groups near flights switched on.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1725,25 +1779,25 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).onafterStart">TIRESIAS:onafterStart(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] FSM Function - Optimized initialization</p>
+<p>[INTERNAL] FSM Function onafterStart - create the sets and their handlers, initialize all groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).onafterStatus">TIRESIAS:onafterStatus(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] FSM Function - Optimized status processing</p>
+<p>[INTERNAL] FSM Function onafterStatus - switch on groups near flights, then switch off the rest.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).onafterStop">TIRESIAS:onafterStop(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] FSM Function</p>
+<p>[INTERNAL] FSM Function onafterStop - stop sets and event handlers, restore all managed groups (visible, AI on).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).onbeforeStatus">TIRESIAS:onbeforeStatus(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] FSM Function</p>
+<p>[INTERNAL] FSM Function onbeforeStatus - no status once stopped.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2682,31 +2736,37 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).AIOff">TIRESIAS.Data.AIOff</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>AI of the group is switched off.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).cycle">TIRESIAS.Data.cycle</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Status cycle in which the group was last switched on near a flight.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).exception">TIRESIAS.Data.exception</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Group is an exception and not managed.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).invisible">TIRESIAS.Data.invisible</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Group is set invisible.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).range">TIRESIAS.Data.range</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Engagement range (AAA).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS.Data).type">TIRESIAS.Data.type</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>"Vehicle", "AAA", "SAM" or "Exception".</p>
 </td>
           </tr>
         </table>
@@ -2722,7 +2782,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div id= "#Types##TIRESIAS" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p><strong>TIRESIAS</strong> class, extends Core.Base#BASE</p>
+<p><strong>TIRESIAS</strong> class, extends Core.Fsm#FSM</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -2777,7 +2837,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).ExceptionSet" ><strong>TIRESIAS.ExceptionSet</strong></a>
     
-
+<p>Groups TIRESIAS does not touch.</p>
 
 </div>
 
@@ -2788,7 +2848,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).FlightSet" ><strong>TIRESIAS.FlightSet</strong></a>
     
-
+<p>All planes and helicopters (AI and players) around which ground groups are switched on.</p>
 
 </div>
 
@@ -2821,7 +2881,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #number
 <a id="#(TIRESIAS).Interval" ><strong>TIRESIAS.Interval</strong></a>
     
-
+<p>Status interval in seconds.</p>
 
 </div>
 
@@ -2832,7 +2892,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
 <a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
     
-
+<p>OpsGroups, added to the exceptions automatically.</p>
 
 </div>
 
@@ -2876,18 +2936,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).VehicleSet" ><strong>TIRESIAS.VehicleSet</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(TIRESIAS)._cached_groupsets" ><strong>TIRESIAS._cached_groupsets</strong></a>
-    
-
+<p>Ground groups that are neither AAA nor SAM.</p>
 
 </div>
 
@@ -2898,7 +2947,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TIRESIAS)._cached_zones" ><strong>TIRESIAS._cached_zones</strong></a>
     
+<p>Cache of {zone, group} entries per flight group and radius.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIRESIAS)._cycle" ><strong>TIRESIAS._cycle</strong></a>
+    
+<p>Status cycle counter, used to keep groups near flights switched on.</p>
 
 </div>
 
@@ -2948,7 +3008,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>[USER] Add a SET_GROUP of GROUP objects as exceptions.</p>
 
     
-<p>Can be done multiple times. Does <strong>not</strong> work work for GROUP objects spawned into the SET after start, i.e. the groups need to exist in the game already.</p>
+<p>Can be done multiple times, before or after start. Groups already managed by
+TIRESIAS are restored (visible, AI on). Does <strong>not</strong> work for GROUP objects spawned into the SET later, i.e. the groups need to exist in the game already.</p>
 
 <div id= "#Functions##AddExceptionSet" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3161,7 +3222,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>Triggers the FSM event "Stop".</p>
 
     
-<p>Stops TIRESIAS and all its event handlers.</p>
+<p>Stops TIRESIAS and all its event handlers. Managed groups are restored (visible, AI on).</p>
 
 <div id= "#Functions##Stop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3180,7 +3241,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._EventHandler" ><strong>TIRESIAS:_EventHandler(EventData)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Event handler function - Optimized</p>
+<p>[INTERNAL] Event handler function</p>
 
 <div id= "#Functions##_EventHandler" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3222,7 +3283,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._FilterAAA" ><strong>TIRESIAS._FilterAAA(Group)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - only ground AAA groups.</p>
 
 <div id= "#Functions##_FilterAAA" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3264,7 +3325,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._FilterNotAAA" ><strong>TIRESIAS._FilterNotAAA(Group)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - keep air, ships and ground groups that are not AAA.</p>
 
 <div id= "#Functions##_FilterNotAAA" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3306,7 +3367,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._FilterNotSAM" ><strong>TIRESIAS._FilterNotSAM(Group)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - keep air, ships and ground groups that are not SAM.</p>
 
 <div id= "#Functions##_FilterNotSAM" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3348,7 +3409,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._FilterSAM" ><strong>TIRESIAS._FilterSAM(Group)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Filter Function - Optimized with cached calls</p>
+<p>[INTERNAL] Filter Function - only ground SAM groups.</p>
 
 <div id= "#Functions##_FilterSAM" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3390,7 +3451,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS)._InitGroups" ><strong>TIRESIAS:_InitGroups()</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Init Groups - Optimized with reduced function calls</p>
+<p>[INTERNAL] Init Groups: initialize new ground groups (switched off) and switch off managed groups that are no longer near any flight,
+i.e.</p>
+
+    
+<p>were not switched on in the current status cycle.</p>
 
 <div id= "#Functions##_InitGroups" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3417,10 +3482,171 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._IsException" ><strong>TIRESIAS._IsException(Group)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Is this group an exception (not managed by TIRESIAS)?</p>
+
+<div id= "#Functions##_IsException" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._NewData" ><strong>TIRESIAS._NewData(Type, AIOff, Range)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Create a new per-group data table.</p>
+
+    
+<p>Each group needs its own table: a shared table would make
+switching one group on/off change the state of all groups of that type.</p>
+
+<div id= "#Functions##_NewData" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Type</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>"Vehicle", "AAA", "SAM" or "Exception".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>AIOff</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>AI switched off.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Range</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Engagement range (AAA).</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(TIRESIAS.Data)">#TIRESIAS.Data</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Data</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._SwitchOffGroup" ><strong>TIRESIAS:_SwitchOffGroup(grp)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Switch a managed group off: invisible, AI off (vehicles, AAA if SwitchAAA), emission off (AAA).</p>
+
+<div id= "#Functions##_SwitchOffGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>grp</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(TIRESIAS)">#TIRESIAS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(TIRESIAS)._SwitchOnGroups" ><strong>TIRESIAS:_SwitchOnGroups(group, radius)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Switch Groups Behaviour - Optimized with zone caching</p>
+<p>[INTERNAL] Switch on (visible, AI on) the managed ground groups of the other coalition around a flight group.</p>
+
+    
+<p>The groups are stamped with the current cycle, so <code>_InitGroups()</code> does not switch them off again in this cycle.</p>
 
 <div id= "#Functions##_SwitchOnGroups" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3437,7 +3663,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The flight group.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3496,7 +3724,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds.  </p>
+<p>Delay in seconds.</p>
 
           </div>
         </div>
@@ -3514,7 +3742,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>Triggers the FSM event "Stop" after a delay.</p>
 
     
-<p>Stops TIRESIAS and all its event handlers.</p>
+<p>Stops TIRESIAS and all its event handlers. Managed groups are restored (visible, AI on).</p>
 
 <div id= "#Functions##__Stop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3547,7 +3775,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS).onafterStart" ><strong>TIRESIAS:onafterStart(From, Event, To)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] FSM Function - Optimized initialization</p>
+<p>[INTERNAL] FSM Function onafterStart - create the sets and their handlers, initialize all groups.</p>
 
 <div id= "#Functions##onafterStart" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3611,7 +3839,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS).onafterStatus" ><strong>TIRESIAS:onafterStatus(From, Event, To)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] FSM Function - Optimized status processing</p>
+<p>[INTERNAL] FSM Function onafterStatus - switch on groups near flights, then switch off the rest.</p>
 
 <div id= "#Functions##onafterStatus" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3675,7 +3903,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS).onafterStop" ><strong>TIRESIAS:onafterStop(From, Event, To)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] FSM Function</p>
+<p>[INTERNAL] FSM Function onafterStop - stop sets and event handlers, restore all managed groups (visible, AI on).</p>
 
 <div id= "#Functions##onafterStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3739,7 +3967,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TIRESIAS).onbeforeStatus" ><strong>TIRESIAS:onbeforeStatus(From, Event, To)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] FSM Function</p>
+<p>[INTERNAL] FSM Function onbeforeStatus - no status once stopped.</p>
 
 <div id= "#Functions##onbeforeStatus" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3784,11 +4012,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(TIRESIAS)">#TIRESIAS</a>:</p>
+        <p>#boolean:</p>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+
 
       </div>
     </div>
@@ -3850,7 +4078,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).ExceptionSet" ><strong>TIRESIAS.ExceptionSet</strong></a>
     
-
+<p>Groups TIRESIAS does not touch.</p>
 
 </div>
 
@@ -3861,7 +4089,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).FlightSet" ><strong>TIRESIAS.FlightSet</strong></a>
     
-
+<p>All planes and helicopters (AI and players) around which ground groups are switched on.</p>
 
 </div>
 
@@ -3894,7 +4122,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #number
 <a id="#(TIRESIAS).Interval" ><strong>TIRESIAS.Interval</strong></a>
     
-
+<p>Status interval in seconds.</p>
 
 </div>
 
@@ -3905,7 +4133,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
 <a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
     
-
+<p>OpsGroups, added to the exceptions automatically.</p>
 
 </div>
 
@@ -3949,18 +4177,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).VehicleSet" ><strong>TIRESIAS.VehicleSet</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(TIRESIAS)._cached_groupsets" ><strong>TIRESIAS._cached_groupsets</strong></a>
-    
-
+<p>Ground groups that are neither AAA nor SAM.</p>
 
 </div>
 
@@ -3971,7 +4188,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TIRESIAS)._cached_zones" ><strong>TIRESIAS._cached_zones</strong></a>
     
+<p>Cache of {zone, group} entries per flight group and radius.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIRESIAS)._cycle" ><strong>TIRESIAS._cycle</strong></a>
+    
+<p>Status cycle counter, used to keep groups near flights switched on.</p>
 
 </div>
 
@@ -5537,7 +5765,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).ExceptionSet" ><strong>TIRESIAS.ExceptionSet</strong></a>
     
-
+<p>Groups TIRESIAS does not touch.</p>
 
 </div>
 
@@ -5548,7 +5776,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).FlightSet" ><strong>TIRESIAS.FlightSet</strong></a>
     
-
+<p>All planes and helicopters (AI and players) around which ground groups are switched on.</p>
 
 </div>
 
@@ -5581,7 +5809,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #number
 <a id="#(TIRESIAS).Interval" ><strong>TIRESIAS.Interval</strong></a>
     
-
+<p>Status interval in seconds.</p>
 
 </div>
 
@@ -5592,7 +5820,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
 <a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
     
-
+<p>OpsGroups, added to the exceptions automatically.</p>
 
 </div>
 
@@ -5636,18 +5864,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
 <a id="#(TIRESIAS).VehicleSet" ><strong>TIRESIAS.VehicleSet</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(TIRESIAS)._cached_groupsets" ><strong>TIRESIAS._cached_groupsets</strong></a>
-    
-
+<p>Ground groups that are neither AAA nor SAM.</p>
 
 </div>
 
@@ -5658,7 +5875,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TIRESIAS)._cached_zones" ><strong>TIRESIAS._cached_zones</strong></a>
     
+<p>Cache of {zone, group} entries per flight group and radius.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIRESIAS)._cycle" ><strong>TIRESIAS._cycle</strong></a>
+    
+<p>Status cycle counter, used to keep groups near flights switched on.</p>
 
 </div>
 
@@ -9635,6 +9863,12 @@ BASE:TraceOn()</code></pre>
       <div onclick="myFunction('#Types##TIRESIAS.Data')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(TIRESIAS.Data)">Type <strong>TIRESIAS.Data</strong></a></h2></div>
         <div id= "#Types##TIRESIAS.Data" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
+  
+<p>Per-group data, stored as <code>GROUP.Tiresias</code>.</p>
+
+  
+<p>Every group gets its <strong>own</strong> table.</p>
+
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
@@ -9644,7 +9878,18 @@ BASE:TraceOn()</code></pre>
     #boolean
 <a id="#(TIRESIAS.Data).AIOff" ><strong>TIRESIAS.Data.AIOff</strong></a>
     
+<p>AI of the group is switched off.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(TIRESIAS.Data).cycle" ><strong>TIRESIAS.Data.cycle</strong></a>
+    
+<p>Status cycle in which the group was last switched on near a flight.</p>
 
 </div>
 
@@ -9655,7 +9900,7 @@ BASE:TraceOn()</code></pre>
     #boolean
 <a id="#(TIRESIAS.Data).exception" ><strong>TIRESIAS.Data.exception</strong></a>
     
-
+<p>Group is an exception and not managed.</p>
 
 </div>
 
@@ -9666,7 +9911,7 @@ BASE:TraceOn()</code></pre>
     #boolean
 <a id="#(TIRESIAS.Data).invisible" ><strong>TIRESIAS.Data.invisible</strong></a>
     
-
+<p>Group is set invisible.</p>
 
 </div>
 
@@ -9677,7 +9922,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TIRESIAS.Data).range" ><strong>TIRESIAS.Data.range</strong></a>
     
-
+<p>Engagement range (AAA).</p>
 
 </div>
 
@@ -9688,7 +9933,7 @@ BASE:TraceOn()</code></pre>
     #string
 <a id="#(TIRESIAS.Data).type" ><strong>TIRESIAS.Data.type</strong></a>
     
-
+<p>"Vehicle", "AAA", "SAM" or "Exception".</p>
 
 </div>
 

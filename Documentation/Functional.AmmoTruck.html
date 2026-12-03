@@ -613,7 +613,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Functional.Tiresias.html">Functional.Tiresias</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-
+<p><strong>Functional</strong> - TIRESIAS - manages AI behaviour.</p>
 </p></div>
        </div>         
      </div>
@@ -1508,15 +1508,29 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
 
 <h2>2 Options and their default values</h2>
 
-<pre><code>       ammotruck.ammothreshold = 5 -- send a truck when down to this many rounds
-       ammotruck.remunidist = 20000 -- 20km - send trucks max this far from home
+<pre><code>       ammotruck.ammothreshold = 5 -- send a truck when down to this many rounds (rockets + missiles + artillery shells)
+       ammotruck.remunidist = 20000 -- 20km - send a truck only to artillery max this far from the truck's current position
        ammotruck.unloadtime = 600 -- 10 minutes - min time to unload ammunition
-       ammotruck.waitingtime = 1800 -- 30 mintes - wait max this long until remunition is done
+       ammotruck.waitingtime = 1800 -- 30 minutes - artillery waits max this long for its truck before it requests a new one;
+                                    -- also the max time a truck stays unloading if the artillery does not get re-armed
        ammotruck.monitor = -60 -- 1 minute - AMMOTRUCK checks run every one minute
        ammotruck.routeonroad = true -- Trucks will **try** to drive on roads
        ammotruck.usearmygroup = false -- If true, will make use of ARMYGROUP in the background (if used in DEV branch)
-       ammotruck.reloads = 5 -- Maxn re-arms a truck can do before he needs to go home and restock. Set to -1 for unlimited
+       ammotruck.reloads = 5 -- Max re-arms a truck can do before he needs to go home and restock. Set to -1 for unlimited
 </code></pre>
+
+<h2>2a Flow</h2>
+
+<ol>
+    <li>Every <code>monitor</code> seconds the ammo of all artillery groups is checked. Artillery at or below <code>ammothreshold</code> requests a truck.</li>
+    <li>An idle truck (or a returning truck with reloads left) within <code>remunidist</code> is sent to the artillery ("RouteTruck").
+    A truck that does not move for two checks is routed again.</li>
+    <li>Within 150 m of the artillery the truck has arrived ("TruckArrived"), then unloads ("TruckUnloading", cosmetic ammo crates
+    are placed behind it). DCS re-arms the artillery because the truck is close.</li>
+    <li>After at least <code>unloadtime</code> and once the artillery is above <code>ammothreshold</code> - or at the latest after <code>waitingtime</code> - the truck
+    returns home ("TruckReturning") and is idle again when inside the home zone ("TruckHome", reloads refilled).</li>
+    <li>Artillery or truck destroyed: the other side is released (truck returns home / artillery may request a new truck).</li>
+</ol>
 
 <h2>3 FSM Events to shape mission</h2>
 
@@ -1575,43 +1589,44 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckArrivedTrucks">AMMOTRUCK:CheckArrivedTrucks(dataset)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Arrived trucks start unloading, their artillery is set to reloading.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckDrivingTrucks">AMMOTRUCK:CheckDrivingTrucks(dataset)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Check trucks on their way to the artillery: arrival (150 m), target lost, and trucks that do not move.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckReturningTrucks">AMMOTRUCK:CheckReturningTrucks(dataset)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Check returning trucks: inside the home zone => idle again, reloads refilled.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckTargetsAlive">AMMOTRUCK:CheckTargetsAlive()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Remove dead artillery from the list, add new artillery from the target set.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckTrucksAlive">AMMOTRUCK:CheckTrucksAlive()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Remove dead trucks (releasing their artillery), add new trucks from the truck set.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckUnloadingTrucks">AMMOTRUCK:CheckUnloadingTrucks(dataset)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Check unloading trucks: return home after <code>unloadtime</code> once the artillery is re-armed, at the latest after
+<code>waitingtime</code> (e.g.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).CheckWaitingTargets">AMMOTRUCK:CheckWaitingTargets(dataset)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Check artillery waiting for its truck: after <code>waitingtime</code> request a new truck (or go idle if re-armed meanwhile).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1623,19 +1638,20 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).FindTarget">AMMOTRUCK:FindTarget(name)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Find the data entry of an artillery group.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).FindTruck">AMMOTRUCK:FindTruck(name)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Find the data entry of a truck.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).GetAmmoStatus">AMMOTRUCK:GetAmmoStatus(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Get the relevant ammo count of an artillery group: rockets + missiles + artillery shells
+(plain shells are not counted, they include machine gun ammo).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1645,9 +1661,15 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).OnAfterRouteTruck">AMMOTRUCK:OnAfterRouteTruck(From, Event, To, Truck)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).OnAfterRouteTruck">AMMOTRUCK:OnAfterRouteTruck(From, Event, To, Truck, Artillery)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On after "RouteTruck" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).OnAfterTruckArrived">AMMOTRUCK:OnAfterTruckArrived(From, Event, To, Truck)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On after "TruckArrived" event.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1737,7 +1759,7 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).onafterMonitor">AMMOTRUCK:onafterMonitor(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] onafterMonitor: main loop - update ammo states, sort trucks by state, match idle trucks to artillery and run the checks.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1761,13 +1783,20 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).onafterTruckReturning">AMMOTRUCK:onafterTruckReturning(From, Event, To, Truck)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] onafterTruckReturning: route the truck to a random point in the home zone.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).onafterTruckUnloading">AMMOTRUCK:onafterTruckUnloading(From, Event, To, Truckdata)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] onafterTruckUnloading: place 5 cosmetic ammo crates behind the truck (removed after <code>waitingtime</code>)
+and count down the truck's reloads.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).onbeforeMonitor">AMMOTRUCK:onbeforeMonitor(From, Event, To)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] onbeforeMonitor: no monitoring once stopped (Monitor is a "*" transition and would keep running).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3190,7 +3219,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckArrivedTrucks" ><strong>AMMOTRUCK:CheckArrivedTrucks(dataset)</strong></a></h2>
 </div>
     
-
+<p>[Internal] Arrived trucks start unloading, their artillery is set to reloading.</p>
 
 <div id= "#Functions##CheckArrivedTrucks" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3219,7 +3248,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3234,7 +3263,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckDrivingTrucks" ><strong>AMMOTRUCK:CheckDrivingTrucks(dataset)</strong></a></h2>
 </div>
     
-
+<p>[Internal] Check trucks on their way to the artillery: arrival (150 m), target lost, and trucks that do not move.</p>
 
 <div id= "#Functions##CheckDrivingTrucks" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3263,7 +3292,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3278,7 +3307,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckReturningTrucks" ><strong>AMMOTRUCK:CheckReturningTrucks(dataset)</strong></a></h2>
 </div>
     
-
+<p>[Internal] Check returning trucks: inside the home zone => idle again, reloads refilled.</p>
 
 <div id= "#Functions##CheckReturningTrucks" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3307,7 +3336,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3322,7 +3351,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckTargetsAlive" ><strong>AMMOTRUCK:CheckTargetsAlive()</strong></a></h2>
 </div>
     
-
+<p>[Internal] Remove dead artillery from the list, add new artillery from the target set.</p>
 
 <div id= "#Functions##CheckTargetsAlive" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3337,7 +3366,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3352,7 +3381,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckTrucksAlive" ><strong>AMMOTRUCK:CheckTrucksAlive()</strong></a></h2>
 </div>
     
-
+<p>[Internal] Remove dead trucks (releasing their artillery), add new trucks from the truck set.</p>
 
 <div id= "#Functions##CheckTrucksAlive" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3367,7 +3396,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3382,7 +3411,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckUnloadingTrucks" ><strong>AMMOTRUCK:CheckUnloadingTrucks(dataset)</strong></a></h2>
 </div>
     
+<p>[Internal] Check unloading trucks: return home after <code>unloadtime</code> once the artillery is re-armed, at the latest after
+<code>waitingtime</code> (e.g.</p>
 
+    
+<p>truck type cannot re-arm this artillery) or at once if the artillery is gone.</p>
 
 <div id= "#Functions##CheckUnloadingTrucks" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3411,7 +3444,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3426,7 +3459,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).CheckWaitingTargets" ><strong>AMMOTRUCK:CheckWaitingTargets(dataset)</strong></a></h2>
 </div>
     
-
+<p>[Internal] Check artillery waiting for its truck: after <code>waitingtime</code> request a new truck (or go idle if re-armed meanwhile).</p>
 
 <div id= "#Functions##CheckWaitingTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3455,7 +3488,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3470,7 +3503,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).FindTarget" ><strong>AMMOTRUCK:FindTarget(name)</strong></a></h2>
 </div>
     
-
+<p>Find the data entry of an artillery group.</p>
 
 <div id= "#Functions##FindTarget" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3514,7 +3547,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).FindTruck" ><strong>AMMOTRUCK:FindTruck(name)</strong></a></h2>
 </div>
     
-
+<p>Find the data entry of a truck.</p>
 
 <div id= "#Functions##FindTruck" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3558,7 +3591,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(AMMOTRUCK).GetAmmoStatus" ><strong>AMMOTRUCK:GetAmmoStatus(Group)</strong></a></h2>
 </div>
     
-
+<p>Get the relevant ammo count of an artillery group: rockets + missiles + artillery shells
+(plain shells are not counted, they include machine gun ammo).</p>
 
 <div id= "#Functions##GetAmmoStatus" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3581,11 +3615,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(AMMOTRUCK)">#AMMOTRUCK</a>:</p>
+        <p>#number:</p>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>Ammo count, 0 if the group is gone.</p>
 
       </div>
     </div>
@@ -3701,12 +3735,96 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(AMMOTRUCK).OnAfterRouteTruck" ><strong>AMMOTRUCK:OnAfterRouteTruck(From, Event, To, Truck)</strong></a></h2>
+<h2><a id="#(AMMOTRUCK).OnAfterRouteTruck" ><strong>AMMOTRUCK:OnAfterRouteTruck(From, Event, To, Truck, Artillery)</strong></a></h2>
 </div>
     
 <p>On after "RouteTruck" event.</p>
 
 <div id= "#Functions##OnAfterRouteTruck" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AMMOTRUCK</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(AMMOTRUCK.data)">#AMMOTRUCK.data</a>
+            <strong><strong>Truck</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(AMMOTRUCK.data)">#AMMOTRUCK.data</a>
+            <strong><strong>Artillery</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AMMOTRUCK).OnAfterTruckArrived" ><strong>AMMOTRUCK:OnAfterTruckArrived(From, Event, To, Truck)</strong></a></h2>
+</div>
+    
+<p>On after "TruckArrived" event.</p>
+
+    
+<p>Truck is within 150 m of the artillery.</p>
+
+<div id= "#Functions##OnAfterTruckArrived" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
    <div class="w3-margin-left">
@@ -4042,7 +4160,7 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
 <h2><a id="#(AMMOTRUCK).onafterMonitor" ><strong>AMMOTRUCK:onafterMonitor(From, Event, To)</strong></a></h2>
 </div>
     
-
+<p>[Internal] onafterMonitor: main loop - update ammo states, sort trucks by state, match idle trucks to artillery and run the checks.</p>
 
 <div id= "#Functions##onafterMonitor" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4091,7 +4209,7 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -4320,7 +4438,7 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
 <h2><a id="#(AMMOTRUCK).onafterTruckReturning" ><strong>AMMOTRUCK:onafterTruckReturning(From, Event, To, Truck)</strong></a></h2>
 </div>
     
-
+<p>[Internal] onafterTruckReturning: route the truck to a random point in the home zone.</p>
 
 <div id= "#Functions##onafterTruckReturning" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4380,7 +4498,7 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -4395,7 +4513,11 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
 <h2><a id="#(AMMOTRUCK).onafterTruckUnloading" ><strong>AMMOTRUCK:onafterTruckUnloading(From, Event, To, Truckdata)</strong></a></h2>
 </div>
     
+<p>[Internal] onafterTruckUnloading: place 5 cosmetic ammo crates behind the truck (removed after <code>waitingtime</code>)
+and count down the truck's reloads.</p>
 
+    
+<p>The actual re-arming is done by DCS because the truck is close to the artillery.</p>
 
 <div id= "#Functions##onafterTruckUnloading" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4455,7 +4577,71 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AMMOTRUCK).onbeforeMonitor" ><strong>AMMOTRUCK:onbeforeMonitor(From, Event, To)</strong></a></h2>
+</div>
+    
+<p>[Internal] onbeforeMonitor: no monitoring once stopped (Monitor is a "*" transition and would keep running).</p>
+
+<div id= "#Functions##onbeforeMonitor" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AMMOTRUCK</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+
 
       </div>
     </div>
@@ -10531,17 +10717,6 @@ BASE:TraceOn()</code></pre>
 
     <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
 <a id="#(AMMOTRUCK.data).group" ><strong>AMMOTRUCK.data.group</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(AMMOTRUCK.data).lastspeed" ><strong>AMMOTRUCK.data.lastspeed</strong></a>
     
 
 

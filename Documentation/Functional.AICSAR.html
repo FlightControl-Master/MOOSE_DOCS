@@ -613,7 +613,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Functional.Tiresias.html">Functional.Tiresias</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-
+<p><strong>Functional</strong> - TIRESIAS - manages AI behaviour.</p>
 </p></div>
        </div>         
      </div>
@@ -1464,7 +1464,7 @@
 <hr/>
 
 <h3>Author: <strong>Applevangelist</strong></h3>
-<p>Last Update July 2025</p>
+<p>Last Update December 2026</p>
 
 <hr/>
 
@@ -1528,12 +1528,41 @@ pilots are around.</p>
 
 <pre><code>       my_aicsar.maxdistance -- maximum operational distance in meters. Defaults to 50NM or 92.6km
        my_aicsar.rescuezoneradius -- landing zone around downed pilot. Defaults to 200m
-       my_aicsar.autoonoff -- stop operations when human helicopter pilots are around. Defaults to true.
-       my_aicsar.verbose -- text messages to own coalition about ongoing operations. Defaults to true.
+       my_aicsar.autoonoff -- stop operations when human helicopter pilots of the own coalition are around. Defaults to true.
+       my_aicsar.verbose -- text messages to own coalition about ongoing operations. Defaults to false.
        my_aicsar.limithelos -- limit available number of helos going on mission (defaults to true)
        my_aicsar.helonumber -- number of helos available (default: 3)
-       my_aicsar.verbose -- boolean, set to `true`for message output on-screen
+       my_aicsar:SetUsingRescueZone(ZONE:New("CSAR Area")) -- use a zone as area of operation instead of maxdistance
+       my_aicsar.UseEventEject = true -- workaround if the LandingAfterEjection event does not fire, see below
+       my_aicsar:SetHeloDespawn(60,1000) -- despawn returned helos 60 s after landing within 1000 m of the FARP (defaults)
 </code></pre>
+
+<h2>Mission flow</h2>
+
+<ol>
+    <li>A pilot of the own coalition lands with the parachute (event LandingAfterEjection). If within reach (maxdistance from the FARP,
+    or inside the rescue zone), a pilot group from the pilot template is spawned at the landing position and the parachutist object removed.</li>
+    <li>A helicopter is spawned at the FARP (FLIGHTGROUP + OPSTRANSPORT), flies to the pilot, lands within rescuezoneradius, picks up the pilot
+    (FSM event "PilotPickedUp"), flies to the MASH zone and unloads (FSM event "PilotUnloaded", then "PilotRescued").</li>
+    <li>The helicopter returns to the FARP. Once its job is done and it is on the ground within <code>HeloHomeRadius</code> of the FARP, it is despawned
+    after <code>HeloDespawnDelay</code> seconds (default 60), so returned helos do not block the helipads. See <code>AICSAR:SetHeloDespawn()</code>.</li>
+    <li>Helicopter destroyed: "HeloDown". If the pilot was on board, "PilotKIA", otherwise a new helicopter is sent.
+    Pilot killed while waiting: "PilotKIA", the helicopter returns to base.</li>
+    <li>At most <code>helonumber</code> helicopters at the same time (if <code>limithelos</code>); further pilots wait in the queue and are served
+    as soon as a helicopter is free (checked every 30 seconds).</li>
+</ol>
+
+<h2>Workaround: UseEventEject</h2>
+
+<p>If the LandingAfterEjection event does not fire in your DCS version, set <code>my_aicsar.UseEventEject = true</code>. The ejection event is used
+instead: the parachutist object is removed and a pilot is spawned at the ejection position (on the ground) after <code>my_aicsar.Delay</code> seconds
+(default 300).</p>
+
+<h2>Pilot names</h2>
+
+<p>The player name passed with "PilotRescued" is taken from a first-in-first-out store of ejected <em>player</em> pilots of the own coalition.
+With several player pilots down at the same time the order of ejection and rescue may differ, so the name is a best guess.
+AI pilots are reported as "John Doe".</p>
 
 <h2>Radio output options</h2>
 
@@ -1705,6 +1734,18 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).HeloDespawnDelay">AICSAR.HeloDespawnDelay</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Seconds a returned helo stays on the ground at the FARP before it is despawned. Default 60.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).HeloHomeRadius">AICSAR.HeloHomeRadius</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Radius in meters around the FARP in which a returned helo counts as "home". Default 1000.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).InitLocalization">AICSAR:InitLocalization()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Create the Moose TextAndSoundEntries</p>
@@ -1855,6 +1896,12 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).SRSProvider">AICSAR.SRSProvider</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).SRSQ">AICSAR.SRSQ</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -1894,6 +1941,12 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).SetDefaultSpeed">AICSAR:SetDefaultSpeed(Knots)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[User] Set default helo speed.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR).SetHeloDespawn">AICSAR:SetHeloDespawn(Delay, Radius)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[User] Set when returned helos are despawned.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1959,7 +2012,7 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._CheckHelos">AICSAR:_CheckHelos()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] Check helo queue </p>
+<p>[Internal] Check helo queue.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1971,7 +2024,14 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._CheckQueue">AICSAR:_CheckQueue(OpsGroup)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] Check pilot queue for next mission</p>
+<p>[Internal] Check pilot queue: detect rescued and killed pilots, update states and start the next mission
+(at most one new mission per call, respecting <code>helonumber</code>).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._CopySRSSettings">AICSAR:_CopySRSSettings(Msrs)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Copy port, coalition, backend and provider settings of the main SRS object to an additional voice.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1984,6 +2044,13 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._DelayedSpawnPilot">AICSAR:_DelayedSpawnPilot(_LandingPos, _coalition)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Spawn a pilot</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._DespawnIfHome">AICSAR:_DespawnIfHome(helo)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Despawn a helo whose job is done (pilot unloaded or transport cancelled) once it is on the ground
+within <code>HeloHomeRadius</code> of the FARP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2007,7 +2074,14 @@ save your sound file inside of the .miz mission file. <a href="https://github.co
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._InitMission">AICSAR:_InitMission(Pilot, Index)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] Create a new rescue mission</p>
+<p>[Internal] Create a new rescue mission: spawn a helo at the FARP and assign an OPSTRANSPORT
+(pickup zone = rescuezoneradius around the pilot, deploy zone = MASH zone).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AICSAR)._OperatorVoice">AICSAR:_OperatorVoice()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] The MSRS object for operator messages: the operator voice if set, else the main SRS voice.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3175,6 +3249,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -3185,6 +3262,28 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(AICSAR).Delay" ><strong>AICSAR.Delay</strong></a>
     
 <p>In case of UseEventEject wait this long until we spawn a landed pilot.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloDespawnDelay" ><strong>AICSAR.HeloDespawnDelay</strong></a>
+    
+<p>Seconds a returned helo stays on the ground at the FARP before it is despawned. Default 60.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloHomeRadius" ><strong>AICSAR.HeloHomeRadius</strong></a>
+    
+<p>Radius in meters around the FARP in which a returned helo counts as "home". Default 1000.</p>
 
 </div>
 
@@ -3278,6 +3377,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -3351,7 +3453,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(AICSAR).SRSTTSRadio" ><strong>AICSAR.SRSTTSRadio</strong></a>
+<a id="#(AICSAR).SRSRadio" ><strong>AICSAR.SRSRadio</strong></a>
     
 
 
@@ -4462,7 +4564,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The group to use as sending station.</p>
+<p>The group to use as sending station (required when switching on).</p>
 
           </div>
         </div>
@@ -4557,6 +4659,67 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <div class="w3-half">
               
 <p>Speed in knots.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AICSAR)">#AICSAR</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AICSAR).SetHeloDespawn" ><strong>AICSAR:SetHeloDespawn(Delay, Radius)</strong></a></h2>
+</div>
+    
+<p>[User] Set when returned helos are despawned.</p>
+
+    
+<p>A helo whose job is done (pilot unloaded or transport cancelled) and that is
+on the ground within <code>Radius</code> meters of the FARP is despawned after <code>Delay</code> seconds, so it does not block the helipad.</p>
+
+<div id= "#Functions##SetHeloDespawn" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AICSAR</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Seconds on the ground before despawn. Default 60.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Radius</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Radius around the FARP in meters that counts as "home". Default 1000.</p>
 
           </div>
         </div>
@@ -4826,7 +4989,8 @@ Specific voices override culture and gender!</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Where to find the audio files. Defaults to nil, i.e. add messages via "Sound to..." in the Mission Editor.</p>
+<p>(Optional) Where to find the audio files. Defaults to the extracted mission folder %TMP%\DCS\Mission\l10n\DEFAULT
+(i.e. add messages via "Sound to..." in the Mission Editor). If the <code>os</code> library is sanitized in MissionScripting.lua, pass the path explicitly.</p>
 
           </div>
         </div>
@@ -4991,7 +5155,7 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
           </div>
           <div class="w3-half">
               
-<p>(Optional) Path to google credentials</p>
+<p>(Optional) Path to the google credentials json file. Switches the provider to Google if no Provider is given.</p>
 
           </div>
         </div>
@@ -5004,7 +5168,7 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
           </div>
           <div class="w3-half">
               
-<p>(Optional) TTS Provider to be used.</p>
+<p>(Optional) TTS Provider to be used, e.g. MSRS.Provider.GOOGLE. For Google with DCS-gRPC set the API key via <code>my_aicsar.SRS:SetProviderOptionsGoogle(Credentials, Key)</code>.</p>
 
           </div>
         </div>
@@ -5125,7 +5289,11 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
 <h2><a id="#(AICSAR)._CheckHelos" ><strong>AICSAR:_CheckHelos()</strong></a></h2>
 </div>
     
-<p>[Internal] Check helo queue </p>
+<p>[Internal] Check helo queue.</p>
+
+    
+<p>Despawns returned helos at the FARP (see <code>_DespawnIfHome</code>), handles "Arrived" helos
+and removes dead/despawned helos, so that they no longer count against <code>helonumber</code>.</p>
 
 <div id= "#Functions##_CheckHelos" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5199,7 +5367,11 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
 <h2><a id="#(AICSAR)._CheckQueue" ><strong>AICSAR:_CheckQueue(OpsGroup)</strong></a></h2>
 </div>
     
-<p>[Internal] Check pilot queue for next mission</p>
+<p>[Internal] Check pilot queue: detect rescued and killed pilots, update states and start the next mission
+(at most one new mission per call, respecting <code>helonumber</code>).</p>
+
+    
+<p>Called on PilotDown, PilotUnloaded and every status cycle.</p>
 
 <div id= "#Functions##_CheckQueue" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5216,7 +5388,53 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The unloaded cargo group, if called after unloading.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AICSAR)">#AICSAR</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AICSAR)._CopySRSSettings" ><strong>AICSAR:_CopySRSSettings(Msrs)</strong></a></h2>
+</div>
+    
+<p>[Internal] Copy port, coalition, backend and provider settings of the main SRS object to an additional voice.</p>
+
+<div id= "#Functions##_CopySRSSettings" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AICSAR</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Sound.SRS.html##(MSRS)">Sound.SRS#MSRS</a>
+            <strong><strong>Msrs</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The additional MSRS object.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5325,6 +5543,54 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(AICSAR)._DespawnIfHome" ><strong>AICSAR:_DespawnIfHome(helo)</strong></a></h2>
+</div>
+    
+<p>[Internal] Despawn a helo whose job is done (pilot unloaded or transport cancelled) once it is on the ground
+within <code>HeloHomeRadius</code> of the FARP.</p>
+
+    
+<p>Despawn after <code>HeloDespawnDelay</code> seconds, without a "HeloDown" message.</p>
+
+<div id= "#Functions##_DespawnIfHome" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AICSAR</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.FlightGroup.html##(FLIGHTGROUP)">Ops.FlightGroup#FLIGHTGROUP</a>
+            <strong><strong>helo</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The helo.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>True if the despawn was scheduled.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(AICSAR)._EjectEventHandler" ><strong>AICSAR:_EjectEventHandler(EventData)</strong></a></h2>
 </div>
     
@@ -5372,6 +5638,10 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
     
 <p>[Internal] Catch the landing after ejection and spawn a pilot in situ.</p>
 
+    
+<p>Ignored while human helicopter pilots of the own coalition are alive (autoonoff) and in UseEventEject mode
+(the ejection handler takes over then).</p>
+
 <div id= "#Functions##_EventHandler" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -5398,7 +5668,9 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Internal) Not set by the event dispatcher.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5453,7 +5725,8 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
 <h2><a id="#(AICSAR)._InitMission" ><strong>AICSAR:_InitMission(Pilot, Index)</strong></a></h2>
 </div>
     
-<p>[Internal] Create a new rescue mission</p>
+<p>[Internal] Create a new rescue mission: spawn a helo at the FARP and assign an OPSTRANSPORT
+(pickup zone = rescuezoneradius around the pilot, deploy zone = MASH zone).</p>
 
 <div id= "#Functions##_InitMission" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5496,6 +5769,36 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
       <div class="w3-half">
         
 <p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AICSAR)._OperatorVoice" ><strong>AICSAR:_OperatorVoice()</strong></a></h2>
+</div>
+    
+<p>[Internal] The MSRS object for operator messages: the operator voice if set, else the main SRS voice.</p>
+
+<div id= "#Functions##_OperatorVoice" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AICSAR</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Sound.SRS.html##(MSRS)">Sound.SRS#MSRS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+
 
       </div>
     </div>
@@ -6306,6 +6609,9 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -6316,6 +6622,28 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
 <a id="#(AICSAR).Delay" ><strong>AICSAR.Delay</strong></a>
     
 <p>In case of UseEventEject wait this long until we spawn a landed pilot.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloDespawnDelay" ><strong>AICSAR.HeloDespawnDelay</strong></a>
+    
+<p>Seconds a returned helo stays on the ground at the FARP before it is despawned. Default 60.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloHomeRadius" ><strong>AICSAR.HeloHomeRadius</strong></a>
+    
+<p>Radius in meters around the FARP in which a returned helo counts as "home". Default 1000.</p>
 
 </div>
 
@@ -6409,6 +6737,9 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -6482,7 +6813,7 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(AICSAR).SRSTTSRadio" ><strong>AICSAR.SRSTTSRadio</strong></a>
+<a id="#(AICSAR).SRSRadio" ><strong>AICSAR.SRSRadio</strong></a>
     
 
 
@@ -8275,6 +8606,9 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -8285,6 +8619,28 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
 <a id="#(AICSAR).Delay" ><strong>AICSAR.Delay</strong></a>
     
 <p>In case of UseEventEject wait this long until we spawn a landed pilot.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloDespawnDelay" ><strong>AICSAR.HeloDespawnDelay</strong></a>
+    
+<p>Seconds a returned helo stays on the ground at the FARP before it is despawned. Default 60.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AICSAR).HeloHomeRadius" ><strong>AICSAR.HeloHomeRadius</strong></a>
+    
+<p>Radius in meters around the FARP in which a returned helo counts as "home". Default 1000.</p>
 
 </div>
 
@@ -8378,6 +8734,9 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
     
 
 
+    
+<p> use the defaulted values (raw parameters can be nil)</p>
+
 </div>
 
 </div>   
@@ -8451,7 +8810,7 @@ See <code>AICSAR:SetPilotTTSVoice()</code> and <code>AICSAR:SetOperatorTTSVoice(
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(AICSAR).SRSTTSRadio" ><strong>AICSAR.SRSTTSRadio</strong></a>
+<a id="#(AICSAR).SRSRadio" ><strong>AICSAR.SRSRadio</strong></a>
     
 
 

@@ -613,7 +613,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Functional.Tiresias.html">Functional.Tiresias</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-
+<p><strong>Functional</strong> - TIRESIAS - manages AI behaviour.</p>
 </p></div>
        </div>         
      </div>
@@ -1496,9 +1496,10 @@ strategic value than connections to less valueable nodes.</p>
 
 <h2>Setup</h2>
 
-<p>Setup is map indepent and works automatically. All airbases, FARPS, and ships on the map are considered. <strong>Note:</strong> Later spawned objects are not considered at the moment.</p>
+<p>Setup is map independent and works automatically. All airbases and FARPs on the map are considered (ships are excluded by default, they cannot be conquered).
+<strong>Note:</strong> Later spawned objects are not considered at the moment. Call setup functions like <a href="##(STRATEGO).SetWeights">STRATEGO.SetWeights</a>() <strong>before</strong> <code>Start()</code>.</p>
 
-<pre><code>     -- Setup and start STRATGEO for the blue side, maximal node distance is 100km
+<pre><code>     -- Setup and start STRATEGO for the blue side, maximal node distance is 100km
      local Bluecher = STRATEGO:New("Bluecher",coalition.side.BLUE,100)
      -- use budgets
      Bluecher:SetUsingBudget(true,500)
@@ -1511,6 +1512,16 @@ strategic value than connections to less valueable nodes.</p>
 <h3>Helper</h3>
 
 <p><a href="##(STRATEGO).SetWeights">STRATEGO.SetWeights</a>(): Set weights for nodes and routes to determine their importance.</p>
+
+<h3>How the weights are calculated</h3>
+
+<ul>
+    <li><strong>Base weight</strong> of a node: airbases = number of physical runways (rounded up, at least 1, at most <code>MaxRunways</code>), FARPs and ships = 1,
+    ports = <code>PortWeight</code> (3), POIs = <code>POIWeight</code> (1). Use whole numbers from 1 to <code>MaxRunways</code>.</li>
+    <li><strong>Routes</strong>: every two nodes closer than <code>MaxDist</code> are connected. Each route adds <code>(base weight A + base weight B) * RouteFactor</code> to the
+    <strong>consolidated weight</strong> of both nodes. Nodes without any route are linked to the closest connected node (+1 weight).</li>
+    <li>The consolidated weight (<a href="##(STRATEGO).GetNodeWeight">STRATEGO.GetNodeWeight</a>()) is also the <strong>price in points</strong> of a target when using budgets.</li>
+</ul>
 
 <h3>Hint</h3>
 
@@ -1534,14 +1545,14 @@ Play around with the distance to get an optimal map for your scenario.</p>
 <p>There are two types of possible target lists, strategic and consolidation. Targets closer to the start node are chosen as possible targets. </p>
 
 
-<pre><code> * Strategic targets are of higher or equal base weight from a given start point. Can also be obtained for the whole net.
- * Consoliation targets are of smaller or equal base weight from a given start point. Can also be obtained for the whole net.  
+<pre><code> * Strategic targets are directly connected nodes with a higher or equal **consolidated** weight than the own start node. Can also be obtained for the whole net.
+ * Consolidation targets are directly connected nodes with a **base** weight smaller than `MaxRunways`, i.e. not the biggest bases. Can also be obtained for the whole net.
 </code></pre>
 
 
-<p> <a href="##(STRATEGO).UpdateNodeCoalitions">STRATEGO.UpdateNodeCoalitions</a>(): Update alls node's coalition data before takign a decision. <br/>
- <a href="##(STRATEGO).FindStrategicTargets">STRATEGO.FindStrategicTargets</a>(): Find a list of possible strategic targets in the network of the enemy or neutral coalition. <br/>
- <a href="##(STRATEGO).FindConsolidationTargets">STRATEGO.FindConsolidationTargets</a>(): Find a list of possible strategic targets in the network of the enemy or neutral coalition. <br/>
+<p> <a href="##(STRATEGO).UpdateNodeCoalitions">STRATEGO.UpdateNodeCoalitions</a>(): Update all node's coalition data before taking a decision (done automatically every 180 seconds).
+ <a href="##(STRATEGO).FindStrategicTargets">STRATEGO.FindStrategicTargets</a>(): Find a list of possible strategic targets in the network of the enemy or neutral coalition.
+ <a href="##(STRATEGO).FindConsolidationTargets">STRATEGO.FindConsolidationTargets</a>(): Find a list of possible consolidation targets in the network of the enemy or neutral coalition.
  <a href="##(STRATEGO).FindAffordableStrategicTarget">STRATEGO.FindAffordableStrategicTarget</a>(): When using budgets, find <strong>one</strong> strategic target you can afford. <br/>
  <a href="##(STRATEGO).FindAffordableConsolidationTarget">STRATEGO.FindAffordableConsolidationTarget</a>(): When using budgets, find <strong>one</strong> consolidation target you can afford. <br/>
  <a href="##(STRATEGO).FindClosestStrategicTarget">STRATEGO.FindClosestStrategicTarget</a>(): Find closest strategic target from a given start point. <br/>
@@ -1555,7 +1566,8 @@ Play around with the distance to get an optimal map for your scenario.</p>
 <h2>Using budgets</h2>
 
 <p> Set up STRATEGO to use budgets to limit the target selection. <strong>How</strong> your side actually earns budgets is up to your mission design. However, when using budgets, a target will only be selected,
- when you have more budget points available than the value points of the targeted base.</p>
+ when you have at least as many budget points available as the value points of the targeted base (its consolidated weight, minus the neutral benefit for neutral nodes).
+ STRATEGO does not subtract the points itself, use <a href="##(STRATEGO).SubtractBudget">STRATEGO.SubtractBudget</a>() when you act on a target.</p>
 
 <pre><code>     -- use budgets
      Bluecher:SetUsingBudget(true,500)
@@ -1655,7 +1667,7 @@ Play around with the distance to get an optimal map for your scenario.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).AnalyseRoutes">STRATEGO:AnalyseRoutes(tgtrwys, factor, color, linetype)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Analyse routes</p>
+<p>[INTERNAL] Analyse routes to all nodes of one weight class.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1727,7 +1739,7 @@ Play around with the distance to get an optimal map for your scenario.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).FindConsolidationTargets">STRATEGO:FindConsolidationTargets()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[USER] Get the next best consolidation target nodes in the network.</p>
+<p>[USER] Get the next best consolidation target nodes in the network, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1737,7 +1749,7 @@ Play around with the distance to get an optimal map for your scenario.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).FindRoute">STRATEGO:FindRoute(Start, End, Hops, Draw, Color, LineType, NoOptimize)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).FindRoute">STRATEGO:FindRoute(Start, End, Hops, Draw, Color, LineType, NoOptimize, _IsReverse)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[USER] Find a route between two nodes.</p>
 </td>
@@ -1745,7 +1757,7 @@ Play around with the distance to get an optimal map for your scenario.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).FindStrategicTargets">STRATEGO:FindStrategicTargets()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[USER] Get the next best strategic target nodes in the network.</p>
+<p>[USER] Get the next best strategic target nodes in the network, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1973,7 +1985,7 @@ Play around with the distance to get an optimal map for your scenario.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).UpdateNodeCoalitions">STRATEGO:UpdateNodeCoalitions()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Update node coalitions</p>
+<p>[USER] Update node coalitions.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1991,13 +2003,43 @@ Play around with the distance to get an optimal map for your scenario.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._FloodTest">STRATEGO:_FloodTest(connect, draw)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[INTERNAL] Internal helper function to check for islands, aka Floodtest</p>
+<p>[INTERNAL] Internal helper function to check for islands, aka Floodtest.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._GetNextClosest">STRATEGO:_GetNextClosest(Start, End, InRoute)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Route Finding - Find the next hop towards an end node from a start node</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._GetRouteTarget">STRATEGO:_GetRouteTarget(Route, Easyname)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Get the other end of a route key "A;B".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._NewTarget">STRATEGO:_NewTarget(Name, Dist, Points, Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Build a target entry.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._RegisterRoute">STRATEGO:_RegisterRoute(StartPoint, EndPoint, Dist)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Register a route between two nodes (both directions).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._RouteExists">STRATEGO:_RouteExists(StartPoint, EndPoint)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Check if a route between two nodes exists.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO)._WeightClass">STRATEGO:_WeightClass(BaseWeight)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Weight class of a node for route analysis: base weight rounded and clamped to 1..MaxRunways.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2133,9 +2175,15 @@ Play around with the distance to get an optimal map for your scenario.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).routeset">STRATEGO.routeset</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set of route keys "From;To" (both directions), for fast duplicate checks.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STRATEGO).routexists">STRATEGO.routexists</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>List of route keys "From;To" (both directions of each route).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3319,9 +3367,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(STRATEGO).routeset" ><strong>STRATEGO.routeset</strong></a>
+    
+<p>Set of route keys "From;To" (both directions), for fast duplicate checks.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(STRATEGO).routexists" ><strong>STRATEGO.routexists</strong></a>
     
-
+<p>List of route keys "From;To" (both directions of each route).</p>
 
 </div>
 
@@ -3591,7 +3650,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STRATEGO).AnalyseRoutes" ><strong>STRATEGO:AnalyseRoutes(tgtrwys, factor, color, linetype)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Analyse routes</p>
+<p>[INTERNAL] Analyse routes to all nodes of one weight class.</p>
+
+    
+<p>Called for each class from MaxRunways down to 1.
+Every pair of nodes closer than <code>maxdist</code> gets <strong>one</strong> route; it adds <code>(class A + class B) * routefactor</code> to the weight of both nodes
+and 2 connections to each (connection convention used by FindRoute: a node with only one route has 2 connections = dead end).
+Before, <code>routexists</code> (a list) was checked like a set, so every route was added twice (in both directions) - the numbers above are
+what the double counting produced, but routexists/LineToAll held duplicates.</p>
 
 <div id= "#Functions##AnalyseRoutes" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3603,41 +3669,53 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>tgtrwys</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Weight class of the target nodes.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>factor</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Ignored, the weight per route is calculated from both nodes (kept for compatibility).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>color</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>RGB color for drawing.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>linetype</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Line type for drawing.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3797,7 +3875,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Base weight of the node, i.e. the number of runways of an airbase or the weight of ports or POIs.</p>
+<p>(Optional) Maximum base weight of the target node, i.e. the number of runways of an airbase or the weight of ports or POIs. Defaults to MaxRunways-1.</p>
 
           </div>
         </div>
@@ -3878,7 +3956,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Consolidated Weight of the node, i.e. the calculated weight of the node based on number of runways, connections and a weight factor.</p>
+<p>(Optional) Minimum consolidated weight of the target node, i.e. the calculated weight of the node based on number of runways, connections and a weight factor. Defaults to MaxRunways.</p>
 
           </div>
         </div>
@@ -3928,7 +4006,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STRATEGO).FindConsolidationTargets" ><strong>STRATEGO:FindConsolidationTargets()</strong></a></h2>
 </div>
     
-<p>[USER] Get the next best consolidation target nodes in the network.</p>
+<p>[USER] Get the next best consolidation target nodes in the network, i.e.</p>
+
+    
+<p>for each own node the closest connected enemy or neutral node
+with a base weight up to MaxRunways-1. The same target can be listed for more than one own node.</p>
 
 <div id= "#Functions##FindConsolidationTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4041,7 +4123,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(STRATEGO).FindRoute" ><strong>STRATEGO:FindRoute(Start, End, Hops, Draw, Color, LineType, NoOptimize)</strong></a></h2>
+<h2><a id="#(STRATEGO).FindRoute" ><strong>STRATEGO:FindRoute(Start, End, Hops, Draw, Color, LineType, NoOptimize, _IsReverse)</strong></a></h2>
 </div>
     
 <p>[USER] Find a route between two nodes.</p>
@@ -4144,6 +4226,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
           </div>
         </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>_IsReverse</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Internal, do not use.</p>
+
+          </div>
+        </div>
     <h2><strong>Return values:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
         <div class="w3-half">
@@ -4167,7 +4262,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Reverse If true, the route was found with a reverse search, the route table will be from sorted from end point to start point.</p>
+<p>Reverse If true, the forward search failed and a reverse search was done, the route table is sorted from end point to start point.</p>
 
         </div>
     </div>
@@ -4182,7 +4277,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STRATEGO).FindStrategicTargets" ><strong>STRATEGO:FindStrategicTargets()</strong></a></h2>
 </div>
     
-<p>[USER] Get the next best strategic target nodes in the network.</p>
+<p>[USER] Get the next best strategic target nodes in the network, i.e.</p>
+
+    
+<p>for each own node the closest connected enemy or neutral node
+with the same or higher consolidated weight. The same target can be listed for more than one own node.</p>
 
 <div id= "#Functions##FindStrategicTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4823,7 +4922,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Nodes </p>
+<p>Nodes Table of node names.</p>
 
         </div>
     </div>
@@ -5700,6 +5799,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(STRATEGO)">#STRATEGO</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -5882,7 +5992,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STRATEGO).UpdateNodeCoalitions" ><strong>STRATEGO:UpdateNodeCoalitions()</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Update node coalitions</p>
+<p>[USER] Update node coalitions.</p>
+
+    
+<p>Airbases, FARPs and ships take the DCS airbase coalition, ports and POIs the owner of their OpsZone.
+Called automatically every 180 seconds.</p>
 
 <div id= "#Functions##UpdateNodeCoalitions" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6039,7 +6153,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STRATEGO)._FloodTest" ><strong>STRATEGO:_FloodTest(connect, draw)</strong></a></h2>
 </div>
     
-<p>[INTERNAL] Internal helper function to check for islands, aka Floodtest</p>
+<p>[INTERNAL] Internal helper function to check for islands, aka Floodtest.</p>
+
+    
+<p>Starts at the node with the highest weight.</p>
 
 <div id= "#Functions##_FloodTest" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6051,26 +6168,26 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="##(boolen)">#boolen</a>
+                #boolean
             <strong><strong>connect</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>If true, connect the two resulting islands at the shortest distance if necessary</p>
+<p>If true, connect the islands to the main network at the shortest distance (repeated until all are connected, max. 25 times).</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="##(boolen)">#boolen</a>
+                #boolean
             <strong><strong>draw</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>If true, draw outer vertices of found node networks</p>
+<p>If true, draw the outer vertices of found node networks.</p>
 
           </div>
         </div>
@@ -6081,7 +6198,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Connected If true, all nodes are in one network</p>
+<p>Connected If true, all nodes are in one network (after connecting, if <code>connect</code> is true)</p>
 
         </div>
         <div class="w3-half">
@@ -6168,6 +6285,323 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       <div class="w3-half">
         
 <p>Name of the next closest node</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STRATEGO)._GetRouteTarget" ><strong>STRATEGO:_GetRouteTarget(Route, Easyname)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Get the other end of a route key "A;B".</p>
+
+    
+<p>Before, routes were matched with <code>string.find</code> (substring) and cut with <code>string.gsub</code> - with node names containing each other,
+e.g. "POI 1" and "POI 10", wrong or non-existing targets were found, and the Find* functions crashed with a nil index.</p>
+
+<div id= "#Functions##_GetRouteTarget" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STRATEGO</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Route</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Route key, e.g. "Batumi;Kobuleti".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Easyname</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Easy name of the node (punctuation and blanks replaced by ".").</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Easy name of the other end, or nil if the route does not start or end at this node.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STRATEGO)._NewTarget" ><strong>STRATEGO:_NewTarget(Name, Dist, Points, Coalition)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Build a target entry.</p>
+
+    
+<p>Neutral nodes are cheaper by <code>NeutralBenefit</code> points (minimum 0).
+Before, the benefit was <strong>added</strong>, i.e. neutral nodes were more expensive with budgets - contrary to the documentation.</p>
+
+<div id= "#Functions##_NewTarget" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STRATEGO</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Node name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Dist</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Distance in km.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Points</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Consolidated weight of the node.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coalition of the node.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(STRATEGO.Target)">#STRATEGO.Target</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Target</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STRATEGO)._RegisterRoute" ><strong>STRATEGO:_RegisterRoute(StartPoint, EndPoint, Dist)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Register a route between two nodes (both directions).</p>
+
+<div id= "#Functions##_RegisterRoute" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STRATEGO</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>StartPoint</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the start node.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>EndPoint</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the end node.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Dist</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Distance in km.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(STRATEGO)">#STRATEGO</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STRATEGO)._RouteExists" ><strong>STRATEGO:_RouteExists(StartPoint, EndPoint)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Check if a route between two nodes exists.</p>
+
+<div id= "#Functions##_RouteExists" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STRATEGO</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>StartPoint</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the start node.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>EndPoint</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the end node.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Exists</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STRATEGO)._WeightClass" ><strong>STRATEGO:_WeightClass(BaseWeight)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Weight class of a node for route analysis: base weight rounded and clamped to 1..MaxRunways.</p>
+
+<div id= "#Functions##_WeightClass" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STRATEGO</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>BaseWeight</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Class</p>
 
       </div>
     </div>
@@ -6696,9 +7130,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(STRATEGO).routeset" ><strong>STRATEGO.routeset</strong></a>
+    
+<p>Set of route keys "From;To" (both directions), for fast duplicate checks.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(STRATEGO).routexists" ><strong>STRATEGO.routexists</strong></a>
     
-
+<p>List of route keys "From;To" (both directions of each route).</p>
 
 </div>
 
@@ -10859,7 +11304,7 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    <a href="Core.Point.html##(COORDINATRE)">Core.Point#COORDINATRE</a>
+    <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
 <a id="#(STRATEGO.Target).coordinate" ><strong>STRATEGO.Target.coordinate</strong></a>
     
 
