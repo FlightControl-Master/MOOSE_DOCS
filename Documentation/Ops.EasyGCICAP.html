@@ -1462,7 +1462,7 @@
 
 <hr/>
 <p>Date: September 2023</p>
-<h2>Last Update: June 2026</h2>
+<h2>Last Update: December 2026</h2>
 
 <ul>
     <li><strong>Ops</strong> - Easy GCI &amp; CAP Manager</li>
@@ -1864,7 +1864,7 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP).New">EASYGCICAP:New(Alias, AirbaseName, Coalition, EWRName)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP).New">EASYGCICAP:New(Alias, AirbaseName, Coalition, EWRName, NoStart)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Create a new GCICAP Manager</p>
 </td>
@@ -2122,9 +2122,27 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._CheckClusters">EASYGCICAP:_CheckClusters()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Re-check all known INTEL clusters for missing missions.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._ClusterNeedsMission">EASYGCICAP:_ClusterNeedsMission(Cluster, Contact)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Check if an INTEL cluster needs a (new) mission.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._CountAliveAuftrags">EASYGCICAP:_CountAliveAuftrags()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(internal) Count alive missions in our internal stack.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._CountPoints">EASYGCICAP:_CountPoints(List, Airbasename)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Count the patrol points of a list that belong to the wing on a given airbase.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2137,6 +2155,18 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._CreateSquads">EASYGCICAP:_CreateSquads()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>(Internal) Create actual Squadrons from the list</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._GetPointCoordinate">EASYGCICAP:_GetPointCoordinate(Coordinate)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Get the coordinate of a patrol point that can be handed as COORDINATE or ZONE.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(EASYGCICAP)._GetWingForPoint">EASYGCICAP:_GetWingForPoint(data, Type)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Get the AIRWING a patrol point or squadron belongs to.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3866,6 +3896,17 @@ self.CapZoneName = CapZoneName</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
+<a id="#(EASYGCICAP).coalitionname" ><strong>EASYGCICAP.coalitionname</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
 <a id="#(EASYGCICAP).corridorceiling" ><strong>EASYGCICAP.corridorceiling</strong></a>
     
 
@@ -5411,7 +5452,7 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(EASYGCICAP).New" ><strong>EASYGCICAP:New(Alias, AirbaseName, Coalition, EWRName)</strong></a></h2>
+<h2><a id="#(EASYGCICAP).New" ><strong>EASYGCICAP:New(Alias, AirbaseName, Coalition, EWRName, NoStart)</strong></a></h2>
 </div>
     
 <p>Create a new GCICAP Manager</p>
@@ -5458,7 +5499,7 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
           </div>
           <div class="w3-half">
               
-<p>Coalition, e.g. "blue" or "red"</p>
+<p>Coalition, e.g. "blue" or "red". Can also be handed as number, e.g. coalition.side.RED. Defaults to "blue".</p>
 
           </div>
         </div>
@@ -5472,6 +5513,20 @@ Normally this isn't necessary when the Group name is correctly filled (see EWRNa
           <div class="w3-half">
               
 <p>(Partial) group name of the EWR system of the coalition, e.g. "Red EWR", can be handed in as table of names, e.g.{"EWR","Radar","SAM"}</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>NoStart</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Internal) Used by derived classes like EASYA2G: do not schedule the start of this (parent) instance.
+The parent stays a separate object after BASE:Inherit(), its scheduled Start would run a second, hidden EASYGCICAP.</p>
 
           </div>
         </div>
@@ -7744,6 +7799,97 @@ be managed by 2 planes from the assigned AirWing. There is an maximum missions l
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(EASYGCICAP)._CheckClusters" ><strong>EASYGCICAP:_CheckClusters()</strong></a></h2>
+</div>
+    
+<p>(Internal) Re-check all known INTEL clusters for missing missions.</p>
+
+<div id= "#Functions##_CheckClusters" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>EASYGCICAP</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(EASYGCICAP)">#EASYGCICAP</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(EASYGCICAP)._ClusterNeedsMission" ><strong>EASYGCICAP:_ClusterNeedsMission(Cluster, Contact)</strong></a></h2>
+</div>
+    
+<p>(Internal) Check if an INTEL cluster needs a (new) mission.</p>
+
+    
+<p>Clusters are checked when they appear and then every status cycle, so
+an intruder that could not be served (mission limit, no airframes) or whose mission failed gets another try.</p>
+
+<div id= "#Functions##_ClusterNeedsMission" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>EASYGCICAP</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.Intel.html##(INTEL.Cluster)">Ops.Intel#INTEL.Cluster</a>
+            <strong><strong>Cluster</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The cluster.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.Intel.html##(INTEL.Contact)">Ops.Intel#INTEL.Contact</a>
+            <strong><strong>Contact</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The highest threat contact of the cluster, i.e. the target of a new mission.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>NeedsMission</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(EASYGCICAP)._CountAliveAuftrags" ><strong>EASYGCICAP:_CountAliveAuftrags()</strong></a></h2>
 </div>
     
@@ -7763,6 +7909,63 @@ be managed by 2 planes from the assigned AirWing. There is an maximum missions l
       <div class="w3-half">
         
 <p>count</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(EASYGCICAP)._CountPoints" ><strong>EASYGCICAP:_CountPoints(List, Airbasename)</strong></a></h2>
+</div>
+    
+<p>(Internal) Count the patrol points of a list that belong to the wing on a given airbase.</p>
+
+<div id= "#Functions##_CountPoints" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>EASYGCICAP</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>List</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>List of #EASYGCICAP.CapPoint entries, e.g. self.ManagedTK.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Airbasename</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the wing's airbase.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Count</p>
 
       </div>
     </div>
@@ -7823,6 +8026,111 @@ be managed by 2 planes from the assigned AirWing. There is an maximum missions l
       <div class="w3-half">
         
 <p>self </p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(EASYGCICAP)._GetPointCoordinate" ><strong>EASYGCICAP:_GetPointCoordinate(Coordinate)</strong></a></h2>
+</div>
+    
+<p>(Internal) Get the coordinate of a patrol point that can be handed as COORDINATE or ZONE.</p>
+
+<div id= "#Functions##_GetPointCoordinate" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>EASYGCICAP</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate or Core.Zone#ZONE_BASE object.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Coordinate</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(EASYGCICAP)._GetWingForPoint" ><strong>EASYGCICAP:_GetWingForPoint(data, Type)</strong></a></h2>
+</div>
+    
+<p>(Internal) Get the AIRWING a patrol point or squadron belongs to.</p>
+
+    
+<p>Logs an error if there is no wing for its airbase.
+Points/squadrons without a wing are skipped, the others are still processed.</p>
+
+<div id= "#Functions##_GetWingForPoint" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>EASYGCICAP</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>data</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Patrol point or squadron data with field AirbaseName.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Type</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Type for the error message, e.g. "CAP".</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Ops.AirWing.html##(AIRWING)">Ops.AirWing#AIRWING</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Wing or nil.</p>
 
       </div>
     </div>
@@ -8745,6 +9053,17 @@ self.CapZoneName = CapZoneName</p>
 
     #number
 <a id="#(EASYGCICAP).coalition" ><strong>EASYGCICAP.coalition</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(EASYGCICAP).coalitionname" ><strong>EASYGCICAP.coalitionname</strong></a>
     
 
 
@@ -10791,6 +11110,17 @@ self.CapZoneName = CapZoneName</p>
 
     #number
 <a id="#(EASYGCICAP).coalition" ><strong>EASYGCICAP.coalition</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(EASYGCICAP).coalitionname" ><strong>EASYGCICAP.coalitionname</strong></a>
     
 
 
