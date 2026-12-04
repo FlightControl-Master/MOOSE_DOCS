@@ -1589,7 +1589,7 @@ from the target objects:  </p>
 
 <p><code>mytask:AddReconSuccessCondition(MinDistance)</code>  -- success if object is in line-of-sight with the given min distance in NM</p>
 
-<p><code>mytask:AddTimeLimitSuccessCondition(TimeLimit)</code> -- failure if the task is not completed within the time limit in seconds given</p>
+<p><code>mytask:AddTimeLimitFailureCondition(TimeLimit)</code> -- failure if the task is not completed within the time limit in seconds given</p>
 
 <h2>3.2 Task chaining</h2>
 
@@ -1706,7 +1706,7 @@ To add a localization, the following texts need to be translated and set in your
            MENUILLU = "Illuminate",
            MENUABORT = "Abort",
            MENUJOIN = "Join Task",
-           MENUTASKINFO = Task Info",
+           MENUTASKINFO = "Task Info",
            MENUTASKNO = "TaskNo",
            MENUNOTASKS = "Currently no tasks available.",
            TASKCANCELLED = "Task #%03d %s is cancelled!",
@@ -1824,9 +1824,9 @@ To add a localization, the following texts need to be translated and set in your
 
 <h3>7.6 TaskRepeatOnFailed.</h3>
 
-<p>The event is triggered when a task failed and is re-planned for execution. Use <a href="##(PLAYERTASKCONTROLLER).OnAfterRepeatOnFailed">PLAYERTASKCONTROLLER.OnAfterRepeatOnFailed</a>() to link into this event:</p>
+<p>The event is triggered when a task failed and is re-planned for execution. Use <a href="##(PLAYERTASKCONTROLLER).OnAfterTaskRepeatOnFailed">PLAYERTASKCONTROLLER.OnAfterTaskRepeatOnFailed</a>() to link into this event:</p>
 
-<pre><code>         function taskmanager:OnAfterRepeatOnFailed(From, Event, To, Task)
+<pre><code>         function taskmanager:OnAfterTaskRepeatOnFailed(From, Event, To, Task)
            ... your code here ...
          end
 </code></pre>
@@ -2316,6 +2316,12 @@ Also, you need to desanitize the mission scripting environment, i.e. "lfs" and "
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASK).StartTime">PLAYERTASK.StartTime</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASK).TTSType">PLAYERTASK.TTSType</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2379,6 +2385,12 @@ Also, you need to desanitize the mission scripting environment, i.e. "lfs" and "
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASK)._GetTaskTypeForTarget">PLAYERTASK:_GetTaskTypeForTarget(Target)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Determines AUFTRAG type based on the target characteristics.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASK)._IsAnyClientInZone">PLAYERTASK:_IsAnyClientInZone(Zone)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Check if any (alive) client of this task is inside a zone.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3900,7 +3912,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER).OnAfterTaskAdded">PLAYERTASKCONTROLLER:OnAfterTaskAdded(From, Event, To, Task)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER).OnAfterTaskAdded">PLAYERTASKCONTROLLER:OnAfterTaskAdded(From, Event, To, Task, Silent)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On After "TaskAdded" event.</p>
 </td>
@@ -4368,6 +4380,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER).TypeMenuEntries">PLAYERTASKCONTROLLER.TypeMenuEntries</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Task type sub menu entries per task type, {Join=, JoinInfo=, ActiveInfo=}.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER).UseBlackList">PLAYERTASKCONTROLLER.UseBlackList</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -4430,7 +4448,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._AddPersistenceData">PLAYERTASKCONTROLLER:_AddPersistenceData(Task)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Add a task to the persistence data.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4440,9 +4458,15 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._ApplyPersistenceData">PLAYERTASKCONTROLLER:_ApplyPersistenceData(Taskdata)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Align the targets of the matched task with the persistence data, once.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._CalcGroupFuturePosition">PLAYERTASKCONTROLLER:_CalcGroupFuturePosition(group, seconds)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Calculate group future position after given seconds.</p>
+<p>[Internal] Calculate group future position after given seconds (linear extrapolation).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4524,6 +4548,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._GetPersistenceKey">PLAYERTASKCONTROLLER:_GetPersistenceKey(Type, Name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Get the key identifying a task in the persistence data.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._GetPlayerName">PLAYERTASKCONTROLLER:_GetPlayerName(Client)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Get player name</p>
@@ -4568,7 +4598,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._LoadTasksPersisted">PLAYERTASKCONTROLLER:_LoadTasksPersisted()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Load persisted task data from disk.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4586,7 +4616,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._SaveTasksPersisted">PLAYERTASKCONTROLLER:_SaveTasksPersisted()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Save task data to disk.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4628,7 +4658,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER)._UpdateTargetsAlive">PLAYERTASKCONTROLLER:_UpdateTargetsAlive(Task, TargetsLeft)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Remove targets of a task, so the number of targets alive matches the saved number of targets left.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4796,7 +4826,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PLAYERTASKCONTROLLER).version">PLAYERTASKCONTROLLER.version</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>PLAYERTASK class version.</p>
+<p>PLAYERTASKCONTROLLER class version.</p>
 </td>
           </tr>
         </table>
@@ -5729,43 +5759,43 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).ID">PersistenceData.ID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Task number (informational only, as it can change between runs).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).InitialTargets">PersistenceData.InitialTargets</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Number of targets when the task was first created.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).Name">PersistenceData.Name</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Target (menu) name of the task.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).Targetsleft">PersistenceData.Targetsleft</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Number of targets left.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).Task">PersistenceData.Task</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The matching task of this mission run, or nil if not (yet) found.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).Type">PersistenceData.Type</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Task type.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(PersistenceData).updated">PersistenceData.updated</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>If true, the target state has been aligned with the saved data.</p>
 </td>
           </tr>
         </table>
@@ -6543,13 +6573,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="##(SET_BASE)">#SET_BASE</a>
+                #string
             <strong><strong>CaptureSquadGroupNamePrefix</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The prefix of the group name that needs to capture the zone.</p>
+<p>The prefix of the group name that needs to capture the zone (plain text). If nil, no capture group is required.</p>
 
           </div>
         </div>
@@ -6575,7 +6605,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>If true, a CLIENT assigned to this task also needs to be in the zone for the task to be successful.</p>
+<p>(Optional) If true (default), a CLIENT assigned to this task also needs to be in the zone for the task to be successful.
+With multiple zones (SET_OPSZONE), all zones need to be captured and a client needs to be in at least one of them. Set to <code>false</code> to switch off the client check.</p>
 
           </div>
         </div>
@@ -6636,7 +6667,7 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Minimum distance in meters from client to target in LOS for success condition. (Default 5 NM)</p>
+<p>(Optional) Client needs to be closer than this distance in <strong>meters</strong> to the target, and in line of sight, for success. (Default 5 NM = 9260 m)</p>
 
           </div>
         </div>
@@ -6674,6 +6705,9 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
 </div>
     
 <p>[USER] Adds task success condition for dead STATIC, SET_STATIC, SCENERY or SET_SCENERY target object.</p>
+
+    
+<p>The task is a success, when <strong>all</strong> STATIC and SCENERY objects of the task target are destroyed or have less than 20% of their initial life left.</p>
 
 <div id= "#Functions##AddStaticObjectSuccessCondition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6714,6 +6748,11 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
     
 <p>[USER] Adds a time limit for the task to be completed.</p>
 
+    
+<p>The clock starts when the task is executed, i.e. when the first player joins. Tasks nobody has joined do not time out.
+If the task is repeated after a failure, the clock is reset when the task is re-planned and starts again with the next join,
+or immediately if players are still assigned to the task.</p>
+
 <div id= "#Functions##AddTimeLimitFailureCondition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -6751,7 +6790,7 @@ mytask:SetMenuName("Recon weapon factory")
 mytask:AddFreetext("Locate and investigate underground weapons factory near Kovdor.")
 mytask:AddReconSuccessCondition(10000) -- 10 km
 
--- We set the TimeLimit to 10 minutes (600 seconds) from the moment the task is started, once the time has passed and the task is not yet successful it will trigger a failure.
+-- We set the TimeLimit to 10 minutes (600 seconds) from the moment the first player joins the task, once the time has passed and the task is not yet successful it will trigger a failure.
 mytask:AddTimeLimitFailureCondition(600)
 
 playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
@@ -7235,11 +7274,11 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(PLAYERTASK)">#PLAYERTASK</a>:</p>
+        <p>#boolean:</p>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>HasFreetext</p>
 
       </div>
     </div>
@@ -7265,11 +7304,11 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(PLAYERTASK)">#PLAYERTASK</a>:</p>
+        <p>#boolean:</p>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>HasFreetextTTS</p>
 
       </div>
     </div>
@@ -8744,7 +8783,7 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The prefix of the group name that needs to capture the zone.</p>
+<p>The prefix of the group name that needs to capture the zone (plain text, no pattern). If nil, no capture group is required.</p>
 
           </div>
         </div>
@@ -8777,11 +8816,11 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(PLAYERTASK)">#PLAYERTASK</a>:</p>
+        <p>#boolean:</p>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>Success True if the zone is owned by <code>Coalition</code> and the (optional) client and capture group conditions are met.</p>
 
       </div>
     </div>
@@ -8858,7 +8897,7 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
           </div>
           <div class="w3-half">
               
-<p>Target for this task</p>
+<p>Target for this task. Can also be a GROUP, SET_GROUP, UNIT, SET_UNIT, AIRBASE, STATIC, SET_STATIC, SCENERY, SET_SCENERY, OPSZONE or SET_OPSZONE.</p>
 
           </div>
         </div>
@@ -8869,7 +8908,51 @@ playerTaskManager:AddPlayerTaskToQueue(mytask)</code></pre>
       </div>
       <div class="w3-half">
         
-<p>AUFTRAG.Type </p>
+<p>AUFTRAG.Type or nil if the type cannot be determined.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(PLAYERTASK)._IsAnyClientInZone" ><strong>PLAYERTASK:_IsAnyClientInZone(Zone)</strong></a></h2>
+</div>
+    
+<p>[Internal] Check if any (alive) client of this task is inside a zone.</p>
+
+<div id= "#Functions##_IsAnyClientInZone" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>PLAYERTASK</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Zone.html##(ZONE)">Core.Zone#ZONE</a>
+            <strong><strong>Zone</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The zone to check.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>InZone</p>
 
       </div>
     </div>
@@ -16316,6 +16399,9 @@ BASE:TraceOn()</code></pre>
     
 
 
+    
+<p> NOTE: SET filters need lower case coalition names</p>
+
 </div>
 
 </div>   
@@ -16538,6 +16624,17 @@ BASE:TraceOn()</code></pre>
 <a id="#(PLAYERTASKCONTROLLER).Type" ><strong>PLAYERTASKCONTROLLER.Type</strong></a>
     
 
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(PLAYERTASKCONTROLLER).TypeMenuEntries" ><strong>PLAYERTASKCONTROLLER.TypeMenuEntries</strong></a>
+    
+<p>Task type sub menu entries per task type, {Join=, JoinInfo=, ActiveInfo=}.</p>
 
 </div>
 
@@ -16790,7 +16887,7 @@ BASE:TraceOn()</code></pre>
     #string
 <a id="#(PLAYERTASKCONTROLLER).version" ><strong>PLAYERTASKCONTROLLER.version</strong></a>
     
-<p>PLAYERTASK class version.</p>
+<p>PLAYERTASKCONTROLLER class version.</p>
 
 </div>
 
@@ -17255,7 +17352,7 @@ BASE:TraceOn()</code></pre>
          end
          )  
          
-       taskmanager:AddPlayerTaskToQueue(PlayerTask)     </code></pre>
+       taskmanager:AddPlayerTaskToQueue(newtask)</code></pre>
 
 </div>
 
@@ -17998,7 +18095,7 @@ Can optionally be handed as Ops.ArmyGroup#ARMYGROUP - <strong>Note</strong> migh
           </div>
           <div class="w3-half">
               
-<p>(Optional) Max distance to travel to traget. Only applies if using a FLIGHTGROUP object! Defaults to 100 NM.</p>
+<p>(Optional) Max distance to travel to traget. Only applies if using a FLIGHTGROUP object! Defaults to 50 NM.</p>
 
           </div>
         </div>
@@ -18460,7 +18557,7 @@ Can optionally be handed as Ops.ArmyGroup#ARMYGROUP - <strong>Note</strong> migh
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(PLAYERTASKCONTROLLER).OnAfterTaskAdded" ><strong>PLAYERTASKCONTROLLER:OnAfterTaskAdded(From, Event, To, Task)</strong></a></h2>
+<h2><a id="#(PLAYERTASKCONTROLLER).OnAfterTaskAdded" ><strong>PLAYERTASKCONTROLLER:OnAfterTaskAdded(From, Event, To, Task, Silent)</strong></a></h2>
 </div>
     
 <p>On After "TaskAdded" event.</p>
@@ -18523,6 +18620,19 @@ Can optionally be handed as Ops.ArmyGroup#ARMYGROUP - <strong>Note</strong> migh
           </div>
           <div class="w3-half">
               <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Silent</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>If true, no "new task" announcement was made.</p>
+
           </div>
         </div>
 </div>
@@ -20231,6 +20341,9 @@ Since the menu isn't refreshed if a player holds an active task, the info in the
     
 <p>[User] Set the top menu to be a sub-menu of another MENU entry.</p>
 
+    
+<p><strong>NOTE</strong>: Currently without function - the client menu manager builds its own top level menu.</p>
+
 <div id= "#Functions##SetParentMenu" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -21247,7 +21360,10 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <h2><a id="#(PLAYERTASKCONTROLLER)._AddPersistenceData" ><strong>PLAYERTASKCONTROLLER:_AddPersistenceData(Task)</strong></a></h2>
 </div>
     
+<p>[Internal] Add a task to the persistence data.</p>
 
+    
+<p>If data for this task has been loaded from disk already, the task is attached to it and the targets are aligned.</p>
 
 <div id= "#Functions##_AddPersistenceData" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -21267,6 +21383,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
               <p></p>
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(PLAYERTASKCONTROLLER)">#PLAYERTASKCONTROLLER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -21317,10 +21444,52 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(PLAYERTASKCONTROLLER)._ApplyPersistenceData" ><strong>PLAYERTASKCONTROLLER:_ApplyPersistenceData(Taskdata)</strong></a></h2>
+</div>
+    
+<p>[Internal] Align the targets of the matched task with the persistence data, once.</p>
+
+<div id= "#Functions##_ApplyPersistenceData" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>PLAYERTASKCONTROLLER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(PersistenceData)">#PersistenceData</a>
+            <strong><strong>Taskdata</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(PLAYERTASKCONTROLLER)">#PLAYERTASKCONTROLLER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(PLAYERTASKCONTROLLER)._CalcGroupFuturePosition" ><strong>PLAYERTASKCONTROLLER:_CalcGroupFuturePosition(group, seconds)</strong></a></h2>
 </div>
     
-<p>Calculate group future position after given seconds.</p>
+<p>[Internal] Calculate group future position after given seconds (linear extrapolation).</p>
 
 <div id= "#Functions##_CalcGroupFuturePosition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -21351,7 +21520,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
           </div>
           <div class="w3-half">
               
-<p>(Optional) Time interval in seconds. Default is <code>self.prediction</code>.</p>
+<p>(Optional) Time interval in seconds. Default is <code>self.prediction</code> or 60 seconds.</p>
 
           </div>
         </div>
@@ -21362,7 +21531,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
       </div>
       <div class="w3-half">
         
-<p>Calculated future position of the cluster.</p>
+<p>Calculated future position of the group, or nil if the group position is unknown.</p>
 
       </div>
     </div>
@@ -21848,6 +22017,66 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(PLAYERTASKCONTROLLER)._GetPersistenceKey" ><strong>PLAYERTASKCONTROLLER:_GetPersistenceKey(Type, Name)</strong></a></h2>
+</div>
+    
+<p>[Internal] Get the key identifying a task in the persistence data.</p>
+
+    
+<p>Task numbers can change between mission runs, hence type and target (menu) name are used.</p>
+
+<div id= "#Functions##_GetPersistenceKey" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>PLAYERTASKCONTROLLER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Type</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Task type.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Target (menu) name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Key</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(PLAYERTASKCONTROLLER)._GetPlayerName" ><strong>PLAYERTASKCONTROLLER:_GetPlayerName(Client)</strong></a></h2>
 </div>
     
@@ -22180,7 +22409,11 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <h2><a id="#(PLAYERTASKCONTROLLER)._LoadTasksPersisted" ><strong>PLAYERTASKCONTROLLER:_LoadTasksPersisted()</strong></a></h2>
 </div>
     
+<p>[Internal] Load persisted task data from disk.</p>
 
+    
+<p>Data is matched to tasks by type and target (menu) name.
+Data of tasks which have not been added (yet) is kept and applied once the task is added, see <a href="##(PLAYERTASKCONTROLLER)._AddPersistenceData">PLAYERTASKCONTROLLER._AddPersistenceData</a>().</p>
 
 <div id= "#Functions##_LoadTasksPersisted" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -22188,6 +22421,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
    <div class="w3-margin-left">
 <p>PLAYERTASKCONTROLLER</p>
 </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(PLAYERTASKCONTROLLER)">#PLAYERTASKCONTROLLER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -22305,7 +22549,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <h2><a id="#(PLAYERTASKCONTROLLER)._SaveTasksPersisted" ><strong>PLAYERTASKCONTROLLER:_SaveTasksPersisted()</strong></a></h2>
 </div>
     
-
+<p>[Internal] Save task data to disk.</p>
 
 <div id= "#Functions##_SaveTasksPersisted" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -22313,6 +22557,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
    <div class="w3-margin-left">
 <p>PLAYERTASKCONTROLLER</p>
 </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(PLAYERTASKCONTROLLER)">#PLAYERTASKCONTROLLER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -22597,7 +22852,8 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 
     
 <p> TODO - New Menu Manager
-- [Internal] _UpdateJoinMenuTemplate
+- [Internal] _UpdateJoinMenuTemplate. Maintains the "no tasks" entry, adds task type sub menus for types with open tasks,
+ removes type sub menus without open tasks and slots new tasks into their type menus (up to the item limit).
  @param #PLAYERTASKCONTROLLER self
  @return #PLAYERTASKCONTROLLER self</p>
 
@@ -22618,7 +22874,11 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <h2><a id="#(PLAYERTASKCONTROLLER)._UpdateTargetsAlive" ><strong>PLAYERTASKCONTROLLER:_UpdateTargetsAlive(Task, TargetsLeft)</strong></a></h2>
 </div>
     
+<p>[Internal] Remove targets of a task, so the number of targets alive matches the saved number of targets left.</p>
 
+    
+<p>Removal follows the counting of <a href="Ops.Target.html##(TARGET).CountTargets">Ops.Target#TARGET.CountTargets</a>(), i.e. alive units of groups, alive units and statics, and scenery objects.
+Objects already dead are skipped.</p>
 
 <div id= "#Functions##_UpdateTargetsAlive" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -22630,7 +22890,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Ops.PlayerTask.html##(PLASERTASK)">Ops.PlayerTask#PLASERTASK</a>
+                <a href="Ops.PlayerTask.html##(PLAYERTASK)">Ops.PlayerTask#PLAYERTASK</a>
             <strong><strong>Task</strong></strong>
             </p>
           </div>
@@ -22649,6 +22909,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
               <p></p>
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(PLAYERTASKCONTROLLER)">#PLAYERTASKCONTROLLER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -23837,6 +24108,9 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
     
 
 
+    
+<p> NOTE: SET filters need lower case coalition names</p>
+
 </div>
 
 </div>   
@@ -24059,6 +24333,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <a id="#(PLAYERTASKCONTROLLER).Type" ><strong>PLAYERTASKCONTROLLER.Type</strong></a>
     
 
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(PLAYERTASKCONTROLLER).TypeMenuEntries" ><strong>PLAYERTASKCONTROLLER.TypeMenuEntries</strong></a>
+    
+<p>Task type sub menu entries per task type, {Join=, JoinInfo=, ActiveInfo=}.</p>
 
 </div>
 
@@ -24311,7 +24596,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
     #string
 <a id="#(PLAYERTASKCONTROLLER).version" ><strong>PLAYERTASKCONTROLLER.version</strong></a>
     
-<p>PLAYERTASK class version.</p>
+<p>PLAYERTASKCONTROLLER class version.</p>
 
 </div>
 
@@ -26308,6 +26593,9 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
     
 
 
+    
+<p> NOTE: SET filters need lower case coalition names</p>
+
 </div>
 
 </div>   
@@ -26530,6 +26818,17 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
 <a id="#(PLAYERTASKCONTROLLER).Type" ><strong>PLAYERTASKCONTROLLER.Type</strong></a>
     
 
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(PLAYERTASKCONTROLLER).TypeMenuEntries" ><strong>PLAYERTASKCONTROLLER.TypeMenuEntries</strong></a>
+    
+<p>Task type sub menu entries per task type, {Join=, JoinInfo=, ActiveInfo=}.</p>
 
 </div>
 
@@ -26782,7 +27081,7 @@ If you don't want SEAD tasks generated, use as follows where "mycontroller" is y
     #string
 <a id="#(PLAYERTASKCONTROLLER).version" ><strong>PLAYERTASKCONTROLLER.version</strong></a>
     
-<p>PLAYERTASK class version.</p>
+<p>PLAYERTASKCONTROLLER class version.</p>
 
 </div>
 
@@ -30726,6 +31025,13 @@ BASE:TraceOn()</code></pre>
       <div onclick="myFunction('#Types##PersistenceData')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(PersistenceData)">Type <strong>PersistenceData</strong></a></h2></div>
         <div id= "#Types##PersistenceData" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
+  
+<p>Persistence data per task.</p>
+
+  
+<p>Entries are identified by task type and target (menu) name, see <a href="##(PLAYERTASKCONTROLLER)._GetPersistenceKey">PLAYERTASKCONTROLLER._GetPersistenceKey</a>(),
+since task numbers can change between mission runs.</p>
+
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
@@ -30735,7 +31041,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(PersistenceData).ID" ><strong>PersistenceData.ID</strong></a>
     
-
+<p>Task number (informational only, as it can change between runs).</p>
 
 </div>
 
@@ -30746,7 +31052,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(PersistenceData).InitialTargets" ><strong>PersistenceData.InitialTargets</strong></a>
     
-
+<p>Number of targets when the task was first created.</p>
 
 </div>
 
@@ -30757,7 +31063,7 @@ BASE:TraceOn()</code></pre>
     #string
 <a id="#(PersistenceData).Name" ><strong>PersistenceData.Name</strong></a>
     
-
+<p>Target (menu) name of the task.</p>
 
 </div>
 
@@ -30768,7 +31074,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(PersistenceData).Targetsleft" ><strong>PersistenceData.Targetsleft</strong></a>
     
-
+<p>Number of targets left.</p>
 
 </div>
 
@@ -30776,10 +31082,10 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Ops.PlayerTask.html##(PLAYERTASK)">Ops.PlayerTask#PLAYERTASK</a>
 <a id="#(PersistenceData).Task" ><strong>PersistenceData.Task</strong></a>
     
-
+<p>The matching task of this mission run, or nil if not (yet) found.</p>
 
 </div>
 
@@ -30790,7 +31096,7 @@ BASE:TraceOn()</code></pre>
     #string
 <a id="#(PersistenceData).Type" ><strong>PersistenceData.Type</strong></a>
     
-
+<p>Task type.</p>
 
 </div>
 
@@ -30801,7 +31107,7 @@ BASE:TraceOn()</code></pre>
     #boolean
 <a id="#(PersistenceData).updated" ><strong>PersistenceData.updated</strong></a>
     
-
+<p>If true, the target state has been aligned with the saved data.</p>
 
 </div>
 

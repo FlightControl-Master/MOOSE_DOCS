@@ -1567,12 +1567,12 @@ for entries etc, push to one or all clients.</p>
        menumgr:Propagate() -- propagate **once** to all clients in the SET_CLIENT
 </code></pre>
 
-<h2>Remove a single entry's subtree</h2>
+<h2>Remove a single entry's subtree (for all clients and from the reference tree)</h2>
 
 <pre><code>       menumgr:RemoveSubEntries(mymenu_lv3a)
 </code></pre>
 
-<h2>Remove a single entry and also it's subtree</h2>
+<h2>Remove a single entry and also it's subtree (for all clients and from the reference tree)</h2>
 
 <pre><code>       menumgr:DeleteEntry(mymenu_lv3a)
 </code></pre>
@@ -1594,15 +1594,14 @@ for entries etc, push to one or all clients.</p>
 <pre><code>       function TestFunction( Argument1, Argument2, Group, Client)
 </code></pre>
 
-<p> <strong>Caveat is</strong>, that you need to ensure your arguments are not <strong>nil</strong> or <strong>false</strong>, as LUA will optimize those away. You would end up having Group and Client in wrong places in the function call. Hence,
- if you need/ want to send <strong>nil</strong> or <strong>false</strong>, send a place holder instead and ensure your function can handle this, e.g.</p>
+<p> The number of arguments is stored with the entry, so <strong>nil</strong> or <strong>false</strong> arguments keep their position and Group and Client always come last, e.g.</p>
 
-<pre><code>       local baimenu = menumgr:NewEntry("Task Action", mymenu_lv1b, TestFunction, "nil", Argument1)
+<pre><code>       local baimenu = menumgr:NewEntry("Task Action", mymenu_lv1b, TestFunction, nil, Argument1)
 </code></pre>
 
-<h2>Change the text of a leaf entry in the menu tree</h2>
+<h2>Change the text of a leaf entry in the menu tree for all clients - this replaces the entry, use the 2nd return value for further changes</h2>
 
-<pre><code>       menumgr:ChangeEntryTextForAll(mymenu_lv1b,"Attack")
+<pre><code>       local _, newentry = menumgr:ChangeEntryText(mymenu_lv1b,"Attack")
 </code></pre>
 
 <h2>Reset a single clients menu tree</h2>
@@ -1672,7 +1671,7 @@ for entries etc, push to one or all clients.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENU).Children">CLIENTMENU.Children</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Child entries, keyed by their ID.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1708,7 +1707,7 @@ for entries etc, push to one or all clients.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENU).Functionargs">CLIENTMENU.Functionargs</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Function arguments, field <code>n</code> holds the number of arguments (incl. nil values).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1774,7 +1773,7 @@ for entries etc, push to one or all clients.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENU).RemoveSubEntries">CLIENTMENU:RemoveSubEntries()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove all subentries (children) from this entry.</p>
+<p>Remove all subentries (children) from this entry, bottom-up.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1797,12 +1796,6 @@ for entries etc, push to one or all clients.</p>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENU).active">CLIENTMENU.active</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENU).boolean">CLIENTMENU.boolean</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2514,7 +2507,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).ChangeEntryText">CLIENTMENUMANAGER:ChangeEntryText(Entry, Text, Client)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Alter the text of a leaf entry in the generic structure and push to one specific client's F10 menu.</p>
+<p>Alter the text of a leaf entry in the generic structure and push it to the clients' F10 menus.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2532,13 +2525,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).DeleteEntry">CLIENTMENUMANAGER:DeleteEntry(Entry, Client)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove the entry and all entries below the given entry from the client's F10 menus.</p>
+<p>Remove the entry and all entries below the given entry.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).DeleteF10Entry">CLIENTMENUMANAGER:DeleteF10Entry(Entry, Client)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove the entry and all entries below the given entry from the client's F10 menus.</p>
+<p>Remove the entry and all entries below the given entry from the clients' F10 menus.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2616,13 +2609,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).RemoveF10SubEntries">CLIENTMENUMANAGER:RemoveF10SubEntries(Entry, Client)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove all entries below the given entry from the client's F10 menus.</p>
+<p>Remove all entries below the given entry from the clients' F10 menus.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).RemoveGenericSubEntries">CLIENTMENUMANAGER:RemoveGenericSubEntries(Entry)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Remove all entries below the given entry from the generic tree.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).RemoveSubEntries">CLIENTMENUMANAGER:RemoveSubEntries(Entry, Client)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Remove all entries below the given entry, the entry itself stays.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2638,9 +2637,51 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._CreateClientEntry">CLIENTMENUMANAGER:_CreateClientEntry(Entry, Client, PlayerName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Create the client entry of a generic entry for a client.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._DeleteF10EntryForPlayer">CLIENTMENUMANAGER:_DeleteF10EntryForPlayer(Entry, PlayerName, KeepEntry)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Remove a client entry and its sub entries from the F10 menu of a player and forget them.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._EventHandler">CLIENTMENUMANAGER:_EventHandler(EventData, Retry)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Event handling</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._GetClientParent">CLIENTMENUMANAGER:_GetClientParent(Entry, PlayerName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Resolve the parent of a generic entry for a player's menu tree.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._IsSelfOrDescendant">CLIENTMENUMANAGER:_IsSelfOrDescendant(UUID, ParentUUID)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Check if a UUID is the given parent UUID itself or one of its descendants.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._RegisterEntry">CLIENTMENUMANAGER:_RegisterEntry(Entry)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Register a generic entry in the reference tree.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._RemoveOnceEntry">CLIENTMENUMANAGER:_RemoveOnceEntry(ClientEntry)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] An entry with "Once" set has been used - remove it for all clients and from the reference tree.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER)._ResetMenuForPlayer">CLIENTMENUMANAGER:_ResetMenuForPlayer(PlayerName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Remove the menu of a player, e.g.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2664,7 +2705,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).flattree">CLIENTMENUMANAGER.flattree</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Generic entries keyed by UUID.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2676,7 +2717,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).menutree">CLIENTMENUMANAGER.menutree</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>UUIDs of generic entries per menu depth.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2688,13 +2729,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).playertree">CLIENTMENUMANAGER.playertree</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Client entries per player name, keyed by UUID.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CLIENTMENUMANAGER).rootentries">CLIENTMENUMANAGER.rootentries</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Generic root entries (no CLIENTMENU parent).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3354,7 +3395,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(CLIENTMENU).Children" ><strong>CLIENTMENU.Children</strong></a>
     
-
+<p>Child entries, keyed by their ID.</p>
 
 </div>
 
@@ -3384,7 +3425,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #string
+    #function
 <a id="#(CLIENTMENU).Function" ><strong>CLIENTMENU.Function</strong></a>
     
 
@@ -3398,7 +3439,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(CLIENTMENU).Functionargs" ><strong>CLIENTMENU.Functionargs</strong></a>
     
-
+<p>Function arguments, field <code>n</code> holds the number of arguments (incl. nil values).</p>
 
 </div>
 
@@ -3474,17 +3515,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     #boolean
 <a id="#(CLIENTMENU).active" ><strong>CLIENTMENU.active</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    <a href="##(active)">#active</a>
-<a id="#(CLIENTMENU).boolean" ><strong>CLIENTMENU.boolean</strong></a>
     
 
 
@@ -3860,7 +3890,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                #function
             <strong><strong>Function</strong></strong>
             </p>
           </div>
@@ -3878,7 +3908,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(optional) Arguments for the Function, comma separated</p>
+<p>(optional) Arguments for the Function, comma separated. For client entries, GROUP and CLIENT are appended.</p>
 
           </div>
         </div>
@@ -3889,7 +3919,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>self</p>
 
       </div>
     </div>
@@ -3978,7 +4008,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(CLIENTMENU).RemoveSubEntries" ><strong>CLIENTMENU:RemoveSubEntries()</strong></a></h2>
 </div>
     
-<p>Remove all subentries (children) from this entry.</p>
+<p>Remove all subentries (children) from this entry, bottom-up.</p>
 
 <div id= "#Functions##RemoveSubEntries" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4085,7 +4115,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(CLIENTMENU).Children" ><strong>CLIENTMENU.Children</strong></a>
     
-
+<p>Child entries, keyed by their ID.</p>
 
 </div>
 
@@ -4115,7 +4145,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #string
+    #function
 <a id="#(CLIENTMENU).Function" ><strong>CLIENTMENU.Function</strong></a>
     
 
@@ -4129,7 +4159,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(CLIENTMENU).Functionargs" ><strong>CLIENTMENU.Functionargs</strong></a>
     
-
+<p>Function arguments, field <code>n</code> holds the number of arguments (incl. nil values).</p>
 
 </div>
 
@@ -4205,17 +4235,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     #boolean
 <a id="#(CLIENTMENU).active" ><strong>CLIENTMENU.active</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    <a href="##(active)">#active</a>
-<a id="#(CLIENTMENU).boolean" ><strong>CLIENTMENU.boolean</strong></a>
     
 
 
@@ -8338,7 +8357,7 @@ BASE:TraceOn()</code></pre>
     #table
 <a id="#(CLIENTMENUMANAGER).flattree" ><strong>CLIENTMENUMANAGER.flattree</strong></a>
     
-
+<p>Generic entries keyed by UUID.</p>
 
 </div>
 
@@ -8360,7 +8379,7 @@ BASE:TraceOn()</code></pre>
     #table
 <a id="#(CLIENTMENUMANAGER).menutree" ><strong>CLIENTMENUMANAGER.menutree</strong></a>
     
-
+<p>UUIDs of generic entries per menu depth.</p>
 
 </div>
 
@@ -8380,9 +8399,20 @@ BASE:TraceOn()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(CLIENTMENUMANAGER).playertree" ><strong>CLIENTMENUMANAGER.playertree</strong></a>
+    
+<p>Client entries per player name, keyed by UUID.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(CLIENTMENUMANAGER).rootentries" ><strong>CLIENTMENUMANAGER.rootentries</strong></a>
     
-
+<p>Generic root entries (no CLIENTMENU parent).</p>
 
 </div>
 
@@ -8408,6 +8438,9 @@ BASE:TraceOn()</code></pre>
 </div>
     
 <p>Push a single previously created entry into the F10 menu structure of all clients.</p>
+
+    
+<p>A stand-alone generic entry (created with <code>CLIENTMENU:NewEntry(nil,...)</code>) is added to the reference tree, too.</p>
 
 <div id= "#Functions##AddEntry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8438,7 +8471,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) If given, make this change only for this client. </p>
+<p>(optional) If given, make this change only for this client.</p>
 
           </div>
         </div>
@@ -8464,7 +8497,11 @@ BASE:TraceOn()</code></pre>
 <h2><a id="#(CLIENTMENUMANAGER).ChangeEntryText" ><strong>CLIENTMENUMANAGER:ChangeEntryText(Entry, Text, Client)</strong></a></h2>
 </div>
     
-<p>Alter the text of a leaf entry in the generic structure and push to one specific client's F10 menu.</p>
+<p>Alter the text of a leaf entry in the generic structure and push it to the clients' F10 menus.</p>
+
+    
+<p><strong>NOTE</strong>: The entry is replaced by a new entry (its UUID changes with the text). The generic structure is changed for <strong>all</strong> clients, the F10 menu
+only for the given client - other clients get the change with their next <a href="##(CLIENTMENUMANAGER).Propagate">CLIENTMENUMANAGER.Propagate</a>(). Entries below the changed entry are removed.</p>
 
 <div id= "#Functions##ChangeEntryText" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8508,20 +8545,28 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) The client for whom to alter the entry, if nil done for all clients.</p>
+<p>(optional) The client for whom to alter the F10 entry, if nil done for all clients.</p>
 
           </div>
         </div>
-    <h2><strong>Return value:</strong></h2>
+    <h2><strong>Return values:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
-      </div>
-      <div class="w3-half">
-        
+        <div class="w3-half">
+          <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+        </div>
+        <div class="w3-half">
+          
 <p>self</p>
 
-      </div>
+        </div>
+        <div class="w3-half">
+          <p><a href="##(CLIENTMENU)">#CLIENTMENU</a>:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>The new entry replacing <code>Entry</code>.</p>
+
+        </div>
     </div>
 </div>
 
@@ -8534,7 +8579,11 @@ BASE:TraceOn()</code></pre>
 <h2><a id="#(CLIENTMENUMANAGER).DeleteEntry" ><strong>CLIENTMENUMANAGER:DeleteEntry(Entry, Client)</strong></a></h2>
 </div>
     
-<p>Remove the entry and all entries below the given entry from the client's F10 menus.</p>
+<p>Remove the entry and all entries below the given entry.</p>
+
+    
+<p>Without a client, this is done for all clients <strong>and</strong> in the generic tree,
+so it will not come back with the next <a href="##(CLIENTMENUMANAGER).Propagate">CLIENTMENUMANAGER.Propagate</a>(). With a client, only this client's F10 menu is changed.</p>
 
 <div id= "#Functions##DeleteEntry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8565,7 +8614,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) If given, make this change only for this client. </p>
+<p>(optional) If given, make this change only for this client's F10 menu.</p>
 
           </div>
         </div>
@@ -8591,7 +8640,10 @@ BASE:TraceOn()</code></pre>
 <h2><a id="#(CLIENTMENUMANAGER).DeleteF10Entry" ><strong>CLIENTMENUMANAGER:DeleteF10Entry(Entry, Client)</strong></a></h2>
 </div>
     
-<p>Remove the entry and all entries below the given entry from the client's F10 menus.</p>
+<p>Remove the entry and all entries below the given entry from the clients' F10 menus.</p>
+
+    
+<p>The generic tree is not changed.</p>
 
 <div id= "#Functions##DeleteF10Entry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8622,7 +8674,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) If given, make this change only for this client. </p>
+<p>(optional) If given, make this change only for this client.</p>
 
           </div>
         </div>
@@ -8649,6 +8701,9 @@ BASE:TraceOn()</code></pre>
 </div>
     
 <p>Remove the entry and all entries below the given entry from the generic tree.</p>
+
+    
+<p>Clients' F10 menus are not changed.</p>
 
 <div id= "#Functions##DeleteGenericEntry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9107,7 +9162,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Coalition of this Manager, defaults to coalition.side.BLUE</p>
+<p>(Optional) Only auto-propagate (see <a href="##(CLIENTMENUMANAGER).InitAutoPropagation">CLIENTMENUMANAGER.InitAutoPropagation</a>) to players of this coalition. Default: any coalition, the SET_CLIENT filter decides.</p>
 
           </div>
         </div>
@@ -9171,7 +9226,7 @@ BASE:TraceOn()</code></pre>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                #function
             <strong><strong>Function</strong></strong>
             </p>
           </div>
@@ -9189,7 +9244,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) Arguments for the Function, comma separated.</p>
+<p>(optional) Arguments for the Function, comma separated. nil and false values are kept.</p>
 
           </div>
         </div>
@@ -9240,11 +9295,11 @@ BASE:TraceOn()</code></pre>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(CLIENTMENU)">#CLIENTMENU</a>:</p>
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
       </div>
       <div class="w3-half">
         
-<p>Entry</p>
+<p>self</p>
 
       </div>
     </div>
@@ -9259,7 +9314,10 @@ BASE:TraceOn()</code></pre>
 <h2><a id="#(CLIENTMENUMANAGER).RemoveF10SubEntries" ><strong>CLIENTMENUMANAGER:RemoveF10SubEntries(Entry, Client)</strong></a></h2>
 </div>
     
-<p>Remove all entries below the given entry from the client's F10 menus.</p>
+<p>Remove all entries below the given entry from the clients' F10 menus.</p>
+
+    
+<p>The generic tree is not changed.</p>
 
 <div id= "#Functions##RemoveF10SubEntries" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9290,7 +9348,7 @@ BASE:TraceOn()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>(optional) If given, make this change only for this client. In this case the generic structure will not be touched.</p>
+<p>(optional) If given, make this change only for this client.</p>
 
           </div>
         </div>
@@ -9318,6 +9376,9 @@ BASE:TraceOn()</code></pre>
     
 <p>Remove all entries below the given entry from the generic tree.</p>
 
+    
+<p>Clients' F10 menus are not changed.</p>
+
 <div id= "#Functions##RemoveGenericSubEntries" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -9335,6 +9396,67 @@ BASE:TraceOn()</code></pre>
           <div class="w3-half">
               
 <p>The entry where to start. This entry stays.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER).RemoveSubEntries" ><strong>CLIENTMENUMANAGER:RemoveSubEntries(Entry, Client)</strong></a></h2>
+</div>
+    
+<p>Remove all entries below the given entry, the entry itself stays.</p>
+
+    
+<p>Without a client, this is done for all clients <strong>and</strong> in the generic tree.
+With a client, only this client's F10 menu is changed.</p>
+
+<div id= "#Functions##RemoveSubEntries" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>Entry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The entry where to start. This entry stays.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Client.html##(CLIENT)">Wrapper.Client#CLIENT</a>
+            <strong><strong>Client</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(optional) If given, make this change only for this client's F10 menu.</p>
 
           </div>
         </div>
@@ -9431,6 +9553,146 @@ BASE:TraceOn()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._CreateClientEntry" ><strong>CLIENTMENUMANAGER:_CreateClientEntry(Entry, Client, PlayerName)</strong></a></h2>
+</div>
+    
+<p>[Internal] Create the client entry of a generic entry for a client.</p>
+
+<div id= "#Functions##_CreateClientEntry" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>Entry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The generic entry.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Client.html##(CLIENT)">Wrapper.Client#CLIENT</a>
+            <strong><strong>Client</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The client.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The player name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENU)">#CLIENTMENU</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Client entry</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._DeleteF10EntryForPlayer" ><strong>CLIENTMENUMANAGER:_DeleteF10EntryForPlayer(Entry, PlayerName, KeepEntry)</strong></a></h2>
+</div>
+    
+<p>[Internal] Remove a client entry and its sub entries from the F10 menu of a player and forget them.</p>
+
+<div id= "#Functions##_DeleteF10EntryForPlayer" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>Entry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The (generic) entry to remove.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The player name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>KeepEntry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>If true, only remove the entries below <code>Entry</code>.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(CLIENTMENUMANAGER)._EventHandler" ><strong>CLIENTMENUMANAGER:_EventHandler(EventData, Retry)</strong></a></h2>
 </div>
     
@@ -9457,11 +9719,266 @@ BASE:TraceOn()</code></pre>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #boolean
             <strong><strong>Retry</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Internal) Set when the call is a retry.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._GetClientParent" ><strong>CLIENTMENUMANAGER:_GetClientParent(Entry, PlayerName)</strong></a></h2>
+</div>
+    
+<p>[Internal] Resolve the parent of a generic entry for a player's menu tree.</p>
+
+<div id= "#Functions##_GetClientParent" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>Entry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The generic entry.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The player name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENU)">#CLIENTMENU</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Parent (client entry, generic entry or MENU_BASE), or nil for root entries.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._IsSelfOrDescendant" ><strong>CLIENTMENUMANAGER:_IsSelfOrDescendant(UUID, ParentUUID)</strong></a></h2>
+</div>
+    
+<p>[Internal] Check if a UUID is the given parent UUID itself or one of its descendants.</p>
+
+    
+<p>UUIDs are menu paths joined by ";", so a plain substring search would also match siblings sharing a prefix (e.g. "Menu;CAS" and "Menu;CAS Enhanced").</p>
+
+<div id= "#Functions##_IsSelfOrDescendant" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>UUID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UUID to check.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>ParentUUID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UUID of the parent entry.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>IsSelfOrDescendant</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._RegisterEntry" ><strong>CLIENTMENUMANAGER:_RegisterEntry(Entry)</strong></a></h2>
+</div>
+    
+<p>[Internal] Register a generic entry in the reference tree.</p>
+
+<div id= "#Functions##_RegisterEntry" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>Entry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The generic entry.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._RemoveOnceEntry" ><strong>CLIENTMENUMANAGER:_RemoveOnceEntry(ClientEntry)</strong></a></h2>
+</div>
+    
+<p>[Internal] An entry with "Once" set has been used - remove it for all clients and from the reference tree.</p>
+
+<div id= "#Functions##_RemoveOnceEntry" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(CLIENTMENU)">#CLIENTMENU</a>
+            <strong><strong>ClientEntry</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The client entry which has been used.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(CLIENTMENUMANAGER)">#CLIENTMENUMANAGER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(CLIENTMENUMANAGER)._ResetMenuForPlayer" ><strong>CLIENTMENUMANAGER:_ResetMenuForPlayer(PlayerName)</strong></a></h2>
+</div>
+    
+<p>[Internal] Remove the menu of a player, e.g.</p>
+
+    
+<p>when leaving the unit. Works without an alive client.</p>
+
+<div id= "#Functions##_ResetMenuForPlayer" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>CLIENTMENUMANAGER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The player name.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -9555,7 +10072,7 @@ BASE:TraceOn()</code></pre>
     #table
 <a id="#(CLIENTMENUMANAGER).flattree" ><strong>CLIENTMENUMANAGER.flattree</strong></a>
     
-
+<p>Generic entries keyed by UUID.</p>
 
 </div>
 
@@ -9577,7 +10094,7 @@ BASE:TraceOn()</code></pre>
     #table
 <a id="#(CLIENTMENUMANAGER).menutree" ><strong>CLIENTMENUMANAGER.menutree</strong></a>
     
-
+<p>UUIDs of generic entries per menu depth.</p>
 
 </div>
 
@@ -9597,9 +10114,20 @@ BASE:TraceOn()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(CLIENTMENUMANAGER).playertree" ><strong>CLIENTMENUMANAGER.playertree</strong></a>
+    
+<p>Client entries per player name, keyed by UUID.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(CLIENTMENUMANAGER).rootentries" ><strong>CLIENTMENUMANAGER.rootentries</strong></a>
     
-
+<p>Generic root entries (no CLIENTMENU parent).</p>
 
 </div>
 
