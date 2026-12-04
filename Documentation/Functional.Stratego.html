@@ -1517,7 +1517,8 @@ strategic value than connections to less valueable nodes.</p>
 
 <ul>
     <li><strong>Base weight</strong> of a node: airbases = number of physical runways (rounded up, at least 1, at most <code>MaxRunways</code>), FARPs and ships = 1,
-    ports = <code>PortWeight</code> (3), POIs = <code>POIWeight</code> (1). Use whole numbers from 1 to <code>MaxRunways</code>.</li>
+    ports = <code>PortWeight</code> (3), POIs = <code>POIWeight</code> (1). Port/POI weights are rounded and limited to 1..<code>MaxRunways</code>, so they behave
+    exactly like airbases of the same weight. With the defaults, ports rank like the biggest airbases (strategic, not consolidation targets).</li>
     <li><strong>Routes</strong>: every two nodes closer than <code>MaxDist</code> are connected. Each route adds <code>(base weight A + base weight B) * RouteFactor</code> to the
     <strong>consolidated weight</strong> of both nodes. Nodes without any route are linked to the closest connected node (+1 weight).</li>
     <li>The consolidated weight (<a href="##(STRATEGO).GetNodeWeight">STRATEGO.GetNodeWeight</a>()) is also the <strong>price in points</strong> of a target when using budgets.</li>
@@ -3956,7 +3957,7 @@ what the double counting produced, but routexists/LineToAll held duplicates.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Minimum consolidated weight of the target node, i.e. the calculated weight of the node based on number of runways, connections and a weight factor. Defaults to MaxRunways.</p>
+<p>(Optional) Minimum consolidated weight of the target node, i.e. the calculated weight of the node based on number of runways, connections and a weight factor. Defaults to the consolidated weight of the start node.</p>
 
           </div>
         </div>
@@ -5562,7 +5563,9 @@ with the same or higher consolidated weight. The same target can be listed for m
 <p>[USER] Set neutral benefit, i.e.</p>
 
     
-<p>how many points it is cheaper to decide for a neutral vs an enemy node when taking decisions.</p>
+<p>how many points it is cheaper to decide for a neutral vs an enemy node when taking decisions.
+A neutral node always costs at least 1 point. Keep the value in the range of typical node weights (<code>GetNodeWeight</code>, usually 10..100),
+otherwise most neutral nodes cost only 1 point.</p>
 
 <div id= "#Functions##SetNeutralBenefit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5580,7 +5583,7 @@ with the same or higher consolidated weight. The same target can be listed for m
           </div>
           <div class="w3-half">
               
-<p>(Optional) Pointsm defaults to 100.</p>
+<p>(Optional) Points, defaults to 25.</p>
 
           </div>
         </div>
@@ -5637,7 +5640,7 @@ with the same or higher consolidated weight. The same target can be listed for m
           </div>
           <div class="w3-half">
               
-<p>The weight to be set.</p>
+<p>The weight to be set, rounded and limited to 1..MaxRunways. Note: routes and consolidated weights are not recalculated.</p>
 
           </div>
         </div>
@@ -5852,7 +5855,7 @@ with the same or higher consolidated weight. The same target can be listed for m
           </div>
           <div class="w3-half">
               
-<p>(Optional) Set what weight a port node has. Defaults to 3.</p>
+<p>(Optional) Set what weight a port node has. Defaults to 3. Rounded and limited to 1..MaxRunways.</p>
 
           </div>
         </div>
@@ -5865,7 +5868,7 @@ with the same or higher consolidated weight. The same target can be listed for m
           </div>
           <div class="w3-half">
               
-<p>(Optional) Set what weight a POI node has. Defaults to 1.</p>
+<p>(Optional) Set what weight a POI node has. Defaults to 1. Rounded and limited to 1..MaxRunways.</p>
 
           </div>
         </div>
@@ -6363,7 +6366,7 @@ e.g. "POI 1" and "POI 10", wrong or non-existing targets were found, and the Fin
 <p>[INTERNAL] Build a target entry.</p>
 
     
-<p>Neutral nodes are cheaper by <code>NeutralBenefit</code> points (minimum 0).
+<p>Neutral nodes are cheaper by <code>NeutralBenefit</code> points (minimum 1, so they are never free).
 Before, the benefit was <strong>added</strong>, i.e. neutral nodes were more expensive with budgets - contrary to the documentation.</p>
 
 <div id= "#Functions##_NewTarget" class="w3-show w3-white">

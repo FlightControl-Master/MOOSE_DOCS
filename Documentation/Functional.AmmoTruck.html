@@ -1511,7 +1511,8 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
 <pre><code>       ammotruck.ammothreshold = 5 -- send a truck when down to this many rounds (rockets + missiles + artillery shells)
        ammotruck.remunidist = 20000 -- 20km - send a truck only to artillery max this far from the truck's current position
        ammotruck.unloadtime = 600 -- 10 minutes - min time to unload ammunition
-       ammotruck.waitingtime = 1800 -- 30 minutes - artillery waits max this long for its truck before it requests a new one;
+       ammotruck.waitingtime = 1800 -- 30 minutes - artillery waits max this long for its truck before it requests a new one
+                                    -- (twice as long while its truck is still on the way, then that truck is sent home);
                                     -- also the max time a truck stays unloading if the artillery does not get re-armed
        ammotruck.monitor = -60 -- 1 minute - AMMOTRUCK checks run every one minute
        ammotruck.routeonroad = true -- Trucks will **try** to drive on roads
@@ -1700,6 +1701,12 @@ Trucks are the <strong>only known in-game mechanic</strong> to re-arm artillery 
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK).Stop">AMMOTRUCK:Stop()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Triggers the FSM event "Stop".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AMMOTRUCK)._GetActiveTruck">AMMOTRUCK:_GetActiveTruck(AriName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Find the truck currently serving an artillery group (driving to it, arrived or unloading).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3461,6 +3468,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 <p>[Internal] Check artillery waiting for its truck: after <code>waitingtime</code> request a new truck (or go idle if re-armed meanwhile).</p>
 
+    
+<p>While the assigned truck is still on its way, the artillery keeps waiting (long drives would otherwise trigger a second truck);
+after twice <code>waitingtime</code> the assigned truck is considered stuck, sent home, and a new truck is requested.
+A destroyed truck releases its artillery at once (see <code>CheckTrucksAlive</code>).</p>
+
 <div id= "#Functions##CheckWaitingTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -4113,6 +4125,50 @@ Create an AMMOTRUCK object to take care of the artillery using the trucks, with 
    <div class="w3-margin-left">
 <p>AMMOTRUCK</p>
 </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AMMOTRUCK)._GetActiveTruck" ><strong>AMMOTRUCK:_GetActiveTruck(AriName)</strong></a></h2>
+</div>
+    
+<p>[Internal] Find the truck currently serving an artillery group (driving to it, arrived or unloading).</p>
+
+<div id= "#Functions##_GetActiveTruck" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AMMOTRUCK</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>AriName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Artillery group name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AMMOTRUCK.data)">#AMMOTRUCK.data</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Truck data or nil.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>

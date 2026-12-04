@@ -1495,8 +1495,9 @@ Changing <code>TARS.*</code> <strong>after</strong> <code>TARS:New()</code> has 
     opening angle of <code>fov</code> (degrees). On flat ground this projects an ellipse ahead of the aircraft. Units and,
     optionally, statics inside the ellipse are captured when AGL is between <code>minAlt</code> and <code>maxAlt</code> and
     roll/pitch are below <code>maxRoll</code>/<code>maxPitch</code> (degrees).</li>
-    <li><strong>Footprint (visual helicopters, <code>optimalAlt</code> set):</strong> a circle ahead of the helicopter whose radius is
-    interpolated from <code>minRange</code>/<code>optimalRange</code>/<code>maxRange</code> over <code>minAlt</code>/<code>optimalAlt</code>/<code>maxAlt</code>.</li>
+    <li><strong>Footprint (visual helicopters, <code>optimalAlt</code> set):</strong> a circle <code>AGL * tan(offset)</code> ahead of the helicopter
+    (here <code>offset</code> is measured from the vertical) whose radius is interpolated from
+    <code>minRange</code>/<code>optimalRange</code>/<code>maxRange</code> over <code>minAlt</code>/<code>optimalAlt</code>/<code>maxAlt</code>.</li>
     <li><strong>Capture interval:</strong> each tick uses one exposition (<code>duration</code>). The time to the next tick is derived from
     footprint size, ground speed and <code>overlap</code>, clamped to <code>min_interval</code>..120 seconds.</li>
     <li><strong>Debrief:</strong> after the film is stopped (menu, film exhausted or capture limit reached) land within
@@ -1562,6 +1563,8 @@ because at angle, you actually cover an elliptic area. <a href="https://applevan
 </code></pre>
 
 <h3>Allowed weapon types on the platforms are - will be validated by the script</h3>
+
+<p>Gun ammo is always allowed and does not need to be listed.</p>
 
 <pre><code>   TARS.allowedAmmo = {
      ["AIM-9B"]=true,["AIM-9D"]=true,["AIM-9E"]=true,["AIM-9G"]=true,
@@ -1755,7 +1758,7 @@ another sortie in the same slot without rejoining.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).New">TARS:New(self, locale, Scoring)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS).New">TARS:New(locale, Scoring)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Creates the TARS singleton and wires up all event handlers.</p>
 </td>
@@ -2959,7 +2962,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS.PlatformParams).offset">TARS.PlatformParams.offset</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Camera depression angle below the horizon (radians); the footprint centre is <code>AGL / tan(offset)</code> ahead.</p>
+<p>Cameras: depression angle below the horizon (radians), footprint centre <code>AGL / tan(offset)</code> ahead.
+Visual-recon helis: look-ahead angle from the vertical (radians), circle centre <code>AGL * tan(offset)</code> ahead.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3244,7 +3248,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).debriefID">TARS_SESSION.debriefID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Generation counter of the scheduled debrief. Stale debrief timers are ignored.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3310,7 +3314,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TARS_SESSION).loop">TARS_SESSION.loop</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+<p><code>true</code> while the <code>TARS_SESSION:CaptureLoop</code> timer is scheduled.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4736,10 +4740,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TARS).New" ><strong>TARS:New(self, locale, Scoring)</strong></a></h2>
+<h2><a id="#(TARS).New" ><strong>TARS:New(locale, Scoring)</strong></a></h2>
 </div>
     
 <p>Creates the TARS singleton and wires up all event handlers.</p>
+
+    
+<p>Note: the returned instance is a copy of the <code>TARS</code> class table. Set <code>TARS.*</code> options before this call,
+or set them on the returned instance afterwards.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4748,17 +4756,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>TARS</p>
 </div>
     <h2><strong>Parameters:</strong></h2>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                <a href="##(TARS)">#TARS</a>
-            <strong><strong>self</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
-          </div>
-        </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -10960,7 +10957,8 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(TARS.PlatformParams).offset" ><strong>TARS.PlatformParams.offset</strong></a>
     
-<p>Camera depression angle below the horizon (radians); the footprint centre is <code>AGL / tan(offset)</code> ahead.</p>
+<p>Cameras: depression angle below the horizon (radians), footprint centre <code>AGL / tan(offset)</code> ahead.
+Visual-recon helis: look-ahead angle from the vertical (radians), circle centre <code>AGL * tan(offset)</code> ahead.</p>
 
 </div>
 
@@ -11259,6 +11257,17 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(TARS_SESSION).debriefID" ><strong>TARS_SESSION.debriefID</strong></a>
+    
+<p>Generation counter of the scheduled debrief. Stale debrief timers are ignored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #boolean
 <a id="#(TARS_SESSION).debug" ><strong>TARS_SESSION.debug</strong></a>
     
@@ -11361,7 +11370,7 @@ BASE:TraceOn()</code></pre>
     #boolean
 <a id="#(TARS_SESSION).loop" ><strong>TARS_SESSION.loop</strong></a>
     
-<p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+<p><code>true</code> while the <code>TARS_SESSION:CaptureLoop</code> timer is scheduled.</p>
 
 </div>
 
@@ -11866,7 +11875,9 @@ Nothing is scanned while the aircraft is outside its altitude/attitude envelope.
     
 <p>Cameras (<code>fov</code> set): ellipse of a forward-down looking camera (depression <code>offset</code>, full opening angle <code>fov</code>);
 falls back to a circle if <code>offset - fov/2</code> is less than 2°, i.e. the far edge would reach the horizon.
-Visual-recon helicopters (<code>optimalAlt</code> set): circle with radius from <code>_CalcVisualRange()</code>.</p>
+Visual-recon helicopters (<code>optimalAlt</code> set): circle with radius from <code>_CalcVisualRange()</code>. For these, <code>offset</code> is
+the look-ahead angle from the <strong>vertical</strong> (as in the pre-ellipse model), so the circle centre is <code>AGL * tan(offset)</code>
+ahead, i.e. close to the helicopter (6° → ~0.1 × AGL), not <code>AGL / tan(offset)</code> (~9.5 × AGL).</p>
 
 <div id= "#Functions##_CalcFootprint" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11942,7 +11953,7 @@ Visual-recon helicopters (<code>optimalAlt</code> set): circle with radius from 
 <p>[INTERNAL] Calculates the capture interval in seconds based on current speed and altitude.</p>
 
     
-<p>Uses the camera footprint width and the configured overlap to determine how long
+<p>Uses the footprint length along the flight path and the configured overlap to determine how long
 the aircraft needs to travel before the next frame is needed.
 Clamped between <code>min_interval</code> (default 2) and 120 seconds to prevent extreme values.</p>
 
@@ -12513,6 +12524,17 @@ Clamped between <code>min_interval</code> (default 2) and 120 seconds to prevent
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(TARS_SESSION).debriefID" ><strong>TARS_SESSION.debriefID</strong></a>
+    
+<p>Generation counter of the scheduled debrief. Stale debrief timers are ignored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #boolean
 <a id="#(TARS_SESSION).debug" ><strong>TARS_SESSION.debug</strong></a>
     
@@ -12615,7 +12637,7 @@ Clamped between <code>min_interval</code> (default 2) and 120 seconds to prevent
     #boolean
 <a id="#(TARS_SESSION).loop" ><strong>TARS_SESSION.loop</strong></a>
     
-<p><code>true</code> while the <code>TARS.CaptureLoop</code> timer is scheduled.</p>
+<p><code>true</code> while the <code>TARS_SESSION:CaptureLoop</code> timer is scheduled.</p>
 
 </div>
 
