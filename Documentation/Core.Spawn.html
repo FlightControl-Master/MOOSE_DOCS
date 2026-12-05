@@ -1493,7 +1493,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>SPAWN</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Allows to spawn dynamically new <a href="Wrapper.Group.html">Wrapper.Group</a>s.</p>
+<p>Spawns new <a href="Wrapper.Group.html">Wrapper.Group</a>s dynamically.</p>
 </td>
       </tr>
     </table>
@@ -1504,93 +1504,58 @@
     <a href="##(SPAWN)">#SPAWN</a>
 <a id="SPAWN" ><strong>SPAWN</strong></a>
     
-<p>Allows to spawn dynamically new <a href="Wrapper.Group.html">Wrapper.Group</a>s.</p>
+<p>Spawns new <a href="Wrapper.Group.html">Wrapper.Group</a>s dynamically.</p>
 
     
 
-<p>Each SPAWN object needs to be have related <strong>template groups</strong> setup in the Mission Editor (ME),
-which is a normal group with the <strong>Late Activation</strong> flag set.
-This template group will never be activated in your mission.
-SPAWN uses that <strong>template group</strong> to reference to all the characteristics
-(air, ground, livery, unit composition, formation, skill level etc) of each new group to be spawned.</p>
-
-<p>Therefore, when creating a SPAWN object, the <a href="##(SPAWN).New">SPAWN.New</a> and <a href="##(SPAWN).NewWithAlias">SPAWN.NewWithAlias</a> require
-<strong>the name of the template group</strong> to be given as a string to those constructor methods.</p>
+<p>SPAWN uses a group template for properties such as the unit composition, route, formation, livery and skill.
+<a href="##(SPAWN).New">SPAWN.New</a>() and <a href="##(SPAWN).NewWithAlias">SPAWN.NewWithAlias</a>() take the name of a group defined in the Mission Editor.
+Enable <strong>Late Activation</strong> on that group and leave it inactive if it serves only as a template.
+<a href="##(SPAWN).NewFromTemplate">SPAWN.NewFromTemplate</a>() takes a group template table supplied by the script.</p>
 
 <p>Initialization settings can be applied on the SPAWN object,
 which modify the behavior or the way groups are spawned.
 These initialization methods have the prefix <strong>Init</strong>.
 There are also spawn methods with the prefix <strong>Spawn</strong> and will spawn new groups in various ways.</p>
 
-<h3>IMPORTANT! The methods with prefix <strong>Init</strong> must be used before any methods with prefix <strong>Spawn</strong> method are used, or unexpected results may appear!!!</h3>
+<p>Configure the SPAWN object before spawning. A positive group limit in <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() prepares templates in advance.
+Set <a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>(), <a href="##(SPAWN).InitCallSignRed">SPAWN.InitCallSignRed</a>(), <a href="##(SPAWN).InitRandomizeCallsign">SPAWN.InitRandomizeCallsign</a>(),
+the speed settings such as <a href="##(SPAWN).InitSpeedMps">SPAWN.InitSpeedMps</a>(), <a href="##(SPAWN).InitSTN">SPAWN.InitSTN</a>() and <a href="##(SPAWN).InitSADL">SPAWN.InitSADL</a>() before preparing these templates.
+<a href="##(SPAWN).InitCallSign">SPAWN.InitCallSign</a>(), <a href="##(SPAWN).InitGrouping">SPAWN.InitGrouping</a>() and <a href="##(SPAWN).InitLateActivated">SPAWN.InitLateActivated</a>() can also update prepared templates
+before those groups are created in DCS.</p>
 
 <p>Because SPAWN can spawn multiple groups of a template group,
 SPAWN has an <strong>internal index</strong> that keeps track
 which was the latest group that was spawned.</p>
 
-<p><strong>Limits</strong> can be set on how many groups can be spawn in each SPAWN object,
-using the method <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>. SPAWN has 2 kind of limits:</p>
+<p><a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() sets two independent limits for each SPAWN object.</p>
 
 <ul>
-    <li>The maximum amount of <a href="Wrapper.Unit.html">Wrapper.Unit</a>s that can be <strong>alive</strong> at the same time...</li>
-    <li>The maximum amount of <a href="Wrapper.Group.html">Wrapper.Group</a>s that can be <strong>spawned</strong>... This is more of a <strong>resource</strong>-type of limit.</li>
+    <li>The maximum number of <a href="Wrapper.Unit.html">Wrapper.Unit</a>s alive at the same time. The check counts the units in the prepared template
+    after <a href="##(SPAWN).InitGrouping">SPAWN.InitGrouping</a>() and <a href="##(SPAWN).InitRandomizeTemplate">SPAWN.InitRandomizeTemplate</a>() have been applied.</li>
+    <li>The maximum number of new group indices. A respawn can reuse an existing index, subject to the live-unit limit.</li>
 </ul>
 
-<p>When new groups get spawned using the <strong>Spawn</strong> methods,
-it will be evaluated whether any limits have been reached.
-When no spawn limit is reached, a new group will be created by the spawning methods,
-and the internal index will be increased with 1.</p>
+<p>For example, <code>InitLimit(100, 0)</code> allows up to 100 live units and unlimited new group indices.
+If 82 units are alive, another group of 10 units can spawn. A group of 20 units has to wait until enough units are gone.</p>
 
-<p>These limits ensure that your mission does not accidentally get flooded with spawned groups.
-Additionally, it also guarantees that independent of the group composition,
-at any time, the most optimal amount of groups are alive in your mission.
-For example, if your template group has a group composition of 10 units, and you specify a limit of 100 units alive at the same time,
-with unlimited resources = :InitLimit( 100, 0 ) and 10 groups are alive, but two groups have only one unit alive in the group,
-then a sequent Spawn(Scheduled) will allow a new group to be spawned!!!</p>
-
-<h3>IMPORTANT!! If a limit has been reached, it is possible that a <strong>Spawn</strong> method returns <strong>nil</strong>, meaning, no <a href="Wrapper.Group.html">Wrapper.Group</a> had been spawned!!!</h3>
-
-<p>Spawned groups get <strong>the same name</strong> as the name of the template group.
-Spawned units in those groups keep <em>by default</em> <strong>the same name</strong> as the name of the template group.
-However, because multiple groups and units are created from the template group,
-a suffix is added to each spawned group and unit.</p>
-
-<p>Newly spawned groups will get the following naming structure at run-time:</p>
-
-<ol>
-    <li>Spawned groups will have the name <em>GroupName</em>#<em>nnn</em>, where <em>GroupName</em> is the name of the <strong>template group</strong>,
-    and <em>nnn</em> is a <strong>counter from 0 to 999</strong>.</li>
-    <li>Spawned units will have the name <em>GroupName</em>#<em>nnn</em>-<em>uu</em>,
-    where <em>uu</em> is a <strong>counter from 0 to 99</strong> for each new spawned unit belonging to the group.</li>
-</ol>
-
-<p>That being said, there is a way to keep the same unit names!
-The method <a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>() will keep the same unit names as defined within the template group, thus:</p>
-
-<ol>
-    <li>Spawned units will have the name <em>UnitName</em>#<em>nnn</em>-<em>uu</em>,
-    where <em>UnitName</em> is the <strong>unit name as defined in the template group*,
-    and <em>uu</em> is a **counter from 0 to 99</strong> for each new spawned unit belonging to the group.</li>
-</ol>
-
-<p>Some <strong>additional notes that need to be considered!!</strong>:</p>
+<p>By default, SPAWN uses the template group name or the alias as the prefix for generated names.</p>
 
 <ul>
-    <li>templates are actually groups defined within the mission editor, with the flag "Late Activation" set.
-    As such, these groups are never used within the mission, but are used by the <a href="##(SPAWN)">#SPAWN</a> module.</li>
-    <li>It is important to defined BEFORE you spawn new groups, 
-    a proper initialization of the SPAWN instance is done with the options you want to use.</li>
-    <li>When designing a mission, NEVER name groups using a "#" within the name of the group Spawn template(s),
-    or the SPAWN module logic won't work anymore.</li>
+    <li>A group name such as <code>GroupName#001</code> ends with its spawn index, padded to at least three digits.</li>
+    <li>A unit name such as <code>GroupName#001-01</code> also includes its index within the group, padded to at least two digits.</li>
+    <li>With <a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>(), unit names use the template unit's base name, for example <code>UnitName#001-01</code>.</li>
 </ul>
+
+<p>Keep <code>#</code> out of template group names because SPAWN uses it to delimit the generated suffix.
+<a href="##(SPAWN).NewFromTemplate">SPAWN.NewFromTemplate</a>() can omit the group index suffix through its <code>NoMooseNamingPostfix</code> argument.</p>
 
 <h2>SPAWN construction methods</h2>
 
-<p>Create a new SPAWN object with the <a href="##(SPAWN).New">SPAWN.New</a>() or the <a href="##(SPAWN).NewWithAlias">SPAWN.NewWithAlias</a>() methods:</p>
-
 <ul>
-    <li><a href="##(SPAWN).New">SPAWN.New</a>(): Creates a new SPAWN object taking the name of the group that represents the GROUP template (definition).</li>
-    <li><a href="##(SPAWN).NewWithAlias">SPAWN.NewWithAlias</a>(): Creates a new SPAWN object taking the name of the group that represents the GROUP template (definition), and gives each spawned <a href="Wrapper.Group.html">Wrapper.Group</a> an different name.</li>
+    <li><a href="##(SPAWN).New">SPAWN.New</a>() uses a named Mission Editor group as the template.</li>
+    <li><a href="##(SPAWN).NewWithAlias">SPAWN.NewWithAlias</a>() also takes an alias to use as the prefix for generated group names.</li>
+    <li><a href="##(SPAWN).NewFromTemplate">SPAWN.NewFromTemplate</a>() uses a Lua table as the template and registers it under the supplied template name.</li>
 </ul>
 
 <p>It is important to understand how the SPAWN class works internally. The SPAWN object created will contain internally a list of groups that will be spawned and that are already spawned.
@@ -1604,7 +1569,7 @@ So in principle, the group list will contain all parameters and configurations a
 <h3>Unit Names</h3>
 
 <ul>
-    <li><a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>(): Keeps the unit names as defined within the mission editor, but note that anything after a # mark is ignored, and any spaces before and after the resulting name are removed. IMPORTANT! This method MUST be the first used after :New !!!</li>
+    <li><a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>(): Uses the template unit names as the prefix for generated unit names. Set this before preparing templates.</li>
 </ul>
 
 <h3>Route randomization</h3>
@@ -1622,7 +1587,7 @@ So in principle, the group list will contain all parameters and configurations a
 <h3>Uncontrolled</h3>
 
 <ul>
-    <li><a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(): Spawn plane groups uncontrolled.</li>
+    <li><a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(): Spawn airplane or helicopter groups uncontrolled. DCS supports this only if the first waypoint is a takeoff from parking or from ground.</li>
 </ul>
 
 <h3>Array formation</h3>
@@ -1650,7 +1615,7 @@ So in principle, the group list will contain all parameters and configurations a
 <ul>
     <li><a href="##(SPAWN).InitRandomizePosition">SPAWN.InitRandomizePosition</a>(): Randomizes the position of <a href="Wrapper.Group.html">Wrapper.Group</a>s that are spawned within a <strong>radius band</strong>, given an Outer and Inner radius, from the point that the spawn happens.</li>
     <li><a href="##(SPAWN).InitRandomizeUnits">SPAWN.InitRandomizeUnits</a>(): Randomizes the <a href="Wrapper.Unit.html">Wrapper.Unit</a>s in the <a href="Wrapper.Group.html">Wrapper.Group</a> that is spawned within a <strong>radius band</strong>, given an Outer and Inner radius.</li>
-    <li><a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>(): Randomizes the spawning between a predefined list of <a href="Core.Zone.html">Core.Zone</a>s that are declared using this function. Each zone can be given a probability factor.</li>
+    <li><a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>(): Randomizes the spawning between a predefined list of <a href="Core.Zone.html">Core.Zone</a>s that are declared using this function. Each zone can be given a probability factor with <a href="Core.Zone.html##(ZONE_BASE).SetZoneProbability">Core.Zone#ZONE_BASE.SetZoneProbability</a>(), which is used as weight.</li>
 </ul>
 
 <h3>Enable / Disable AI when spawning a new <a href="Wrapper.Group.html">Wrapper.Group</a></h3>
@@ -1664,7 +1629,7 @@ So in principle, the group list will contain all parameters and configurations a
 <h3>Limit scheduled spawning</h3>
 
 <ul>
-    <li><a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>(): Limits the amount of groups that can be alive at the same time and that can be dynamically spawned.</li>
+    <li><a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>(): Limits the amount of units that can be alive at the same time and the amount of groups that can be dynamically spawned.</li>
 </ul>
 
 <h3>Delay initial scheduled spawn</h3>
@@ -1694,7 +1659,8 @@ So in principle, the group list will contain all parameters and configurations a
 
 <ul>
     <li><a href="##(SPAWN).InitRandomizeCallsign">SPAWN.InitRandomizeCallsign</a>(): Set a random callsign name per spawn.</li>
-    <li><a href="##(SPAWN).SpawnInitCallSign">SPAWN.SpawnInitCallSign</a>(): Set a specific callsign for a spawned group.</li>
+    <li><a href="##(SPAWN).InitCallSign">SPAWN.InitCallSign</a>(): Set a specific callsign for a spawned group.</li>
+    <li><a href="##(SPAWN).InitCallSignRed">SPAWN.InitCallSignRed</a>(): Set a specific callsign for a spawned red group.</li>
 </ul>
 
 <h3>Speed</h3>
@@ -1722,16 +1688,14 @@ So in principle, the group list will contain all parameters and configurations a
     <li><a href="##(SPAWN).SpawnAtAirbase">SPAWN.SpawnAtAirbase</a>(): Spawn a new group at an <a href="Wrapper.Airbase.html">Wrapper.Airbase</a>, which can be an airdrome, ship or helipad.</li>
 </ul>
 
-<p>Note that <a href="##(SPAWN).Spawn">SPAWN.Spawn</a> and <a href="##(SPAWN).ReSpawn">SPAWN.ReSpawn</a> return a <a href="Wrapper.Group.html##(GROUP).New">Wrapper.Group#GROUP.New</a> object, that contains a reference to the DCSGroup object.
-You can use the <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a> object to do further actions with the DCSGroup.</p>
+<p>Spawn methods return a <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a> wrapper on success and <strong>nil</strong> if a limit prevents the spawn or DCS cannot create the group.
+A spawn rejected by a limit leaves the new index available. A new index reserved for a failed spawn is released.</p>
 
 <h3><strong>Scheduled</strong> spawning methods</h3>
 
 <ul>
     <li><a href="##(SPAWN).SpawnScheduled">SPAWN.SpawnScheduled</a>(): Spawn groups at scheduled but randomized intervals.</li>
-    <li><ul>
-        <li><a href="##(SPAWN).SpawnScheduleStart">SPAWN.SpawnScheduleStart</a>(): Start or continue to spawn groups at scheduled time intervals.</li>
-    </ul></li>
+    <li><a href="##(SPAWN).SpawnScheduleStart">SPAWN.SpawnScheduleStart</a>(): Start or continue to spawn groups at scheduled time intervals.</li>
     <li><a href="##(SPAWN).SpawnScheduleStop">SPAWN.SpawnScheduleStop</a>(): Stop the spawning of groups at scheduled time intervals.</li>
 </ul>
 
@@ -1744,7 +1708,7 @@ SPAWN provides methods to iterate through that internal GROUP object reference t
 <ul>
     <li><a href="##(SPAWN).GetFirstAliveGroup">SPAWN.GetFirstAliveGroup</a>(): Will find the first alive GROUP it has spawned, and return the alive GROUP object and the first Index where the first alive GROUP object has been found.</li>
     <li><a href="##(SPAWN).GetNextAliveGroup">SPAWN.GetNextAliveGroup</a>(): Will find the next alive GROUP object from a given Index, and return a reference to the alive GROUP object and the next Index where the alive GROUP has been found.</li>
-    <li><a href="##(SPAWN).GetLastAliveGroup">SPAWN.GetLastAliveGroup</a>(): Will find the last alive GROUP object, and will return a reference to the last live GROUP object and the last Index where the last alive GROUP object has been found.</li>
+    <li><a href="##(SPAWN).GetLastAliveGroup">SPAWN.GetLastAliveGroup</a>(): Will find the last alive GROUP object, and will return a reference to the last live GROUP object and the last Index where the last alive GROUP object has been found. The spawn index is not changed.</li>
 </ul>
 
 <p>You can use the methods <a href="##(SPAWN).GetFirstAliveGroup">SPAWN.GetFirstAliveGroup</a>() and sequently <a href="##(SPAWN).GetNextAliveGroup">SPAWN.GetNextAliveGroup</a>() to iterate through the alive GROUPS within the SPAWN object, and to actions... See the respective methods for an example.
@@ -1764,7 +1728,7 @@ Check the <a href="##(SPAWN).InitCleanUp">SPAWN.InitCleanUp</a>() for further in
 
 <h2>Catch the <a href="Wrapper.Group.html">Wrapper.Group</a> Spawn Event in a callback function!</h2>
 
-<p>When using the <a href="##(SPAWN).SpawnScheduled">SPAWN.SpawnScheduled</a>s are created following the spawn time interval parameters.
+<p>When using the <a href="##(SPAWN).SpawnScheduled">SPAWN.SpawnScheduled</a>() method, new <a href="Wrapper.Group.html">Wrapper.Group</a>s are created following the spawn time interval parameters.
 When a new <a href="Wrapper.Group.html">Wrapper.Group</a> is spawned, you maybe want to execute actions with that group spawned at the spawn event.
 The SPAWN class supports this functionality through the method <a href="##(SPAWN).OnSpawnGroup">SPAWN.OnSpawnGroup</a>( <em>*function( SpawnedGroup ) end *</em> ),
 which takes a function as a parameter that you can define locally.
@@ -1774,7 +1738,7 @@ A coding example is provided at the description of the <a href="##(SPAWN).OnSpaw
 
 <h2>Delay the initial spawning</h2>
 
-<p>When using the <a href="##(SPAWN).SpawnScheduled">SPAWN.SpawnScheduled</a>
+<p>When using the <a href="##(SPAWN).SpawnScheduled">SPAWN.SpawnScheduled</a>() method, the default behavior of this method will be that it will spawn the initial (first) <a href="Wrapper.Group.html">Wrapper.Group</a>
 immediately when :SpawnScheduled() is initiated. The methods <a href="##(SPAWN).InitDelayOnOff">SPAWN.InitDelayOnOff</a>() and <a href="##(SPAWN).InitDelayOn">SPAWN.InitDelayOn</a>() can be used to
 activate a delay before the first <a href="Wrapper.Group.html">Wrapper.Group</a> is spawned. For completeness, a method <a href="##(SPAWN).InitDelayOff">SPAWN.InitDelayOff</a>() is also available, that
 can be used to switch off the initial delay. Because there is no delay by default, this method would only be used when a
@@ -1895,7 +1859,7 @@ can be used to switch off the initial delay. Because there is no delay by defaul
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitArray">SPAWN:InitArray(SpawnAngle, SpawnWidth, SpawnDeltaX, SpawnDeltaY)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Makes the groups visible before start (like a battalion).</p>
+<p>Creates the prepared groups as a visible, late-activated array.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1993,15 +1957,13 @@ When groups are still alive and have become inactive due to damage and are unabl
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitKeepUnitNames">SPAWN:InitKeepUnitNames(KeepUnitNames)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Keeps the unit names as defined within the mission editor, 
-but note that anything after a # mark is ignored, 
-and any spaces before and after the resulting name are removed.</p>
+<p>Uses the template unit names as the prefix for generated unit names.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitLateActivated">SPAWN:InitLateActivated(LateActivated)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flags that the spawned groups must be spawned late activated. </p>
+<p>Flags that the spawned groups must be spawned late activated.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2071,7 +2033,7 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitRandomizeTemplate">SPAWN:InitRandomizeTemplate(SpawnTemplatePrefixTable)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitRandomizeTemplate">SPAWN:InitRandomizeTemplate(SpawnTemplatePrefixTable, RandomizePositionInZone)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>This method is rather complicated to understand.</p>
 </td>
@@ -2095,9 +2057,9 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitRandomizeZones">SPAWN:InitRandomizeZones(SpawnZoneTable, SpawnZoneTable, RandomizePositionInZone)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitRandomizeZones">SPAWN:InitRandomizeZones(SpawnZoneTable, RandomizePositionInZone)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This method provides the functionality to randomize the spawning of the Groups at a given list of zones of different types.</p>
+<p>Chooses a spawn zone at random from a list of zones.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2175,7 +2137,7 @@ and any spaces before and after the resulting name are removed.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).InitUnControlled">SPAWN:InitUnControlled(UnControlled)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(<strong>AIR</strong>) Will spawn a plane group in UnControlled or Controlled mode...</p>
+<p>Sets the uncontrolled mode for an airplane or helicopter group.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2186,18 +2148,6 @@ and any spaces before and after the resulting name are removed.</p>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).LateActivated">SPAWN.LateActivated</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).MaxAliveGroups">SPAWN.MaxAliveGroups</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).MaxAliveUnits">SPAWN.MaxAliveUnits</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2236,7 +2186,6 @@ and any spaces before and after the resulting name are removed.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).ParkAircraft">SPAWN:ParkAircraft(SpawnAirbase, TerminalType, Parkingdata, SpawnIndex)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Will park a group at an <a href="Wrapper.Airbase.html">Wrapper.Airbase</a>.</p>
-
 </td>
           </tr>
           <tr class="w3-border">
@@ -2248,7 +2197,7 @@ and any spaces before and after the resulting name are removed.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).ReSpawn">SPAWN:ReSpawn(SpawnIndex)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Will re-spawn a group based on a given index.</p>
+<p>Respawns a group at the given index.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2278,7 +2227,7 @@ and any spaces before and after the resulting name are removed.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SetSpawnIndex">SPAWN:SetSpawnIndex(SpawnIndex)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set the spawn index to a specified index number.</p>
+<p>Sets the current spawn index.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2654,6 +2603,12 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnParking">SPAWN.SpawnParking</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnRandomCallsign">SPAWN.SpawnRandomCallsign</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2667,6 +2622,12 @@ and any spaces before and after the resulting name are removed.</p>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnRandomizePosition">SPAWN.SpawnRandomizePosition</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).SpawnRandomizePositionInZone">SPAWN.SpawnRandomizePositionInZone</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2876,6 +2837,12 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN)._ApplyUnControlled">SPAWN:_ApplyUnControlled(SpawnTemplate)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Applies the setting of <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>() to a group template.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN)._CountAliveUnits">SPAWN:_CountAliveUnits()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2990,6 +2957,18 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN)._ReleaseSpawnIndex">SPAWN:_ReleaseSpawnIndex()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Releases the current spawn index after a failed spawn, if the spawn attempt reserved a new index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN)._ReleaseTemplateNumbers">SPAWN:_ReleaseTemplateNumbers(SpawnTemplate)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Releases the STNs and SADL TNs that the DATABASE holds for the units of a prepared group template that is discarded.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN)._Scheduler">SPAWN:_Scheduler()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>This function is called automatically by the Spawning scheduler.</p>
@@ -3014,6 +2993,18 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).callsign">SPAWN.callsign</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).communication">SPAWN.communication</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).frequency">SPAWN.frequency</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -3026,19 +3017,13 @@ and any spaces before and after the resulting name are removed.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).modulation">SPAWN.modulation</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).livery_id">SPAWN.livery_id</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).skill">SPAWN.skill</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPAWN).uncontrolled">SPAWN.uncontrolled</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -3800,32 +3785,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(SPAWN).MaxAliveGroups" ><strong>SPAWN.MaxAliveGroups</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(SPAWN).MaxAliveUnits" ><strong>SPAWN.MaxAliveUnits</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #boolean
 <a id="#(SPAWN).Repeat" ><strong>SPAWN.Repeat</strong></a>
     
 
+
+    
+<p> Don't repeat the group from Take-Off till Landing and back Take-Off by ReSpawning.</p>
 
 </div>
 
@@ -3923,17 +3889,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <a id="#(SPAWN).SpawnFunctionHook" ><strong>SPAWN.SpawnFunctionHook</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).SpawnGrouping" ><strong>SPAWN.SpawnGrouping</strong></a>
     
 
 
@@ -4138,6 +4093,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 
 
+    
+<p> Overwrite unit names by default with group name.</p>
+
 </div>
 
 </div>   
@@ -4146,17 +4104,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     #boolean
 <a id="#(SPAWN).SpawnInitLimit" ><strong>SPAWN.SpawnInitLimit</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).SpawnInitLivery" ><strong>SPAWN.SpawnInitLivery</strong></a>
     
 
 
@@ -4190,6 +4137,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <a id="#(SPAWN).SpawnInitModexPrefix" ><strong>SPAWN.SpawnInitModexPrefix</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).SpawnInitModu" ><strong>SPAWN.SpawnInitModu</strong></a>
     
 
 
@@ -4238,13 +4196,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWN).SpawnMaxGroups" ><strong>SPAWN.SpawnMaxGroups</strong></a>
     
 
-
-    
-<p> The maximum amount of groups that can be spawned.</p>
 
 </div>
 
@@ -4252,13 +4207,24 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWN).SpawnMaxUnitsAlive" ><strong>SPAWN.SpawnMaxUnitsAlive</strong></a>
     
 
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWN).SpawnParking" ><strong>SPAWN.SpawnParking</strong></a>
     
-<p> The maximum amount of groups that can be alive of SpawnTemplatePrefix at the same time.</p>
+
+
+    
+<p> Spawn group.</p>
 
 </div>
 
@@ -4284,6 +4250,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <p> Sets the randomization flag of new Spawned units to false.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).SpawnRandomizePositionInZone" ><strong>SPAWN.SpawnRandomizePositionInZone</strong></a>
+    
+
 
 </div>
 
@@ -4427,17 +4404,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(SPAWN).SpawnUnControlled" ><strong>SPAWN.SpawnUnControlled</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
 <a id="#(SPAWN).SpawnUnitsWithAbsolutePositions" ><strong>SPAWN.SpawnUnitsWithAbsolutePositions</strong></a>
     
 
@@ -4498,7 +4464,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
 
     
-<p> When the first Spawn executes, all the Groups need to be made visible before start.</p>
+<p> Flag that indicates if all the Groups of the SpawnGroup need to be visible when Spawned.</p>
 
 </div>
 
@@ -4579,6 +4545,28 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
+<a id="#(SPAWN).callsign" ><strong>SPAWN.callsign</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).communication" ><strong>SPAWN.communication</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
 <a id="#(SPAWN).frequency" ><strong>SPAWN.frequency</strong></a>
     
 
@@ -4601,7 +4589,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(SPAWN).modulation" ><strong>SPAWN.modulation</strong></a>
+<a id="#(SPAWN).livery_id" ><strong>SPAWN.livery_id</strong></a>
     
 
 
@@ -4613,17 +4601,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <a id="#(SPAWN).skill" ><strong>SPAWN.skill</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).uncontrolled" ><strong>SPAWN.uncontrolled</strong></a>
     
 
 
@@ -4767,6 +4744,9 @@ If no index is given, it will return the first group in the list.</p>
     
 <p>Will find the last alive <a href="Wrapper.Group.html">Wrapper.Group</a> object, and will return a reference to the last live <a href="Wrapper.Group.html">Wrapper.Group</a> object and the last Index where the last alive <a href="Wrapper.Group.html">Wrapper.Group</a> object has been found.</p>
 
+    
+<p>The spawn index of the next <a href="##(SPAWN).Spawn">SPAWN.Spawn</a>() is not changed.</p>
+
 <div id= "#Functions##GetLastAliveGroup" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -4889,13 +4869,27 @@ If no index is given, it will return the first group in the list.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
             <strong><strong>SpawnGroup</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The spawned group.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The spawn index, or <code>nil</code> if the group name does not end with <code>#</code> and a number.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -5084,13 +5078,13 @@ If no index is given, it will return the first group in the list.</p>
 <h2><a id="#(SPAWN).InitArray" ><strong>SPAWN:InitArray(SpawnAngle, SpawnWidth, SpawnDeltaX, SpawnDeltaY)</strong></a></h2>
 </div>
     
-<p>Makes the groups visible before start (like a battalion).</p>
+<p>Creates the prepared groups as a visible, late-activated array.</p>
 
     
-<p>The method will take the position of the group as the first position in the array.
-CAUTION: this directive will NOT work with OnSpawnGroup function.
-If DCS fails to spawn an array group, a later spawn at that index creates the group directly.
-The group starts active by default and respects <a href="##(SPAWN).InitLateActivated">SPAWN.InitLateActivated</a>().</p>
+<p>Call <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() with a positive group limit first. The template's position anchors the array.
+A later spawn activates the existing group. Activation skips the <a href="##(SPAWN).OnSpawnGroup">SPAWN.OnSpawnGroup</a>() callback.
+If DCS fails to create an array group, a later spawn at that index creates it directly.
+A group created this way starts active by default and respects <a href="##(SPAWN).InitLateActivated">SPAWN.InitLateActivated</a>().</p>
 
 <div id= "#Functions##InitArray" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5613,7 +5607,8 @@ after the number of seconds given in SpawnScheduled as arguments, and not immedi
 <p>The heading can be given as one fixed degree, or can be randomized between minimum and maximum degrees.
 The Group's formation as laid out in its template will be rotated around the first unit in the group
 Group individual units facings will rotate to match.  If InitHeading is also applied to this SPAWN then that will take precedence for individual unit facings.
-Note that InitGroupHeading does <em>not</em> rotate the groups route; only its initial facing!</p>
+Note that InitGroupHeading does <em>not</em> rotate the groups route; only its initial facing!
+A <a href="##(SPAWN).ReSpawn">SPAWN.ReSpawn</a>() rotates the original formation of the index again, it does not add a second rotation.</p>
 
 <div id= "#Functions##InitGroupHeading" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5644,7 +5639,7 @@ Note that InitGroupHeading does <em>not</em> rotate the groups route; only its i
           </div>
           <div class="w3-half">
               
-<p>(optional) The maximum heading in degrees. This there is no maximum heading, then the heading for the group will be HeadingMin.</p>
+<p>(optional) The maximum heading in degrees. If there is no maximum heading, then the heading for the group will be HeadingMin.</p>
 
           </div>
         </div>
@@ -5701,6 +5696,9 @@ mySpawner = SPAWN:New( ... )
     
 <p>When spawning a new group, make the grouping of the units according the InitGrouping setting.</p>
 
+    
+<p>Groups that are already prepared, e.g. by <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>(), and not spawned yet are prepared again with the new size.</p>
+
 <div id= "#Functions##InitGrouping" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -5717,7 +5715,7 @@ mySpawner = SPAWN:New( ... )
           </div>
           <div class="w3-half">
               
-<p>Indicates the maximum amount of units in the group.</p>
+<p>Indicates the amount of units in the group.</p>
 
           </div>
         </div>
@@ -5777,7 +5775,7 @@ mySpawner = SPAWN:New( ... )
           </div>
           <div class="w3-half">
               
-<p>(optional) The maximum heading in degrees. This there is no maximum heading, then the heading will be fixed for all units using minimum heading.</p>
+<p>(optional) The maximum heading in degrees. If there is no maximum heading, then the heading will be fixed for all units using minimum heading.</p>
 
           </div>
         </div>
@@ -5918,12 +5916,12 @@ mySpawner = SPAWN:New( ... )
 <h2><a id="#(SPAWN).InitKeepUnitNames" ><strong>SPAWN:InitKeepUnitNames(KeepUnitNames)</strong></a></h2>
 </div>
     
-<p>Keeps the unit names as defined within the mission editor, 
-but note that anything after a # mark is ignored, 
-and any spaces before and after the resulting name are removed.</p>
+<p>Uses the template unit names as the prefix for generated unit names.</p>
 
     
-<p>IMPORTANT! This method MUST be the first used after :New !!!</p>
+<p>SPAWN discards the first <code>#</code> and everything after it, trims the base name, then adds a suffix such as <code>#001-01</code>.
+Unit names containing <code>#IFF_</code> are preserved as written regardless of this setting.
+Set this option before preparing templates, for example before <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() with a positive group limit.</p>
 
 <div id= "#Functions##InitKeepUnitNames" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5941,7 +5939,7 @@ and any spaces before and after the resulting name are removed.</p>
           </div>
           <div class="w3-half">
               
-<p>(optional) If true, the unit names are kept, false or not provided create new unit names.</p>
+<p>(optional) If true, use the template unit name as the prefix. If false or omitted, use the group name or alias.</p>
 
           </div>
         </div>
@@ -5967,7 +5965,10 @@ and any spaces before and after the resulting name are removed.</p>
 <h2><a id="#(SPAWN).InitLateActivated" ><strong>SPAWN:InitLateActivated(LateActivated)</strong></a></h2>
 </div>
     
-<p>Flags that the spawned groups must be spawned late activated. </p>
+<p>Flags that the spawned groups must be spawned late activated.</p>
+
+    
+<p>The setting also applies to groups that are already prepared, e.g. by <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>(), and not spawned yet.</p>
 
 <div id= "#Functions##InitLateActivated" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5985,7 +5986,7 @@ and any spaces before and after the resulting name are removed.</p>
           </div>
           <div class="w3-half">
               
-<p>(optional) If true, the spawned groups are late activated.</p>
+<p>(optional) If true or nil, the spawned groups are late activated. If false, they are not.</p>
 
           </div>
         </div>
@@ -6018,7 +6019,11 @@ and any spaces before and after the resulting name are removed.</p>
 Exceptionally powerful when combined with SpawnSchedule for Respawning.
 Note that this method is exceptionally important to balance the performance of the mission. Depending on the machine etc, a mission can only process a maximum amount of units.
 If the time interval must be short, but there should not be more Units or Groups alive than a maximum amount of units, then this method should be used...
-When a <a href="##(SPAWN).New">SPAWN.New</a> is executed and the limit of the amount of units alive is reached, then no new spawn will happen of the group, until some of these units of the spawn object will be destroyed.</p>
+When the limit of the amount of units alive would be exceeded by the next group, then no new spawn will happen of the group, until some of these units of the spawn object will be destroyed.
+The size of the next group is counted after <a href="##(SPAWN).InitGrouping">SPAWN.InitGrouping</a>() and the template selection of <a href="##(SPAWN).InitRandomizeTemplate">SPAWN.InitRandomizeTemplate</a>().
+A spawn attempt that is rejected by a limit returns nil and does not use up a spawn index.
+A positive group limit prepares the group templates in advance. Set <a href="##(SPAWN).InitKeepUnitNames">SPAWN.InitKeepUnitNames</a>(),
+red or randomized callsigns, speed, <a href="##(SPAWN).InitSTN">SPAWN.InitSTN</a>() and <a href="##(SPAWN).InitSADL">SPAWN.InitSADL</a>() before this method.</p>
 
 <div id= "#Functions##InitLimit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6036,7 +6041,7 @@ When a <a href="##(SPAWN).New">SPAWN.New</a> is executed and the limit of the am
           </div>
           <div class="w3-half">
               
-<p>The maximum amount of units that can be alive at runtime.</p>
+<p>The maximum number of units alive at the same time. Set to 0 for no unit limit.</p>
 
           </div>
         </div>
@@ -6049,9 +6054,7 @@ When a <a href="##(SPAWN).New">SPAWN.New</a> is executed and the limit of the am
           </div>
           <div class="w3-half">
               
-<p>The maximum amount of groups that can be spawned. When the limit is reached, then no more actual spawns will happen of the group.
-This parameter is useful to define a maximum amount of airplanes, ground troops, helicopters, ships etc within a supply area.
-This parameter accepts the value 0, which defines that there are no maximum group limits, but there are limits on the maximum of units that can be alive at the same time.</p>
+<p>The maximum number of new group indices. A respawn can reuse an existing index. Set to 0 for no group limit.</p>
 
           </div>
         </div>
@@ -6305,7 +6308,7 @@ This parameter accepts the value 0, which defines that there are no maximum grou
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #number
+                #boolean
             <strong><strong>switch</strong></strong>
             </p>
           </div>
@@ -6622,7 +6625,7 @@ This parameter is useful to avoid randomization to end at a waypoint earlier tha
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPAWN).InitRandomizeTemplate" ><strong>SPAWN:InitRandomizeTemplate(SpawnTemplatePrefixTable)</strong></a></h2>
+<h2><a id="#(SPAWN).InitRandomizeTemplate" ><strong>SPAWN:InitRandomizeTemplate(SpawnTemplatePrefixTable, RandomizePositionInZone)</strong></a></h2>
 </div>
     
 <p>This method is rather complicated to understand.</p>
@@ -6631,7 +6634,8 @@ This parameter is useful to avoid randomization to end at a waypoint earlier tha
 <p>But I'll try to explain.
 This method becomes useful when you need to spawn groups with random templates of groups defined within the mission editor,
 but they will all follow the same Template route and have the same prefix name.
-In other words, this method randomizes between a defined set of groups the template to be used for each new spawn of a group.</p>
+In other words, this method randomizes between a defined set of groups the template to be used for each new spawn of a group.
+Array groups already created by <a href="##(SPAWN).InitArray">SPAWN.InitArray</a>() and awaiting activation retain their template, route and spawn zone.</p>
 
 <div id= "#Functions##InitRandomizeTemplate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6639,7 +6643,7 @@ In other words, this method randomizes between a defined set of groups the templ
    <div class="w3-margin-left">
 <p>SPAWN</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -6649,7 +6653,20 @@ In other words, this method randomizes between a defined set of groups the templ
           </div>
           <div class="w3-half">
               
-<p>A table with the names of the groups defined within the mission editor, from which one will be chosen when a new group will be spawned.</p>
+<p>A non-empty list of template group names to choose from.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>RandomizePositionInZone</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Used with <a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>(). If true, the position inside the selected random zone is randomized. If false, the center of the zone is used. If nil, the setting is not changed.</p>
 
           </div>
         </div>
@@ -6725,7 +6742,7 @@ In other words, this method randomizes between a defined set of groups the templ
           </div>
           <div class="w3-half">
               
-<p>If nil or true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone. </p>
+<p>(Optional) Used with <a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>(). If true, the position inside the selected random zone is randomized. If false, the center of the zone is used. If nil, the setting is not changed.</p>
 
           </div>
         </div>
@@ -6802,7 +6819,7 @@ In other words, this method randomizes between a defined set of groups the templ
           </div>
           <div class="w3-half">
               
-<p>If nil or true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone.</p>
+<p>(Optional) Used with <a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>(). If true, the position inside the selected random zone is randomized. If false, the center of the zone is used. If nil, the setting is not changed.</p>
 
           </div>
         </div>
@@ -6920,10 +6937,14 @@ In other words, this method randomizes between a defined set of groups the templ
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPAWN).InitRandomizeZones" ><strong>SPAWN:InitRandomizeZones(SpawnZoneTable, SpawnZoneTable, RandomizePositionInZone)</strong></a></h2>
+<h2><a id="#(SPAWN).InitRandomizeZones" ><strong>SPAWN:InitRandomizeZones(SpawnZoneTable, RandomizePositionInZone)</strong></a></h2>
 </div>
     
-<p>This method provides the functionality to randomize the spawning of the Groups at a given list of zones of different types.</p>
+<p>Chooses a spawn zone at random from a list of zones.</p>
+
+    
+<p>The probability set by <a href="Core.Zone.html##(ZONE_BASE).SetZoneProbability">Core.Zone#ZONE_BASE.SetZoneProbability</a>() is used as a selection weight when positive.
+If the list is empty or has no positive weights, the prepared spawn position is kept.</p>
 
 <div id= "#Functions##InitRandomizeZones" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6941,20 +6962,7 @@ In other words, this method randomizes between a defined set of groups the templ
           </div>
           <div class="w3-half">
               
-<p>A table with <a href="Core.Zone.html">Core.Zone</a> objects. If nil or empty, the method returns self without effect.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #table
-            <strong><strong>SpawnZoneTable</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>A table with <a href="Core.Zone.html">Core.Zone</a> objects. If this table is given, then each spawn will be executed within the given list of <a href="Core.Zone.html">Core.Zone</a>s objects.</p>
+<p>A list of <a href="Core.Zone.html">Core.Zone</a> objects. If nil, the previous configuration is kept.</p>
 
           </div>
         </div>
@@ -6967,7 +6975,7 @@ In other words, this method randomizes between a defined set of groups the templ
           </div>
           <div class="w3-half">
               
-<p>If nil or true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone.</p>
+<p>(Optional) If true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone. If nil, an earlier setting is kept. By default, the position is randomized.</p>
 
           </div>
         </div>
@@ -7076,7 +7084,6 @@ So ensure that the routes for groups that respawn, always return to the original
   -- RU Su-34 - AI Ship Attack
   -- Re-SPAWN the Group(s) after each landing and Engine Shut-Down automatically.
   SpawnRU_SU34 = SPAWN:New( 'Su-34' )
-                      :SpawnUncontrolled()
                       :InitRandomizeRoute( 1, 1, 3000 )
                       :InitRepeatOnEngineShutDown()
                       :Spawn()</code></pre>
@@ -7150,7 +7157,8 @@ So ensure that the routes for groups that respawn, always return to the original
 
     
 <p>The first unit uses the requested TN. Subsequent units receive the next available TNs.
-A warning is logged if the requested TN is already assigned.</p>
+A warning is logged if the requested TN is already assigned.
+Set this before preparing group templates, for example before <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() with a positive group limit.</p>
 
 <div id= "#Functions##InitSADL" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7198,7 +7206,8 @@ A warning is logged if the requested TN is already assigned.</p>
 
     
 <p>The first unit uses the requested STN. Subsequent units receive the next available STNs.
-A warning is logged if the requested STN is already assigned.</p>
+A warning is logged if the requested STN is already assigned.
+Set this before preparing group templates, for example before <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() with a positive group limit.</p>
 
 <div id= "#Functions##InitSTN" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7364,7 +7373,7 @@ relative positions, and optionally an individual heading.</p>
           </div>
           <div class="w3-half">
               
-<p>Skill, possible values "Cadet, "Average", "Good", "High", "Excellent" or "Random".</p>
+<p>Skill, possible values "Cadet, "Average", "Good", "High", "Excellent" or "Random". Other values and nil set "High".</p>
 
           </div>
         </div>
@@ -7531,12 +7540,12 @@ relative positions, and optionally an individual heading.</p>
 <h2><a id="#(SPAWN).InitUnControlled" ><strong>SPAWN:InitUnControlled(UnControlled)</strong></a></h2>
 </div>
     
-<p>(<strong>AIR</strong>) Will spawn a plane group in UnControlled or Controlled mode...</p>
+<p>Sets the uncontrolled mode for an airplane or helicopter group.</p>
 
     
-<p>This will be similar to the uncontrolled flag setting in the ME.
-You can use UnControlled mode to simulate planes startup and ready for take-off but aren't moving (yet).
-ReSpawn the plane in Controlled mode, and the plane will move...</p>
+<p>SPAWN applies uncontrolled mode to first waypoints of type <code>TakeOffParking</code> or <code>TakeOffGround</code>.
+Other waypoint types use controlled spawning. An explicit true logs a warning if the group or first waypoint type does not support uncontrolled spawning.
+The setting is also used by <a href="##(SPAWN).SpawnAtAirbase">SPAWN.SpawnAtAirbase</a>() and <a href="##(SPAWN).ReSpawn">SPAWN.ReSpawn</a>(). <a href="##(SPAWN).ParkAircraft">SPAWN.ParkAircraft</a>() always parks uncontrolled.</p>
 
 <div id= "#Functions##InitUnControlled" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7554,7 +7563,7 @@ ReSpawn the plane in Controlled mode, and the plane will move...</p>
           </div>
           <div class="w3-half">
               
-<p>true if UnControlled, false if Controlled.</p>
+<p>True requests uncontrolled spawning. False requests controlled spawning. Nil restores the prepared template's setting.</p>
 
           </div>
         </div>
@@ -7768,7 +7777,7 @@ Spawn_BE_KA50 = SPAWN:New( 'BE KA-50@RAMP-Ground Defense' )</code></pre></li>
           </div>
           <div class="w3-half">
               
-<p>[Optional] If true, skip the Moose naming additions (like groupname#001-01) - <strong>but</strong> you need to ensure yourself no duplicate group names exist!</p>
+<p>(optional) If true, omit the group index suffix, such as <code>#001</code>. The caller must ensure group names are unique.</p>
 
           </div>
         </div>
@@ -8102,6 +8111,10 @@ The first parameter of the SpawnFunction is the <a href="Wrapper.Group.html##(GR
     
 <p>Will park a group at an <a href="Wrapper.Airbase.html">Wrapper.Airbase</a>.</p>
 
+    
+<p>The group is spawned uncontrolled at its parking spots, independent of <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(). Use <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>( false ) and <a href="##(SPAWN).ReSpawn">SPAWN.ReSpawn</a>() to spawn it controlled later.
+If not enough parking spots are free, a warning is logged and nothing is spawned.</p>
+
 
 <div id= "#Functions##ParkAircraft" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8291,10 +8304,11 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
 <h2><a id="#(SPAWN).ReSpawn" ><strong>SPAWN:ReSpawn(SpawnIndex)</strong></a></h2>
 </div>
     
-<p>Will re-spawn a group based on a given index.</p>
+<p>Respawns a group at the given index.</p>
 
     
-<p>Note: This method uses the global _DATABASE object (an instance of <a href="Core.Database.html##(DATABASE)">Core.Database#DATABASE</a>), which contains ALL initial and new spawned objects in MOOSE.</p>
+<p>If the group exists in DCS, it is destroyed before the replacement is attempted.
+Settings applied at spawn time, such as <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(), use their current values.</p>
 
 <div id= "#Functions##ReSpawn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8306,13 +8320,13 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                #number
             <strong><strong>SpawnIndex</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The index of the group to be spawned.</p>
+<p>(optional) The index of the group to respawn. Defaults to 1.</p>
 
           </div>
         </div>
@@ -8323,7 +8337,7 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
       </div>
       <div class="w3-half">
         
-<p>The group that was spawned. You can use this group for further actions.</p>
+<p>The group that was spawned, or nil if a limit prevents the spawn or DCS cannot create the group.</p>
 
       </div>
     </div>
@@ -8338,11 +8352,10 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
 <h2><a id="#(SPAWN).SetSpawnIndex" ><strong>SPAWN:SetSpawnIndex(SpawnIndex)</strong></a></h2>
 </div>
     
-<p>Set the spawn index to a specified index number.</p>
+<p>Sets the current spawn index.</p>
 
     
-<p>This method can be used to "reset" the spawn counter to a specific index number.
-This will actually enable a respawn of groups from the specific index.</p>
+<p>The next <a href="##(SPAWN).Spawn">SPAWN.Spawn</a>() requests the following index. The spawn count and existing entries are retained.</p>
 
 <div id= "#Functions##SetSpawnIndex" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8354,13 +8367,13 @@ This will actually enable a respawn of groups from the specific index.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                #number
             <strong><strong>SpawnIndex</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The index of the group from where the spawning will start again. The default value would be 0, which means a complete reset of the spawnindex.</p>
+<p>(optional) The current index. Defaults to 0, so the next spawn requests index 1.</p>
 
           </div>
         </div>
@@ -8404,7 +8417,7 @@ This will actually enable a respawn of groups from the specific index.</p>
       </div>
       <div class="w3-half">
         
-<p>The group that was spawned. You can use this group for further actions.</p>
+<p>The group that was spawned, or nil if no group was spawned.</p>
 
       </div>
     </div>
@@ -8473,7 +8486,8 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
           </div>
           <div class="w3-half">
               
-<p>(optional) The location and takeoff method. Default is Hot.</p>
+<p>(optional) The takeoff method. Defaults to <code>Hot</code>.
+A <code>Cold</code> parking start uses <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>() or the template's uncontrolled setting. <code>Hot</code>, <code>Runway</code> and <code>Air</code> use controlled spawning.</p>
 
           </div>
         </div>
@@ -8486,7 +8500,7 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
           </div>
           <div class="w3-half">
               
-<p>(optional) The altitude above the ground.</p>
+<p>(optional) The altitude in meters for a requested air start. SPAWN uses the provided altitude directly and defaults to an altitude above the local terrain.</p>
 
           </div>
         </div>
@@ -8512,7 +8526,8 @@ You need to provide the <strong>exact name</strong> of the airbase as the parame
           </div>
           <div class="w3-half">
               
-<p>(optional) If true (default), groups are spawned in air if there is no parking spot at the airbase. If false, nothing is spawned if no parking spot is available.</p>
+<p>(optional) Allows an air start at an airfield when suitable parking is unavailable. Defaults to true.
+An explicit <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(true) disables this fallback. A runway start can still be attempted without parking when the fallback is disabled.</p>
 
           </div>
         </div>
@@ -9683,6 +9698,45 @@ A failed spawn of an existing index keeps its previous group.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SPAWN)._ApplyUnControlled" ><strong>SPAWN:_ApplyUnControlled(SpawnTemplate)</strong></a></h2>
+</div>
+    
+<p>Applies the setting of <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>() to a group template.</p>
+
+    
+<p>Without InitUnControlled() or with nil, the uncontrolled value of the prepared template is used again, also for a respawn.
+SPAWN allows uncontrolled aircraft when the first waypoint type is <code>TakeOffParking</code> or <code>TakeOffGround</code>.
+Other groups and waypoint types use controlled spawning. An explicit <a href="##(SPAWN).InitUnControlled">SPAWN.InitUnControlled</a>(true) logs a warning in that case.
+During <a href="##(SPAWN).ParkAircraft">SPAWN.ParkAircraft</a>(), the template is not changed, parked aircraft are always uncontrolled.</p>
+
+<div id= "#Functions##_ApplyUnControlled" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPAWN</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>SpawnTemplate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group template.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SPAWN)._CountAliveUnits" ><strong>SPAWN:_CountAliveUnits()</strong></a></h2>
 </div>
     
@@ -9923,7 +9977,8 @@ It will return nil of no prefix was found.</p>
 <p>Get the next index of the groups to be spawned.</p>
 
     
-<p>This method is complicated, as it is used at several spaces.</p>
+<p>This method is complicated, as it is used at several spaces.
+The unit limit of <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>() counts the units of the prepared group of the index, i.e. after grouping and template randomization.</p>
 
 <div id= "#Functions##_GetSpawnIndex" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9941,7 +9996,7 @@ It will return nil of no prefix was found.</p>
           </div>
           <div class="w3-half">
               
-<p>Spawn index.</p>
+<p>Spawn index. An index after the last spawned index is replaced by the next new index.</p>
 
           </div>
         </div>
@@ -9952,7 +10007,7 @@ It will return nil of no prefix was found.</p>
       </div>
       <div class="w3-half">
         
-<p>self.SpawnIndex</p>
+<p>The spawn index, or <code>nil</code> if a limit prevents the spawn.</p>
 
       </div>
     </div>
@@ -10386,7 +10441,7 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
           </div>
           <div class="w3-half">
               
-<p>If nil or true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone.</p>
+<p>(Optional) If true, also the position inside the selected random zone will be randomized. Set to false to use the center of the zone. Default is the setting of <a href="##(SPAWN).InitRandomizeZones">SPAWN.InitRandomizeZones</a>().</p>
 
           </div>
         </div>
@@ -10401,6 +10456,64 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPAWN)._ReleaseSpawnIndex" ><strong>SPAWN:_ReleaseSpawnIndex()</strong></a></h2>
+</div>
+    
+<p>Releases the current spawn index after a failed spawn, if the spawn attempt reserved a new index.</p>
+
+    
+<p>The failed attempt then does not count for <a href="##(SPAWN).InitLimit">SPAWN.InitLimit</a>(). An index that already has a spawned group is kept.</p>
+
+<div id= "#Functions##_ReleaseSpawnIndex" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPAWN</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPAWN)._ReleaseTemplateNumbers" ><strong>SPAWN:_ReleaseTemplateNumbers(SpawnTemplate)</strong></a></h2>
+</div>
+    
+<p>Releases the STNs and SADL TNs that the DATABASE holds for the units of a prepared group template that is discarded.</p>
+
+    
+<p>Only numbers registered for the unit names of the template are released.</p>
+
+<div id= "#Functions##_ReleaseTemplateNumbers" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPAWN</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>SpawnTemplate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The discarded group template.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -10655,32 +10768,13 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(SPAWN).MaxAliveGroups" ><strong>SPAWN.MaxAliveGroups</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(SPAWN).MaxAliveUnits" ><strong>SPAWN.MaxAliveUnits</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #boolean
 <a id="#(SPAWN).Repeat" ><strong>SPAWN.Repeat</strong></a>
     
 
+
+    
+<p> Don't repeat the group from Take-Off till Landing and back Take-Off by ReSpawning.</p>
 
 </div>
 
@@ -10778,17 +10872,6 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
     
 <a id="#(SPAWN).SpawnFunctionHook" ><strong>SPAWN.SpawnFunctionHook</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).SpawnGrouping" ><strong>SPAWN.SpawnGrouping</strong></a>
     
 
 
@@ -10993,6 +11076,9 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
     
 
 
+    
+<p> Overwrite unit names by default with group name.</p>
+
 </div>
 
 </div>   
@@ -11001,17 +11087,6 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
     #boolean
 <a id="#(SPAWN).SpawnInitLimit" ><strong>SPAWN.SpawnInitLimit</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).SpawnInitLivery" ><strong>SPAWN.SpawnInitLivery</strong></a>
     
 
 
@@ -11045,6 +11120,17 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
     
 <a id="#(SPAWN).SpawnInitModexPrefix" ><strong>SPAWN.SpawnInitModexPrefix</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).SpawnInitModu" ><strong>SPAWN.SpawnInitModu</strong></a>
     
 
 
@@ -11093,13 +11179,10 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWN).SpawnMaxGroups" ><strong>SPAWN.SpawnMaxGroups</strong></a>
     
 
-
-    
-<p> The maximum amount of groups that can be spawned.</p>
 
 </div>
 
@@ -11107,13 +11190,24 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPAWN).SpawnMaxUnitsAlive" ><strong>SPAWN.SpawnMaxUnitsAlive</strong></a>
     
 
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(SPAWN).SpawnParking" ><strong>SPAWN.SpawnParking</strong></a>
     
-<p> The maximum amount of groups that can be alive of SpawnTemplatePrefix at the same time.</p>
+
+
+    
+<p> Spawn group.</p>
 
 </div>
 
@@ -11139,6 +11233,17 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
     
 <p> Sets the randomization flag of new Spawned units to false.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).SpawnRandomizePositionInZone" ><strong>SPAWN.SpawnRandomizePositionInZone</strong></a>
+    
+
 
 </div>
 
@@ -11282,17 +11387,6 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(SPAWN).SpawnUnControlled" ><strong>SPAWN.SpawnUnControlled</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
 <a id="#(SPAWN).SpawnUnitsWithAbsolutePositions" ><strong>SPAWN.SpawnUnitsWithAbsolutePositions</strong></a>
     
 
@@ -11353,7 +11447,7 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
 
     
-<p> When the first Spawn executes, all the Groups need to be made visible before start.</p>
+<p> Flag that indicates if all the Groups of the SpawnGroup need to be visible when Spawned.</p>
 
 </div>
 
@@ -11434,6 +11528,28 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
+<a id="#(SPAWN).callsign" ><strong>SPAWN.callsign</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(SPAWN).communication" ><strong>SPAWN.communication</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
 <a id="#(SPAWN).frequency" ><strong>SPAWN.frequency</strong></a>
     
 
@@ -11456,7 +11572,7 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(SPAWN).modulation" ><strong>SPAWN.modulation</strong></a>
+<a id="#(SPAWN).livery_id" ><strong>SPAWN.livery_id</strong></a>
     
 
 
@@ -11468,17 +11584,6 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 
     
 <a id="#(SPAWN).skill" ><strong>SPAWN.skill</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(SPAWN).uncontrolled" ><strong>SPAWN.uncontrolled</strong></a>
     
 
 
