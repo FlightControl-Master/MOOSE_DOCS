@@ -1445,51 +1445,69 @@
 <h2>Features:</h2>
 
 <ul>
-    <li>Setup mission sub menus.</li>
-    <li>Setup mission command menus.</li>
-    <li>Setup coalition sub menus.</li>
-    <li>Setup coalition command menus.</li>
-    <li>Setup group sub menus.</li>
-    <li>Setup group command menus.</li>
-    <li>Manage menu creation intelligently, avoid double menu creation.</li>
+    <li>Set up mission sub menus and command menus.</li>
+    <li>Set up coalition sub menus and command menus.</li>
+    <li>Set up group sub menus and command menus, also with a delayed creation.</li>
+    <li>Reuse entries with the same scope, parent path and menu text. Give sibling entries distinct labels.</li>
     <li>Only create or delete menus when required, and keep existing menus persistent.</li>
-    <li>Update menu structures.</li>
-    <li>Refresh menu structures intelligently, based on a time stamp of updates.
+    <li>Rebuild menu structures based on a time stamp and a tag:
     <ul>
         <li>Delete obsolete menus.</li>
-        <li>Create new one where required.</li>
+        <li>Create new ones where required.</li>
         <li>Don't touch the existing ones.</li>
     </ul></li>
-    <li>Provide a variable amount of parameters to menus.</li>
-    <li>Update the parameters and the receiving methods, without updating the menu within DCS!</li>
-    <li>Provide a great performance boost in menu management.</li>
-    <li>Provide a great tool to manage menus in your code.</li>
+    <li>Pass a variable number of arguments to a menu callback, including explicit <code>nil</code> values.</li>
+    <li>Update the function and its arguments without recreating the menu item within DCS.</li>
 </ul>
 
-<p>DCS Menus can be managed using the MENU classes.
-The advantage of using MENU classes is that it hides the complexity of dealing with menu management in more advanced scenarios where you need to
-set menus and later remove them, and later set them again. You'll find while using use normal DCS scripting functions, that setting and removing
-menus is not a easy feat if you have complex menu hierarchies defined.
-Using the MOOSE menu classes, the removal and refreshing of menus are nicely being handled within these classes, and becomes much more easy.
-On top, MOOSE implements <strong>variable parameter</strong> passing for command menus.</p>
+<p>DCS menus can be managed using the MENU classes.
+The MENU classes hide the complexity of menu management in scenarios where you need to
+set menus, later remove them, and later set them again. With the plain DCS scripting functions, setting and removing
+menus is not easy if you have complex menu hierarchies.
+The MOOSE menu classes keep track of the menus, remove sub menus together with their parent and refresh menus.
+On top, MOOSE implements <strong>variable argument</strong> passing for command menus.</p>
 
 <p>There are basically two different MENU class types that you need to use:</p>
 
-<h3>To manage <strong>main menus</strong>, the classes begin with <strong>MENU_</strong>:</h3>
+<h3>To manage <strong>sub menus</strong>, the classes are:</h3>
 
 <ul>
-    <li><a href="Core.Menu.html##(MENU_MISSION)">Core.Menu#MENU_MISSION</a>: Manages main menus for whole mission file.</li>
-    <li><a href="Core.Menu.html##(MENU_COALITION)">Core.Menu#MENU_COALITION</a>: Manages main menus for whole coalition.</li>
-    <li><a href="Core.Menu.html##(MENU_GROUP)">Core.Menu#MENU_GROUP</a>: Manages main menus for GROUPs.</li>
+    <li><a href="Core.Menu.html##(MENU_MISSION)">Core.Menu#MENU_MISSION</a>: Manages sub menus for all players of the mission.</li>
+    <li><a href="Core.Menu.html##(MENU_COALITION)">Core.Menu#MENU_COALITION</a>: Manages sub menus for all players of a coalition.</li>
+    <li><a href="Core.Menu.html##(MENU_GROUP)">Core.Menu#MENU_GROUP</a>: Manages sub menus for the players of a GROUP.</li>
+    <li><a href="Core.Menu.html##(MENU_GROUP_DELAYED)">Core.Menu#MENU_GROUP_DELAYED</a>: Manages sub menus for the players of a GROUP, which are created later with <a href="Core.Menu.html##(MENU_GROUP_DELAYED).Set">Core.Menu#MENU_GROUP_DELAYED.Set</a>.</li>
 </ul>
 
-<h3>To manage <strong>command menus</strong>, which are menus that allow the player to issue <strong>functions</strong>, the classes begin with <strong>MENU_COMMAND_</strong>:</h3>
+<h3>To manage <strong>command menus</strong>, which are menu items that allow the player to call <strong>functions</strong>, the classes end with <strong>_COMMAND</strong>:</h3>
 
 <ul>
-    <li><a href="Core.Menu.html##(MENU_MISSION_COMMAND)">Core.Menu#MENU_MISSION_COMMAND</a>: Manages command menus for whole mission file.</li>
-    <li><a href="Core.Menu.html##(MENU_COALITION_COMMAND)">Core.Menu#MENU_COALITION_COMMAND</a>: Manages command menus for whole coalition.</li>
-    <li><a href="Core.Menu.html##(MENU_GROUP_COMMAND)">Core.Menu#MENU_GROUP_COMMAND</a>: Manages command menus for GROUPs.</li>
+    <li><a href="Core.Menu.html##(MENU_MISSION_COMMAND)">Core.Menu#MENU_MISSION_COMMAND</a>: Manages command menus for all players of the mission.</li>
+    <li><a href="Core.Menu.html##(MENU_COALITION_COMMAND)">Core.Menu#MENU_COALITION_COMMAND</a>: Manages command menus for all players of a coalition.</li>
+    <li><a href="Core.Menu.html##(MENU_GROUP_COMMAND)">Core.Menu#MENU_GROUP_COMMAND</a>: Manages command menus for the players of a GROUP.</li>
+    <li><a href="Core.Menu.html##(MENU_GROUP_COMMAND_DELAYED)">Core.Menu#MENU_GROUP_COMMAND_DELAYED</a>: Manages command menus for the players of a GROUP, which are created later with <a href="Core.Menu.html##(MENU_GROUP_COMMAND_DELAYED).Set">Core.Menu#MENU_GROUP_COMMAND_DELAYED.Set</a>.</li>
 </ul>
+
+<h3>Rebuild a menu structure with a time stamp and a tag</h3>
+
+<p>Every menu has a time stamp, by default its creation time. A periodic rebuild of a menu structure can use it to remove only obsolete menus:</p>
+
+<ol>
+    <li>Choose a new stamp for this rebuild, for example <code>local MenuTime = timer.getTime()</code>.</li>
+    <li>Call <code>New()</code> for each current entry and apply the stamp with <a href="Core.Menu.html##(MENU_BASE).SetTime">Core.Menu#MENU_BASE.SetTime</a>.
+     An existing entry is reused. For a command, <code>New()</code> also replaces the callback and its arguments.</li>
+    <li>Call <code>Remove( MenuTime )</code> on the top menu. Entries with this stamp are kept.</li>
+</ol>
+
+<p>A tag set with <a href="Core.Menu.html##(MENU_BASE).SetTag">Core.Menu#MENU_BASE.SetTag</a> limits removal to matching entries, for example <code>Remove( MenuTime, "MyTag" )</code>.
+Entries with a different tag stay in place. During filtered removal, each retained entry also keeps its parent menus.</p>
+
+<pre><code>local MenuTime = timer.getTime()
+local MenuTop = MENU_GROUP:New( PlayerGroup, "Targets" ):SetTime( MenuTime ):SetTag( "Targets" )
+for _, TargetName in ipairs( TargetNames ) do
+  MENU_GROUP_COMMAND:New( PlayerGroup, TargetName, MenuTop, ShowTarget, PlayerGroup, TargetName ):SetTime( MenuTime ):SetTag( "Targets" )
+end
+MenuTop:Remove( MenuTime, "Targets" )
+</code></pre>
 
 <hr/>
 
@@ -1531,7 +1549,7 @@ On top, MOOSE implements <strong>variable parameter</strong> passing for command
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_COALITION</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Manages the main menus for DCS.coalition.</p>
+<p>Manages the sub menus for all players of a coalition.</p>
 </td>
       </tr>
     </table>
@@ -1542,12 +1560,12 @@ On top, MOOSE implements <strong>variable parameter</strong> passing for command
     <a href="##(MENU_COALITION)">#MENU_COALITION</a>
 <a id="MENU_COALITION" ><strong>MENU_COALITION</strong></a>
     
-<p>Manages the main menus for DCS.coalition.</p>
+<p>Manages the sub menus for all players of a coalition.</p>
 
     
 
 <p>You can add menus with the <a href="##(MENU_COALITION).New">MENU_COALITION.New</a> method, which constructs a MENU_COALITION object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_COALITION).Remove">MENU_COALITION.Remove</a>.</p>
+Using this object reference, you can then remove the menu and all its sub menus with <a href="##(MENU_COALITION).Remove">MENU_COALITION.Remove</a>.</p>
 
 
 
@@ -1556,32 +1574,26 @@ Using this object reference, you can then remove ALL the menus and submenus unde
  -- To test, join the planes, then look at the other radio menus (Option F10).
  -- Then switch planes and check if the menu is still there.
 
- local Plane1 = CLIENT:FindByName( "Plane 1" )
- local Plane2 = CLIENT:FindByName( "Plane 2" )
-
-
- -- This would create a menu for the red coalition under the main DCS "Others" menu.
+ -- This creates a menu for the red coalition in the F10 "Other" menu.
  local MenuCoalitionRed = MENU_COALITION:New( coalition.side.RED, "Manage Menus" )
 
-
- local function ShowStatus( StatusText, Coalition )
-
-   MESSAGE:New( Coalition, 15 ):ToRed()
-   Plane1:Message( StatusText, 15 )
-   Plane2:Message( StatusText, 15 )
+ local function ShowStatus( StatusText, Title )
+   MESSAGE:New( StatusText, 15, Title ):ToRed()
  end
 
  local MenuStatus -- Menu#MENU_COALITION
  local MenuStatusShow -- Menu#MENU_COALITION_COMMAND
 
  local function RemoveStatusMenu()
-   MenuStatus:Remove()
+   if MenuStatus then
+     MenuStatus = MenuStatus:Remove()
+   end
  end
 
  local function AddStatusMenu()
 
-   -- This would create a menu for the red coalition under the MenuCoalitionRed menu object.
-   MenuStatus = MENU_COALITION:New( coalition.side.RED, "Status for Planes" )
+   -- This creates a menu for the red coalition below the MenuCoalitionRed menu object.
+   MenuStatus = MENU_COALITION:New( coalition.side.RED, "Status for Planes", MenuCoalitionRed )
    MenuStatusShow = MENU_COALITION_COMMAND:New( coalition.side.RED, "Show Status", MenuStatus, ShowStatus, "Status of planes is ok!", "Message to Red Coalition" )
  end
 
@@ -1597,7 +1609,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_COALITION_COMMAND</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for all players of a coalition, which allow players to execute functions during mission execution.</p>
 </td>
       </tr>
     </table>
@@ -1608,12 +1620,12 @@ Using this object reference, you can then remove ALL the menus and submenus unde
     <a href="##(MENU_COALITION_COMMAND)">#MENU_COALITION_COMMAND</a>
 <a id="MENU_COALITION_COMMAND" ><strong>MENU_COALITION_COMMAND</strong></a>
     
-<p>Manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for all players of a coalition, which allow players to execute functions during mission execution.</p>
 
     
 
 <p>You can add menus with the <a href="##(MENU_COALITION_COMMAND).New">MENU_COALITION_COMMAND.New</a> method, which constructs a MENU_COALITION_COMMAND object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_COALITION_COMMAND).Remove">MENU_COALITION_COMMAND.Remove</a>.</p>
+Using this object reference, you can then remove the menu item with <a href="##(MENU_COALITION_COMMAND).Remove">MENU_COALITION_COMMAND.Remove</a>.</p>
 
 
 </div>
@@ -1624,9 +1636,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_COMMAND_BASE</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Defines the main MENU class where other MENU COMMAND_
-classes are derived from, in order to set commands.</p>
-
+<p>Defines the base class of the command menu classes, which call a function when the player selects the menu item.</p>
 </td>
       </tr>
     </table>
@@ -1637,8 +1647,10 @@ classes are derived from, in order to set commands.</p>
     <a href="##(MENU_COMMAND_BASE)">#MENU_COMMAND_BASE</a>
 <a id="MENU_COMMAND_BASE" ><strong>MENU_COMMAND_BASE</strong></a>
     
-<p>Defines the main MENU class where other MENU COMMAND_
-classes are derived from, in order to set commands.</p>
+<p>Defines the base class of the command menu classes, which call a function when the player selects the menu item.</p>
+
+    
+<p>This is an abstract class, so don't use it directly.</p>
 
 
 </div>
@@ -1649,7 +1661,7 @@ classes are derived from, in order to set commands.</p>
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_GROUP</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Manages the main menus for <a href="Wrapper.Group.html">Wrapper.Group</a>s.</p>
+<p>Manages the sub menus for the players of a <a href="Wrapper.Group.html">Wrapper.Group</a>.</p>
 </td>
       </tr>
     </table>
@@ -1660,12 +1672,16 @@ classes are derived from, in order to set commands.</p>
     <a href="##(MENU_GROUP)">#MENU_GROUP</a>
 <a id="MENU_GROUP" ><strong>MENU_GROUP</strong></a>
     
-<p>Manages the main menus for <a href="Wrapper.Group.html">Wrapper.Group</a>s.</p>
+<p>Manages the sub menus for the players of a <a href="Wrapper.Group.html">Wrapper.Group</a>.</p>
 
     
 
 <p>You can add menus with the <a href="##(MENU_GROUP).New">MENU_GROUP.New</a> method, which constructs a MENU_GROUP object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_GROUP).Remove">MENU_GROUP.Remove</a>.</p>
+Using this object reference, you can then remove the menu and all its sub menus with <a href="##(MENU_GROUP).Remove">MENU_GROUP.Remove</a>.</p>
+
+<p>MOOSE indexes group menus by group name and registers them with DCS using the current group ID.
+When a menu operation detects a new ID for the same name, MOOSE rebuilds the installed entries for that ID
+and keeps the existing Lua menu objects. Delayed entries still awaiting <code>Set()</code> remain pending.</p>
 
 
       <h3><strong>Usage:</strong></h3>
@@ -1675,25 +1691,24 @@ Using this object reference, you can then remove ALL the menus and submenus unde
  -- Then switch planes and check if the menu is still there.
  -- And play with the Add and Remove menu options.
 
- -- Note that in multi player, this will only work after the DCS groups bug is solved.
-
- local function ShowStatus( PlaneGroup, StatusText, Coalition )
-
-   MESSAGE:New( Coalition, 15 ):ToRed()
-   PlaneGroup:Message( StatusText, 15 )
+ local function ShowStatus( PlaneGroup, StatusText, Title )
+   MESSAGE:New( StatusText, 15, Title ):ToGroup( PlaneGroup )
  end
 
  local MenuStatus = {}
 
  local function RemoveStatusMenu( MenuGroup )
    local MenuGroupName = MenuGroup:GetName()
-   MenuStatus[MenuGroupName]:Remove()
+   local StatusMenu = MenuStatus[MenuGroupName]
+   if StatusMenu then
+     MenuStatus[MenuGroupName] = StatusMenu:Remove()
+   end
  end
 
  -- @param Wrapper.Group#GROUP MenuGroup
  local function AddStatusMenu( MenuGroup )
    local MenuGroupName = MenuGroup:GetName()
-   -- This would create a menu for the red coalition under the MenuCoalitionRed menu object.
+   -- This creates a menu for the group in the F10 "Other" menu.
    MenuStatus[MenuGroupName] = MENU_GROUP:New( MenuGroup, "Status for Planes" )
    MENU_GROUP_COMMAND:New( MenuGroup, "Show Status", MenuStatus[MenuGroupName], ShowStatus, MenuGroup, "Status of planes is ok!", "Message to Red Coalition" )
  end
@@ -1727,7 +1742,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_GROUP_COMMAND</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>The <a href="Core.Menu.html##(MENU_GROUP_COMMAND)">Core.Menu#MENU_GROUP_COMMAND</a> class manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for the players of a group, which allow players to execute functions during mission execution.</p>
 </td>
       </tr>
     </table>
@@ -1738,11 +1753,11 @@ Using this object reference, you can then remove ALL the menus and submenus unde
     <a href="##(MENU_GROUP_COMMAND)">#MENU_GROUP_COMMAND</a>
 <a id="MENU_GROUP_COMMAND" ><strong>MENU_GROUP_COMMAND</strong></a>
     
-<p>The <a href="Core.Menu.html##(MENU_GROUP_COMMAND)">Core.Menu#MENU_GROUP_COMMAND</a> class manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for the players of a group, which allow players to execute functions during mission execution.</p>
 
     
 <p>You can add menus with the <a href="##(MENU_GROUP_COMMAND).New">MENU_GROUP_COMMAND.New</a> method, which constructs a MENU_GROUP_COMMAND object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_GROUP_COMMAND).Remove">MENU_GROUP_COMMAND.Remove</a>.</p>
+Using this object reference, you can then remove the menu item with <a href="##(MENU_GROUP_COMMAND).Remove">MENU_GROUP_COMMAND.Remove</a>.</p>
 
 
 </div>
@@ -1753,7 +1768,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_GROUP_COMMAND_DELAYED</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for the players of a group, which allow players to execute functions during mission execution.</p>
 </td>
       </tr>
     </table>
@@ -1764,12 +1779,13 @@ Using this object reference, you can then remove ALL the menus and submenus unde
     <a href="##(MENU_GROUP_COMMAND_DELAYED)">#MENU_GROUP_COMMAND_DELAYED</a>
 <a id="MENU_GROUP_COMMAND_DELAYED" ><strong>MENU_GROUP_COMMAND_DELAYED</strong></a>
     
-<p>Manages the command menus for coalitions, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for the players of a group, which allow players to execute functions during mission execution.</p>
 
     
+<p>The creation of the menu item is delayed until <a href="##(MENU_GROUP_COMMAND_DELAYED).Set">MENU_GROUP_COMMAND_DELAYED.Set</a> or <a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED.Set</a> of a parent menu is called.</p>
 
 <p>You can add menus with the <a href="##(MENU_GROUP_COMMAND_DELAYED).New">MENU_GROUP_COMMAND_DELAYED.New</a> method, which constructs a MENU_GROUP_COMMAND_DELAYED object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_GROUP_COMMAND_DELAYED).Remove">MENU_GROUP_COMMAND_DELAYED.Remove</a>.</p>
+Using this object reference, you can then remove the menu item with <a href="##(MENU_GROUP_COMMAND_DELAYED).Remove">MENU_GROUP_COMMAND_DELAYED.Remove</a>.</p>
 
 
 </div>
@@ -1780,7 +1796,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_GROUP_DELAYED</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>The MENU_GROUP_DELAYED class manages the main menus for groups.</p>
+<p>Manages the sub menus for the players of a group, like <a href="##(MENU_GROUP)">#MENU_GROUP</a>, but the menu item is created later.</p>
 </td>
       </tr>
     </table>
@@ -1791,13 +1807,13 @@ Using this object reference, you can then remove ALL the menus and submenus unde
     <a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>
 <a id="MENU_GROUP_DELAYED" ><strong>MENU_GROUP_DELAYED</strong></a>
     
-<p>The MENU_GROUP_DELAYED class manages the main menus for groups.</p>
+<p>Manages the sub menus for the players of a group, like <a href="##(MENU_GROUP)">#MENU_GROUP</a>, but the menu item is created later.</p>
 
     
-<p>You can add menus with the <a href="##(MENU_GROUP).New">MENU_GROUP.New</a> method, which constructs a MENU_GROUP object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_GROUP).Remove">MENU_GROUP.Remove</a>.
-The creation of the menu item is delayed however, and must be created using the <a href="##(MENU_GROUP).Set">MENU_GROUP.Set</a> method.
-This method is most of the time called after the "old" menu items have been removed from the sub menu.</p>
+<p>You can add menus with the <a href="##(MENU_GROUP_DELAYED).New">MENU_GROUP_DELAYED.New</a> method, which constructs a MENU_GROUP_DELAYED object and returns you the object reference.
+Using this object reference, you can then remove the menu and all its sub menus with <a href="##(MENU_GROUP_DELAYED).Remove">MENU_GROUP_DELAYED.Remove</a>.
+The menu item and its sub menus are only created in DCS with the <a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED.Set</a> method.
+This method is usually called after the obsolete menu items have been removed, so that the new items are added at once.</p>
 
 
 
@@ -1817,7 +1833,7 @@ This method is most of the time called after the "old" menu items have been remo
   <div id= "#Globals##MENU_INDEX" class="w3-container w3-white w3-padding-small">
     <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    <a href="##(MENU_INDEX)">#MENU_INDEX</a>
 <a id="MENU_INDEX" ><strong>MENU_INDEX</strong></a>
     
 
@@ -1851,7 +1867,7 @@ This method is most of the time called after the "old" menu items have been remo
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>MENU_MISSION_COMMAND</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Manages the command menus for a complete mission, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for all players of the mission, which allow players to execute functions during mission execution.</p>
 </td>
       </tr>
     </table>
@@ -1862,12 +1878,12 @@ This method is most of the time called after the "old" menu items have been remo
     <a href="##(MENU_MISSION_COMMAND)">#MENU_MISSION_COMMAND</a>
 <a id="MENU_MISSION_COMMAND" ><strong>MENU_MISSION_COMMAND</strong></a>
     
-<p>Manages the command menus for a complete mission, which allow players to execute functions during mission execution.</p>
+<p>Manages the command menus for all players of the mission, which allow players to execute functions during mission execution.</p>
 
     
 
 <p>You can add menus with the <a href="##(MENU_MISSION_COMMAND).New">MENU_MISSION_COMMAND.New</a> method, which constructs a MENU_MISSION_COMMAND object and returns you the object reference.
-Using this object reference, you can then remove ALL the menus and submenus underlying automatically with <a href="##(MENU_MISSION_COMMAND).Remove">MENU_MISSION_COMMAND.Remove</a>.</p>
+Using this object reference, you can then remove the menu item with <a href="##(MENU_MISSION_COMMAND).Remove">MENU_MISSION_COMMAND.Remove</a>.</p>
 
 
 </div>
@@ -1917,7 +1933,7 @@ Using this object reference, you can then remove ALL the menus and submenus unde
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).Menus">MENU_COALITION.Menus</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).MenuPath">MENU_COALITION.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -1931,17 +1947,17 @@ Using this object reference, you can then remove ALL the menus and submenus unde
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).Refresh">MENU_COALITION:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a coalition</p>
+<p>Refreshes the radio item for the coalition and its sub menus, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).Remove">MENU_COALITION:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).Remove">MENU_COALITION:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the main menu and the sub menus recursively of this MENU_COALITION.</p>
+<p>Removes this MENU_COALITION and its sub menus recursively.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).RemoveSubMenus">MENU_COALITION:RemoveSubMenus()</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION).RemoveSubMenus">MENU_COALITION:RemoveSubMenus(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Removes the sub menus recursively of this MENU_COALITION.</p>
 </td>
@@ -1988,21 +2004,27 @@ Using this object reference, you can then remove ALL the menus and submenus unde
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).New">MENU_COALITION_COMMAND:New(Coalition, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).MenuPath">MENU_COALITION_COMMAND.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>MENU_COALITION constructor.</p>
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).New">MENU_COALITION_COMMAND:New(Coalition, MenuText, ParentMenu, CommandMenuFunction, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>MENU_COALITION_COMMAND constructor.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).Refresh">MENU_COALITION_COMMAND:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a coalition</p>
+<p>Refreshes the radio command item for the coalition, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).Remove">MENU_COALITION_COMMAND:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).Remove">MENU_COALITION_COMMAND:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes a radio command item for a coalition</p>
+<p>Removes a radio command item for a coalition.</p>
 </td>
           </tr>
         </table>
@@ -2012,6 +2034,18 @@ Using this object reference, you can then remove ALL the menus and submenus unde
           <tr class="w3-theme-l1">
             <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from MENU_COMMAND_BASE</th>
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).CommandMenuArguments">MENU_COALITION_COMMAND.CommandMenuArguments</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).CommandMenuFunction">MENU_COALITION_COMMAND.CommandMenuFunction</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).MenuCallHandler">MENU_COALITION_COMMAND.MenuCallHandler</a></p></td>
@@ -2028,19 +2062,19 @@ Using this object reference, you can then remove ALL the menus and submenus unde
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).SetCommandMenuArguments">MENU_COALITION_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND).SetCommandMenuFunction">MENU_COALITION_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COALITION_COMMAND)._NewCallHandler">MENU_COALITION_COMMAND:_NewCallHandler()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
 </td>
           </tr>
         </table>
@@ -2084,6 +2118,18 @@ If the function changes, no new menu needs to be generated if the menu text is t
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE).CommandMenuArguments">MENU_COMMAND_BASE.CommandMenuArguments</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE).CommandMenuFunction">MENU_COMMAND_BASE.CommandMenuFunction</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE).MenuCallHandler">MENU_COMMAND_BASE.MenuCallHandler</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2098,19 +2144,19 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE:SetCommandMenuArguments(CommandMenuArguments)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE:SetCommandMenuFunction(CommandMenuFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_COMMAND_BASE)._NewCallHandler">MENU_COMMAND_BASE:_NewCallHandler()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
 </td>
           </tr>
         </table>
@@ -2166,13 +2212,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).MenuPath">MENU_GROUP.MenuPath</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).MenuOrderByTag">MENU_GROUP.MenuOrderByTag</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).Menus">MENU_GROUP.Menus</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).MenuPath">MENU_GROUP.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2186,25 +2232,31 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).Refresh">MENU_GROUP:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Refreshes the radio item for the group and its sub menus, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).RefreshAndOrderByTag">MENU_GROUP:RefreshAndOrderByTag()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a new radio item for a group and submenus, ordering by (numerical) MenuTag</p>
+<p>Refreshes the radio item for the group and its sub menus, ordering the sub menus by their (numerical) tag.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).Remove">MENU_GROUP:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).Remove">MENU_GROUP:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the main menu and sub menus recursively of this MENU_GROUP.</p>
+<p>Removes this MENU_GROUP and its sub menus recursively.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).RemoveSubMenus">MENU_GROUP:RemoveSubMenus(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP).RemoveSubMenus">MENU_GROUP:RemoveSubMenus(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the sub menus recursively of this MENU_GROUP.</p>
+<p>Removes the sub menus of this MENU_GROUP recursively.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP)._GetSubMenus">MENU_GROUP:_GetSubMenus()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Returns the sub menus in the order they are added to the radio menu.</p>
 </td>
           </tr>
         </table>
@@ -2261,27 +2313,33 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).MenuCallHandler">MENU_GROUP_COMMAND.MenuCallHandler</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).MenuPath">MENU_GROUP_COMMAND.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).New">MENU_GROUP_COMMAND:New(Group, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).New">MENU_GROUP_COMMAND:New(Group, MenuText, ParentMenu, CommandMenuFunction, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new radio command item for a group</p>
+<p>MENU_GROUP_COMMAND constructor.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).Refresh">MENU_GROUP_COMMAND:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a group</p>
+<p>Refreshes the radio command item for the group, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).Remove">MENU_GROUP_COMMAND:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).Remove">MENU_GROUP_COMMAND:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes a menu structure for a group.</p>
+<p>Removes the radio command item for the group.</p>
 </td>
           </tr>
         </table>
@@ -2291,6 +2349,18 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-theme-l1">
             <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from MENU_COMMAND_BASE</th>
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).CommandMenuArguments">MENU_GROUP_COMMAND.CommandMenuArguments</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).CommandMenuFunction">MENU_GROUP_COMMAND.CommandMenuFunction</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).MenuCallHandler">MENU_GROUP_COMMAND.MenuCallHandler</a></p></td>
@@ -2307,19 +2377,19 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).SetCommandMenuArguments">MENU_GROUP_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND).SetCommandMenuFunction">MENU_GROUP_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND)._NewCallHandler">MENU_GROUP_COMMAND:_NewCallHandler()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
 </td>
           </tr>
         </table>
@@ -2376,6 +2446,12 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).MenuCallHandler">MENU_GROUP_COMMAND_DELAYED.MenuCallHandler</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).MenuPath">MENU_GROUP_COMMAND_DELAYED.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2388,27 +2464,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).New">MENU_GROUP_COMMAND_DELAYED:New(Group, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).New">MENU_GROUP_COMMAND_DELAYED:New(Group, MenuText, ParentMenu, CommandMenuFunction, ...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new radio command item for a group</p>
+<p>MENU_GROUP_COMMAND_DELAYED constructor.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).Refresh">MENU_GROUP_COMMAND_DELAYED:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a group</p>
+<p>Refreshes the radio command item for the group, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).Remove">MENU_GROUP_COMMAND_DELAYED:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).Remove">MENU_GROUP_COMMAND_DELAYED:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes a menu structure for a group.</p>
+<p>Removes the radio command item for the group.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).Set">MENU_GROUP_COMMAND_DELAYED:Set()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a group</p>
+<p>Installs the delayed radio command if it is still pending.</p>
 </td>
           </tr>
         </table>
@@ -2418,6 +2494,18 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-theme-l1">
             <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from MENU_COMMAND_BASE</th>
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).CommandMenuArguments">MENU_GROUP_COMMAND_DELAYED.CommandMenuArguments</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).CommandMenuFunction">MENU_GROUP_COMMAND_DELAYED.CommandMenuFunction</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).MenuCallHandler">MENU_GROUP_COMMAND_DELAYED.MenuCallHandler</a></p></td>
@@ -2434,19 +2522,19 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).SetCommandMenuArguments">MENU_GROUP_COMMAND_DELAYED:SetCommandMenuArguments(CommandMenuArguments)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED).SetCommandMenuFunction">MENU_GROUP_COMMAND_DELAYED:SetCommandMenuFunction(CommandMenuFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_COMMAND_DELAYED)._NewCallHandler">MENU_GROUP_COMMAND_DELAYED:_NewCallHandler()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
 </td>
           </tr>
         </table>
@@ -2514,12 +2602,6 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).Menus">MENU_GROUP_DELAYED.Menus</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).New">MENU_GROUP_DELAYED:New(Group, MenuText, ParentMenu)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>MENU_GROUP_DELAYED constructor.</p>
@@ -2528,25 +2610,25 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).Refresh">MENU_GROUP_DELAYED:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Refreshes the radio item for the group and its sub menus, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).Remove">MENU_GROUP_DELAYED:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).Remove">MENU_GROUP_DELAYED:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the main menu and sub menus recursively of this MENU_GROUP.</p>
+<p>Removes this MENU_GROUP_DELAYED and its sub menus recursively.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).RemoveSubMenus">MENU_GROUP_DELAYED:RemoveSubMenus(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).RemoveSubMenus">MENU_GROUP_DELAYED:RemoveSubMenus(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the sub menus recursively of this MENU_GROUP_DELAYED.</p>
+<p>Removes the sub menus of this MENU_GROUP_DELAYED recursively.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED:Set()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Installs the delayed radio menu and its pending descendants.</p>
 </td>
           </tr>
         </table>
@@ -2578,6 +2660,127 @@ If the function changes, no new menu needs to be generated if the menu text is t
         </table>
         </div>
 
+      <div class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(MENU_INDEX)">Type <strong>MENU_INDEX</strong></a></h2></div>
+         <div class="w3-card-4 w3-padding w3-margin w3-theme-l1">
+     <strong><a href="##(MENU_INDEX)">MENU_INDEX</a></strong>
+   </div>
+        <div class="w3-card w3-margin">
+        <table class="w3-table w3-border-bottom w3-border-theme-l2">
+          <tr class="w3-theme-l1">
+            <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from MENU_INDEX</th>
+            <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).ClearCoalitionMenu">MENU_INDEX:ClearCoalitionMenu(Coalition, Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a coalition menu from the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).ClearGroupMenu">MENU_INDEX:ClearGroupMenu(Group, Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a group menu from the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).ClearMissionMenu">MENU_INDEX:ClearMissionMenu(Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a mission menu from the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).Coalition">MENU_INDEX.Coalition</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).Group">MENU_INDEX.Group</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).HasCoalitionMenu">MENU_INDEX:HasCoalitionMenu(Coalition, Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Returns the coalition menu with the given path.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).HasGroupMenu">MENU_INDEX:HasGroupMenu(Group, Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Returns the menu of a group with the given path.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).HasMissionMenu">MENU_INDEX:HasMissionMenu(Path)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Returns the mission menu with the given path.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).MenuMission">MENU_INDEX.MenuMission</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).ParentPath">MENU_INDEX:ParentPath(ParentMenu, MenuText)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p> Returns the index path of a menu, made of the menu texts of the parents and the menu text, e.g.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).PrepareCoalition">MENU_INDEX:PrepareCoalition(CoalitionSide)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Prepares the menu index of a coalition.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).PrepareGroup">MENU_INDEX:PrepareGroup(Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Prepares the menu index of a group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).PrepareMission">MENU_INDEX:PrepareMission()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Prepares the menu index of the mission.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).Refresh">MENU_INDEX:Refresh(Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Refreshes the mission menus, the red and blue coalition menus, and the menus of one group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).SetCoalitionMenu">MENU_INDEX:SetCoalitionMenu(Coalition, Path, Menu)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Adds a coalition menu to the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).SetGroupMenu">MENU_INDEX:SetGroupMenu(Group, Path, Menu)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Adds a group menu to the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX).SetMissionMenu">MENU_INDEX:SetMissionMenu(Path, Menu)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Adds a mission menu to the index.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_INDEX)._MoveGroupMenus">MENU_INDEX:_MoveGroupMenus(GroupIndex, GroupID)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Moves the menus of a group index to a new DCS group ID.</p>
+</td>
+          </tr>
+        </table>
+        </div>
+
       <div class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(MENU_MISSION)">Type <strong>MENU_MISSION</strong></a></h2></div>
          <div class="w3-card-4 w3-padding w3-margin w3-theme-l1">
      <strong><a href="##(MENU_MISSION)">MENU_MISSION</a></strong>
@@ -2602,12 +2805,6 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).Menus">MENU_MISSION.Menus</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).New">MENU_MISSION:New(MenuText, ParentMenu)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>MENU_MISSION constructor.</p>
@@ -2616,17 +2813,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).Refresh">MENU_MISSION:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a mission</p>
+<p>Refreshes the radio item for the mission and its sub menus, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).Remove">MENU_MISSION:Remove(MenuStamp, MenuTag)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).Remove">MENU_MISSION:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes the main menu and the sub menus recursively of this MENU_MISSION.</p>
+<p>Removes this MENU_MISSION and its sub menus recursively.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).RemoveSubMenus">MENU_MISSION:RemoveSubMenus()</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION).RemoveSubMenus">MENU_MISSION:RemoveSubMenus(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Removes the sub menus recursively of this MENU_MISSION.</p>
 </td>
@@ -2673,21 +2870,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).New">MENU_MISSION_COMMAND:New(MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).MenuPath">MENU_MISSION_COMMAND.MenuPath</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>MENU_MISSION constructor.</p>
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).New">MENU_MISSION_COMMAND:New(MenuText, ParentMenu, CommandMenuFunction, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>MENU_MISSION_COMMAND constructor.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).Refresh">MENU_MISSION_COMMAND:Refresh()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Refreshes a radio item for a mission</p>
+<p>Refreshes the radio command item for the mission, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).Remove">MENU_MISSION_COMMAND:Remove()</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).Remove">MENU_MISSION_COMMAND:Remove(MenuStamp, |, MenuTag)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes a radio command item for a coalition</p>
+<p>Removes a radio command item for a mission.</p>
 </td>
           </tr>
         </table>
@@ -2697,6 +2900,18 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-theme-l1">
             <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from MENU_COMMAND_BASE</th>
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).CommandMenuArguments">MENU_MISSION_COMMAND.CommandMenuArguments</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).CommandMenuFunction">MENU_MISSION_COMMAND.CommandMenuFunction</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).MenuCallHandler">MENU_MISSION_COMMAND.MenuCallHandler</a></p></td>
@@ -2713,19 +2928,19 @@ If the function changes, no new menu needs to be generated if the menu text is t
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).SetCommandMenuArguments">MENU_MISSION_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND).SetCommandMenuFunction">MENU_MISSION_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MENU_MISSION_COMMAND)._NewCallHandler">MENU_MISSION_COMMAND:_NewCallHandler()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
 </td>
           </tr>
         </table>
@@ -2820,6 +3035,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COALITION).MenuPath" ><strong>MENU_COALITION.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -2832,7 +3058,8 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <p>MENU_COALITION constructor.</p>
 
     
-<p>Creates a new MENU_COALITION object and creates the menu for a complete coalition.</p>
+<p>Creates a new MENU_COALITION object and the sub menu for all players of a coalition.
+If a menu of the coalition with the same text exists below the same parent menu, the existing menu is returned.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2870,13 +3097,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="##(MENU_COALITION)">#MENU_COALITION</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu. This parameter can be ignored if you want the menu to be located at the parent menu of DCS world (under F10 other).</p>
+<p>(Optional) The parent menu. Without a parent, the menu is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
@@ -2902,7 +3129,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COALITION).Refresh" ><strong>MENU_COALITION:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a coalition</p>
+<p>Refreshes the radio item for the coalition and its sub menus, i.e.</p>
+
+    
+<p>removes them and adds them again in DCS.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2917,7 +3147,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -2929,10 +3159,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_COALITION).Remove" ><strong>MENU_COALITION:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_COALITION).Remove" ><strong>MENU_COALITION:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes the main menu and the sub menus recursively of this MENU_COALITION.</p>
+<p>Removes this MENU_COALITION and its sub menus recursively.</p>
+
+    
+<p>During filtered removal, a retained child also keeps this menu.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2944,11 +3177,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Retain entries with this stamp, including this menu if it matches.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -2964,11 +3213,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_COALITION)">#MENU_COALITION</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -2980,7 +3229,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_COALITION).RemoveSubMenus" ><strong>MENU_COALITION:RemoveSubMenus()</strong></a></h2>
+<h2><a id="#(MENU_COALITION).RemoveSubMenus" ><strong>MENU_COALITION:RemoveSubMenus(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
 <p>Removes the sub menus recursively of this MENU_COALITION.</p>
@@ -2994,6 +3243,43 @@ If the function changes, no new menu needs to be generated if the menu text is t
    <div class="w3-margin-left">
 <p>MENU_COALITION</p>
 </div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MenuStamp</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Sub menus with this time stamp are kept.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to child entries with this tag.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>MenuTag</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -3001,7 +3287,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3013,6 +3299,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COALITION).MenuPath" ><strong>MENU_COALITION.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -3028,19 +3325,31 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COALITION_COMMAND).MenuPath" ><strong>MENU_COALITION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_COALITION_COMMAND).New" ><strong>MENU_COALITION_COMMAND:New(Coalition, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</strong></a></h2>
+<h2><a id="#(MENU_COALITION_COMMAND).New" ><strong>MENU_COALITION_COMMAND:New(Coalition, MenuText, ParentMenu, CommandMenuFunction, ...)</strong></a></h2>
 </div>
     
-<p>MENU_COALITION constructor.</p>
+<p>MENU_COALITION_COMMAND constructor.</p>
 
     
-<p>Creates a new radio command item for a coalition, which can invoke a function with parameters.</p>
+<p>Creates a new radio command item for a coalition, which calls a function with arguments.
+If a command of the coalition with the same text exists below the same parent menu, the existing command is returned and gets the new function and arguments.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3084,31 +3393,20 @@ If the function changes, no new menu needs to be generated if the menu text is t
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the item is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>A function that is called when the menu key is pressed.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>CommandMenuArgument</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>An argument for the function. There can only be ONE argument given. So multiple arguments must be wrapped into a table. See the below example how to do this.</p>
+<p>The function that is called when the menu item is selected.</p>
 
           </div>
         </div>
@@ -3119,7 +3417,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments passed to the callback, including explicit nil values.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3129,7 +3429,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3144,7 +3444,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COALITION_COMMAND).Refresh" ><strong>MENU_COALITION_COMMAND:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a coalition</p>
+<p>Refreshes the radio command item for the coalition, i.e.</p>
+
+    
+<p>removes it and adds it again in DCS.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3159,7 +3462,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3171,10 +3474,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_COALITION_COMMAND).Remove" ><strong>MENU_COALITION_COMMAND:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_COALITION_COMMAND).Remove" ><strong>MENU_COALITION_COMMAND:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes a radio command item for a coalition</p>
+<p>Removes a radio command item for a coalition.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3186,11 +3489,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The item is kept if it has this time stamp.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to an entry with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3206,11 +3525,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_COALITION_COMMAND)">#MENU_COALITION_COMMAND</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -3222,6 +3541,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COALITION_COMMAND).MenuPath" ><strong>MENU_COALITION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -3243,41 +3573,53 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The text of the menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The parent menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The arguments passed to the function, see <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3287,7 +3629,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3302,10 +3644,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COALITION_COMMAND).SetCommandMenuArguments" ><strong>MENU_COALITION_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</strong></a></h2>
 </div>
     
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
+
+    
+<p>Reusing the entry through <code>New()</code> also updates the arguments.</p>
 
 <div id= "#Functions##SetCommandMenuArguments" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3317,11 +3659,15 @@ If the arguments change, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments for the next invocation. Set <code>n</code> to the argument count to preserve nil positions and trailing nil values.
+By default the count is the table length. Pass nil to call the function with no arguments.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3331,7 +3677,7 @@ If the arguments change, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3346,10 +3692,11 @@ If the arguments change, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COALITION_COMMAND).SetCommandMenuFunction" ><strong>MENU_COALITION_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</strong></a></h2>
 </div>
     
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+
+    
+<p>The next selection calls the new function. DCS keeps the registered entry.
+Reusing the entry through <code>New()</code> also updates the function.</p>
 
 <div id= "#Functions##SetCommandMenuFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3361,11 +3708,14 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3375,7 +3725,41 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_COALITION_COMMAND)._NewCallHandler" ><strong>MENU_COALITION_COMMAND:_NewCallHandler()</strong></a></h2>
+</div>
+    
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
+
+    
+<p>The derived classes call this method again on their final instance, so that the function and arguments
+set later with <a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE.SetCommandMenuFunction</a> and <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a> are used.</p>
+
+<div id= "#Functions##_NewCallHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Menu.html##(MENU_COMMAND_BASE)">Core.Menu#MENU_COMMAND_BASE</a></p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#function:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The call handler.</p>
 
       </div>
     </div>
@@ -3387,6 +3771,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COALITION_COMMAND).MenuPath" ><strong>MENU_COALITION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -3402,6 +3797,28 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COMMAND_BASE).CommandMenuArguments" ><strong>MENU_COMMAND_BASE.CommandMenuArguments</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COMMAND_BASE).CommandMenuFunction" ><strong>MENU_COMMAND_BASE.CommandMenuFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -3434,41 +3851,53 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The text of the menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The parent menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The arguments passed to the function, see <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3478,7 +3907,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3493,10 +3922,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COMMAND_BASE).SetCommandMenuArguments" ><strong>MENU_COMMAND_BASE:SetCommandMenuArguments(CommandMenuArguments)</strong></a></h2>
 </div>
     
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
+
+    
+<p>Reusing the entry through <code>New()</code> also updates the arguments.</p>
 
 <div id= "#Functions##SetCommandMenuArguments" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3508,11 +3937,15 @@ If the arguments change, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments for the next invocation. Set <code>n</code> to the argument count to preserve nil positions and trailing nil values.
+By default the count is the table length. Pass nil to call the function with no arguments.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3522,7 +3955,7 @@ If the arguments change, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3537,10 +3970,11 @@ If the arguments change, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_COMMAND_BASE).SetCommandMenuFunction" ><strong>MENU_COMMAND_BASE:SetCommandMenuFunction(CommandMenuFunction)</strong></a></h2>
 </div>
     
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+
+    
+<p>The next selection calls the new function. DCS keeps the registered entry.
+Reusing the entry through <code>New()</code> also updates the function.</p>
 
 <div id= "#Functions##SetCommandMenuFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3552,11 +3986,14 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3566,7 +4003,41 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_COMMAND_BASE)._NewCallHandler" ><strong>MENU_COMMAND_BASE:_NewCallHandler()</strong></a></h2>
+</div>
+    
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
+
+    
+<p>The derived classes call this method again on their final instance, so that the function and arguments
+set later with <a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE.SetCommandMenuFunction</a> and <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a> are used.</p>
+
+<div id= "#Functions##_NewCallHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_COMMAND_BASE</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#function:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The call handler.</p>
 
       </div>
     </div>
@@ -3578,6 +4049,28 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COMMAND_BASE).CommandMenuArguments" ><strong>MENU_COMMAND_BASE.CommandMenuArguments</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_COMMAND_BASE).CommandMenuFunction" ><strong>MENU_COMMAND_BASE.CommandMenuFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -3626,6 +4119,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(MENU_GROUP).MenuOrderByTag" ><strong>MENU_GROUP.MenuOrderByTag</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     
 <a id="#(MENU_GROUP).MenuPath" ><strong>MENU_GROUP.MenuPath</strong></a>
     
@@ -3646,7 +4150,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <p>MENU_GROUP constructor.</p>
 
     
-<p>Creates a new radio menu item for a group.</p>
+<p>Creates a new radio menu item for a group.
+If a menu of the group with the same text exists below the same parent menu, the existing menu is returned.
+An existing inactive group can receive new entries, including a group set up for late activation.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3684,13 +4190,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="##(MENU_GROUP)">#MENU_GROUP</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the menu is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
@@ -3701,7 +4207,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>The existing or new entry, or nil if the group is absent and no matching entry is indexed.</p>
 
       </div>
     </div>
@@ -3716,7 +4222,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP).Refresh" ><strong>MENU_GROUP:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Refreshes the radio item for the group and its sub menus, i.e.</p>
+
+    
+<p>removes them and adds them again in DCS.
+After <a href="##(MENU_GROUP).RefreshAndOrderByTag">MENU_GROUP.RefreshAndOrderByTag</a> was used once, the sub menus are always ordered by their tag.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3731,7 +4241,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3746,7 +4256,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP).RefreshAndOrderByTag" ><strong>MENU_GROUP:RefreshAndOrderByTag()</strong></a></h2>
 </div>
     
-<p>Refreshes a new radio item for a group and submenus, ordering by (numerical) MenuTag</p>
+<p>Refreshes the radio item for the group and its sub menus, ordering the sub menus by their (numerical) tag.</p>
+
+    
+<p>Sub menus with a numerical tag come first in ascending order of the tag. Sub menus without a numerical tag follow.
+Sub menus with the same tag, or without a numerical tag, are ordered by their menu text.
+The menu keeps this order for later refreshes, also when the group gets a new ID.
+Each nested menu keeps its own sort setting. Call this method on a nested menu to sort its children.</p>
 
 <div id= "#Functions##RefreshAndOrderByTag" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3761,7 +4277,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -3773,10 +4289,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP).Remove" ><strong>MENU_GROUP:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_GROUP).Remove" ><strong>MENU_GROUP:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes the main menu and sub menus recursively of this MENU_GROUP.</p>
+<p>Removes this MENU_GROUP and its sub menus recursively.</p>
+
+    
+<p>During filtered removal, a retained child also keeps this menu.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3788,11 +4307,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Retain entries with this stamp, including this menu if it matches.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3802,19 +4337,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_GROUP)">#MENU_GROUP</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if retained, or nil if removed or missing from the index.</p>
 
       </div>
     </div>
@@ -3826,10 +4359,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP).RemoveSubMenus" ><strong>MENU_GROUP:RemoveSubMenus(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_GROUP).RemoveSubMenus" ><strong>MENU_GROUP:RemoveSubMenus(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes the sub menus recursively of this MENU_GROUP.</p>
+<p>Removes the sub menus of this MENU_GROUP recursively.</p>
+
+    
+<p>The menu itself is kept.</p>
 
 <div id= "#Functions##RemoveSubMenus" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3841,11 +4377,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Sub menus with this time stamp are kept.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to child entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3855,9 +4407,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3868,6 +4418,36 @@ If the function changes, no new menu needs to be generated if the menu text is t
       <div class="w3-half">
         
 <p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_GROUP)._GetSubMenus" ><strong>MENU_GROUP:_GetSubMenus()</strong></a></h2>
+</div>
+    
+<p>[Internal] Returns the sub menus in the order they are added to the radio menu.</p>
+
+<div id= "#Functions##_GetSubMenus" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_GROUP</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The sub menus, ordered by tag if <a href="##(MENU_GROUP).RefreshAndOrderByTag">MENU_GROUP.RefreshAndOrderByTag</a> was used.</p>
 
       </div>
     </div>
@@ -3895,6 +4475,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 
     
 <a id="#(MENU_GROUP).GroupID" ><strong>MENU_GROUP.GroupID</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(MENU_GROUP).MenuOrderByTag" ><strong>MENU_GROUP.MenuOrderByTag</strong></a>
     
 
 
@@ -3950,6 +4541,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
+<a id="#(MENU_GROUP_COMMAND).MenuCallHandler" ><strong>MENU_GROUP_COMMAND.MenuCallHandler</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
 <a id="#(MENU_GROUP_COMMAND).MenuPath" ><strong>MENU_GROUP_COMMAND.MenuPath</strong></a>
     
 
@@ -3963,10 +4565,15 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_COMMAND).New" ><strong>MENU_GROUP_COMMAND:New(Group, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</strong></a></h2>
+<h2><a id="#(MENU_GROUP_COMMAND).New" ><strong>MENU_GROUP_COMMAND:New(Group, MenuText, ParentMenu, CommandMenuFunction, ...)</strong></a></h2>
 </div>
     
-<p>Creates a new radio command item for a group</p>
+<p>MENU_GROUP_COMMAND constructor.</p>
+
+    
+<p>Creates a new radio command item for a group, which calls a function with arguments.
+If a command of the group with the same text exists below the same parent menu, the existing command is returned and gets the new function and arguments.
+An existing inactive group can receive new entries, including a group set up for late activation.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3991,6 +4598,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
@@ -4003,36 +4611,26 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_GROUP)">#MENU_GROUP</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the item is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>A function that is called when the menu key is pressed.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>CommandMenuArgument</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>An argument for the function.</p>
+<p>The function that is called when the menu item is selected.</p>
 
           </div>
         </div>
@@ -4043,7 +4641,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments passed to the callback, including explicit nil values.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4053,7 +4653,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>The existing or new entry, or nil if the group is absent and no matching entry is indexed.</p>
 
       </div>
     </div>
@@ -4068,7 +4668,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND).Refresh" ><strong>MENU_GROUP_COMMAND:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a group</p>
+<p>Refreshes the radio command item for the group, i.e.</p>
+
+    
+<p>removes it and adds it again in DCS.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4083,7 +4686,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4095,10 +4698,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_COMMAND).Remove" ><strong>MENU_GROUP_COMMAND:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_GROUP_COMMAND).Remove" ><strong>MENU_GROUP_COMMAND:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes a menu structure for a group.</p>
+<p>Removes the radio command item for the group.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4110,11 +4713,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The item is kept if it has this time stamp.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to an entry with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -4124,19 +4743,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_GROUP_COMMAND)">#MENU_GROUP_COMMAND</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -4164,6 +4781,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 
     
 <a id="#(MENU_GROUP_COMMAND).GroupID" ><strong>MENU_GROUP_COMMAND.GroupID</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_GROUP_COMMAND).MenuCallHandler" ><strong>MENU_GROUP_COMMAND.MenuCallHandler</strong></a>
     
 
 
@@ -4202,41 +4830,53 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The text of the menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The parent menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The arguments passed to the function, see <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4246,7 +4886,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4261,10 +4901,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND).SetCommandMenuArguments" ><strong>MENU_GROUP_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</strong></a></h2>
 </div>
     
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
+
+    
+<p>Reusing the entry through <code>New()</code> also updates the arguments.</p>
 
 <div id= "#Functions##SetCommandMenuArguments" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4276,11 +4916,15 @@ If the arguments change, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments for the next invocation. Set <code>n</code> to the argument count to preserve nil positions and trailing nil values.
+By default the count is the table length. Pass nil to call the function with no arguments.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4290,7 +4934,7 @@ If the arguments change, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4305,10 +4949,11 @@ If the arguments change, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND).SetCommandMenuFunction" ><strong>MENU_GROUP_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</strong></a></h2>
 </div>
     
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+
+    
+<p>The next selection calls the new function. DCS keeps the registered entry.
+Reusing the entry through <code>New()</code> also updates the function.</p>
 
 <div id= "#Functions##SetCommandMenuFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4320,11 +4965,14 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4334,7 +4982,41 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_GROUP_COMMAND)._NewCallHandler" ><strong>MENU_GROUP_COMMAND:_NewCallHandler()</strong></a></h2>
+</div>
+    
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
+
+    
+<p>The derived classes call this method again on their final instance, so that the function and arguments
+set later with <a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE.SetCommandMenuFunction</a> and <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a> are used.</p>
+
+<div id= "#Functions##_NewCallHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Menu.html##(MENU_COMMAND_BASE)">Core.Menu#MENU_COMMAND_BASE</a></p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#function:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The call handler.</p>
 
       </div>
     </div>
@@ -4362,6 +5044,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 
     
 <a id="#(MENU_GROUP_COMMAND).GroupID" ><strong>MENU_GROUP_COMMAND.GroupID</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_GROUP_COMMAND).MenuCallHandler" ><strong>MENU_GROUP_COMMAND.MenuCallHandler</strong></a>
     
 
 
@@ -4417,6 +5110,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
+<a id="#(MENU_GROUP_COMMAND_DELAYED).MenuCallHandler" ><strong>MENU_GROUP_COMMAND_DELAYED.MenuCallHandler</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
 <a id="#(MENU_GROUP_COMMAND_DELAYED).MenuPath" ><strong>MENU_GROUP_COMMAND_DELAYED.MenuPath</strong></a>
     
 
@@ -4441,10 +5145,16 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_COMMAND_DELAYED).New" ><strong>MENU_GROUP_COMMAND_DELAYED:New(Group, MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</strong></a></h2>
+<h2><a id="#(MENU_GROUP_COMMAND_DELAYED).New" ><strong>MENU_GROUP_COMMAND_DELAYED:New(Group, MenuText, ParentMenu, CommandMenuFunction, ...)</strong></a></h2>
 </div>
     
-<p>Creates a new radio command item for a group</p>
+<p>MENU_GROUP_COMMAND_DELAYED constructor.</p>
+
+    
+<p>Creates a new delayed radio command item for a group, which calls a function with arguments.
+The item is added in DCS with <a href="##(MENU_GROUP_COMMAND_DELAYED).Set">MENU_GROUP_COMMAND_DELAYED.Set</a>.
+If a command of the group with the same text exists below the same parent menu, the existing command is returned and gets the new function and arguments.
+An existing inactive group can receive new entries, including a group set up for late activation.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4469,6 +5179,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
@@ -4481,36 +5192,26 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the item is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>A function that is called when the menu key is pressed.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>CommandMenuArgument</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>An argument for the function.</p>
+<p>The function that is called when the menu item is selected.</p>
 
           </div>
         </div>
@@ -4521,7 +5222,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments passed to the callback, including explicit nil values.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4531,7 +5234,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>The existing or new entry, or nil if the group is absent and no matching entry is indexed.</p>
 
       </div>
     </div>
@@ -4546,7 +5249,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND_DELAYED).Refresh" ><strong>MENU_GROUP_COMMAND_DELAYED:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a group</p>
+<p>Refreshes the radio command item for the group, i.e.</p>
+
+    
+<p>removes it and adds it again in DCS.
+An item that was not set yet with <a href="##(MENU_GROUP_COMMAND_DELAYED).Set">MENU_GROUP_COMMAND_DELAYED.Set</a> stays unset.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4561,7 +5268,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4573,10 +5280,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_COMMAND_DELAYED).Remove" ><strong>MENU_GROUP_COMMAND_DELAYED:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_GROUP_COMMAND_DELAYED).Remove" ><strong>MENU_GROUP_COMMAND_DELAYED:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes a menu structure for a group.</p>
+<p>Removes the radio command item for the group.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4588,11 +5295,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The item is kept if it has this time stamp.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to an entry with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -4602,19 +5325,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_GROUP_COMMAND_DELAYED)">#MENU_GROUP_COMMAND_DELAYED</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -4629,7 +5350,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND_DELAYED).Set" ><strong>MENU_GROUP_COMMAND_DELAYED:Set()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a group</p>
+<p>Installs the delayed radio command if it is still pending.</p>
+
+    
+<p>For a nested command, call <a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED.Set</a>() on the parent tree or install the parent before calling this method directly.</p>
 
 <div id= "#Functions##Set" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4637,17 +5361,6 @@ If the function changes, no new menu needs to be generated if the menu text is t
    <div class="w3-margin-left">
 <p>MENU_GROUP_COMMAND_DELAYED</p>
 </div>
-    <h2><strong>Return value:</strong></h2>
-    <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p><a href="##(MENU_GROUP_COMMAND_DELAYED)">#MENU_GROUP_COMMAND_DELAYED</a>:</p>
-      </div>
-      <div class="w3-half">
-        
-
-
-      </div>
-    </div>
 </div>
 
 </div>
@@ -4672,6 +5385,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 
     
 <a id="#(MENU_GROUP_COMMAND_DELAYED).GroupID" ><strong>MENU_GROUP_COMMAND_DELAYED.GroupID</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_GROUP_COMMAND_DELAYED).MenuCallHandler" ><strong>MENU_GROUP_COMMAND_DELAYED.MenuCallHandler</strong></a>
     
 
 
@@ -4721,41 +5445,53 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The text of the menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The parent menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The arguments passed to the function, see <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4765,7 +5501,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4780,10 +5516,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND_DELAYED).SetCommandMenuArguments" ><strong>MENU_GROUP_COMMAND_DELAYED:SetCommandMenuArguments(CommandMenuArguments)</strong></a></h2>
 </div>
     
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
+
+    
+<p>Reusing the entry through <code>New()</code> also updates the arguments.</p>
 
 <div id= "#Functions##SetCommandMenuArguments" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4795,11 +5531,15 @@ If the arguments change, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments for the next invocation. Set <code>n</code> to the argument count to preserve nil positions and trailing nil values.
+By default the count is the table length. Pass nil to call the function with no arguments.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4809,7 +5549,7 @@ If the arguments change, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -4824,10 +5564,11 @@ If the arguments change, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_COMMAND_DELAYED).SetCommandMenuFunction" ><strong>MENU_GROUP_COMMAND_DELAYED:SetCommandMenuFunction(CommandMenuFunction)</strong></a></h2>
 </div>
     
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+
+    
+<p>The next selection calls the new function. DCS keeps the registered entry.
+Reusing the entry through <code>New()</code> also updates the function.</p>
 
 <div id= "#Functions##SetCommandMenuFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4839,11 +5580,14 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -4853,7 +5597,41 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_GROUP_COMMAND_DELAYED)._NewCallHandler" ><strong>MENU_GROUP_COMMAND_DELAYED:_NewCallHandler()</strong></a></h2>
+</div>
+    
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
+
+    
+<p>The derived classes call this method again on their final instance, so that the function and arguments
+set later with <a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE.SetCommandMenuFunction</a> and <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a> are used.</p>
+
+<div id= "#Functions##_NewCallHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Menu.html##(MENU_COMMAND_BASE)">Core.Menu#MENU_COMMAND_BASE</a></p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#function:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The call handler.</p>
 
       </div>
     </div>
@@ -4881,6 +5659,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 
     
 <a id="#(MENU_GROUP_COMMAND_DELAYED).GroupID" ><strong>MENU_GROUP_COMMAND_DELAYED.GroupID</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_GROUP_COMMAND_DELAYED).MenuCallHandler" ><strong>MENU_GROUP_COMMAND_DELAYED.MenuCallHandler</strong></a>
     
 
 
@@ -4977,7 +5766,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <p>MENU_GROUP_DELAYED constructor.</p>
 
     
-<p>Creates a new radio menu item for a group.</p>
+<p>Creates a new delayed radio menu item for a group. The item is added in DCS with <a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED.Set</a>.
+If a menu of the group with the same text exists below the same parent menu, the existing menu is returned.
+An existing inactive group can receive new entries, including a group set up for late activation.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5015,16 +5806,50 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the menu is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The existing or new entry, or nil if the group is absent and no matching entry is indexed.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_GROUP_DELAYED).Refresh" ><strong>MENU_GROUP_DELAYED:Refresh()</strong></a></h2>
+</div>
+    
+<p>Refreshes the radio item for the group and its sub menus, i.e.</p>
+
+    
+<p>removes them and adds them again in DCS.
+Items that were not set yet with <a href="##(MENU_GROUP_DELAYED).Set">MENU_GROUP_DELAYED.Set</a> stay unset.</p>
+
+<div id= "#Functions##Refresh" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_GROUP_DELAYED</p>
+</div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -5044,40 +5869,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_DELAYED).Refresh" ><strong>MENU_GROUP_DELAYED:Refresh()</strong></a></h2>
+<h2><a id="#(MENU_GROUP_DELAYED).Remove" ><strong>MENU_GROUP_DELAYED:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Removes this MENU_GROUP_DELAYED and its sub menus recursively.</p>
 
-<div id= "#Functions##Refresh" class="w3-show w3-white">
-  <div class="w3-container w3-white" id="functiontype">
-   <h2><strong>Defined in:</strong></h2>
-   <div class="w3-margin-left">
-<p>MENU_GROUP_DELAYED</p>
-</div>
-    <h2><strong>Return value:</strong></h2>
-    <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p><a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>:</p>
-      </div>
-      <div class="w3-half">
-        
-
-
-      </div>
-    </div>
-</div>
-
-</div>
-</div>
-
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-<div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_DELAYED).Remove" ><strong>MENU_GROUP_DELAYED:Remove(MenuStamp, MenuTag)</strong></a></h2>
-</div>
     
-<p>Removes the main menu and sub menus recursively of this MENU_GROUP.</p>
+<p>During filtered removal, a retained child also keeps this menu.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5089,11 +5887,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Retain entries with this stamp, including this menu if it matches.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -5103,19 +5917,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if retained, or nil if removed or missing from the index.</p>
 
       </div>
     </div>
@@ -5127,10 +5939,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_GROUP_DELAYED).RemoveSubMenus" ><strong>MENU_GROUP_DELAYED:RemoveSubMenus(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_GROUP_DELAYED).RemoveSubMenus" ><strong>MENU_GROUP_DELAYED:RemoveSubMenus(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes the sub menus recursively of this MENU_GROUP_DELAYED.</p>
+<p>Removes the sub menus of this MENU_GROUP_DELAYED recursively.</p>
+
+    
+<p>The menu itself is kept.</p>
 
 <div id= "#Functions##RemoveSubMenus" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5142,11 +5957,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Sub menus with this time stamp are kept.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to child entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -5156,9 +5987,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              
-<p>A Tag or Key to filter the menus to be refreshed with the Tag set.</p>
-
+              <p></p>
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5183,7 +6012,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_GROUP_DELAYED).Set" ><strong>MENU_GROUP_DELAYED:Set()</strong></a></h2>
 </div>
     
-<p>Refreshes a new radio item for a group and submenus</p>
+<p>Installs the delayed radio menu and its pending descendants.</p>
+
+    
+<p>Call this on the top menu of the delayed tree to install parents before their children.
+Calling it again installs any newly prepared descendants.</p>
 
 <div id= "#Functions##Set" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5191,17 +6024,6 @@ If the function changes, no new menu needs to be generated if the menu text is t
    <div class="w3-margin-left">
 <p>MENU_GROUP_DELAYED</p>
 </div>
-    <h2><strong>Return value:</strong></h2>
-    <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p><a href="##(MENU_GROUP_DELAYED)">#MENU_GROUP_DELAYED</a>:</p>
-      </div>
-      <div class="w3-half">
-        
-
-
-      </div>
-    </div>
 </div>
 
 </div>
@@ -5260,6 +6082,766 @@ If the function changes, no new menu needs to be generated if the menu text is t
 </div>
 
         </div>
+      <div onclick="myFunction('#Types##MENU_INDEX')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(MENU_INDEX)">Type <strong>MENU_INDEX</strong></a></h2></div>
+        <div id= "#Types##MENU_INDEX" class="w3-container w3-white w3-padding-16" id="module_other_types">
+          <div class="w3-white" id="record_type">
+  
+<p>Index of all menus of the MENU classes, by mission, coalition and group name and by the path of the menu texts.</p>
+
+  
+<p>The MENU classes use it to return an existing menu instead of creating it twice. It is not meant to be used in missions directly.</p>
+
+<div class="fields w3-container w3-theme-l2">
+  <h2>Field(s)</h2>
+</div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MENU_INDEX).Coalition" ><strong>MENU_INDEX.Coalition</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MENU_INDEX).Group" ><strong>MENU_INDEX.Group</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MENU_INDEX).MenuMission" ><strong>MENU_INDEX.MenuMission</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div class="functions  w3-container w3-theme-l2">
+  <h2>Function(s)</h2>
+</div>  
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).ClearCoalitionMenu" ><strong>MENU_INDEX:ClearCoalitionMenu(Coalition, Path)</strong></a></h2>
+</div>
+    
+<p>Removes a coalition menu from the index.</p>
+
+<div id= "#Functions##ClearCoalitionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coalition side.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).ClearGroupMenu" ><strong>MENU_INDEX:ClearGroupMenu(Group, Path)</strong></a></h2>
+</div>
+    
+<p>Removes a group menu from the index.</p>
+
+<div id= "#Functions##ClearGroupMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).ClearMissionMenu" ><strong>MENU_INDEX:ClearMissionMenu(Path)</strong></a></h2>
+</div>
+    
+<p>Removes a mission menu from the index.</p>
+
+<div id= "#Functions##ClearMissionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).HasCoalitionMenu" ><strong>MENU_INDEX:HasCoalitionMenu(Coalition, Path)</strong></a></h2>
+</div>
+    
+<p>Returns the coalition menu with the given path.</p>
+
+<div id= "#Functions##HasCoalitionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coalition side.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MENU_BASE)">#MENU_BASE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The menu, or nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).HasGroupMenu" ><strong>MENU_INDEX:HasGroupMenu(Group, Path)</strong></a></h2>
+</div>
+    
+<p>Returns the menu of a group with the given path.</p>
+
+    
+<p>The group does not need to be alive.</p>
+
+<div id= "#Functions##HasGroupMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MENU_BASE)">#MENU_BASE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The menu, or nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).HasMissionMenu" ><strong>MENU_INDEX:HasMissionMenu(Path)</strong></a></h2>
+</div>
+    
+<p>Returns the mission menu with the given path.</p>
+
+<div id= "#Functions##HasMissionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MENU_BASE)">#MENU_BASE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The menu, or nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).ParentPath" ><strong>MENU_INDEX:ParentPath(ParentMenu, MenuText)</strong></a></h2>
+</div>
+    
+<p> Returns the index path of a menu, made of the menu texts of the parents and the menu text, e.g.</p>
+
+    
+<p><code>"@Parent@Text"</code>.
+ Raises a Lua error for an unregistered mission, coalition or immediate group parent.</p>
+
+<div id= "#Functions##ParentPath" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
+            <strong><strong>ParentMenu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) The parent menu.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>MenuText</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text of the menu.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The path.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).PrepareCoalition" ><strong>MENU_INDEX:PrepareCoalition(CoalitionSide)</strong></a></h2>
+</div>
+    
+<p>Prepares the menu index of a coalition.</p>
+
+<div id= "#Functions##PrepareCoalition" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionSide</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coalition side, e.g. <code>coalition.side.BLUE</code>.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).PrepareGroup" ><strong>MENU_INDEX:PrepareGroup(Group)</strong></a></h2>
+</div>
+    
+<p>Prepares the menu index of a group.</p>
+
+    
+<p>The index is kept by group name, also when the group is not alive.
+If a group with the same name now has another DCS group ID, for example after a respawn, the menus of the group
+are moved from the old ID to the new one. The menu objects stay valid.</p>
+
+<div id= "#Functions##PrepareGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>True if the menus were moved to a new group ID, i.e. all set menus of the group were just added again.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).PrepareMission" ><strong>MENU_INDEX:PrepareMission()</strong></a></h2>
+</div>
+    
+<p>Prepares the menu index of the mission.</p>
+
+<div id= "#Functions##PrepareMission" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).Refresh" ><strong>MENU_INDEX:Refresh(Group)</strong></a></h2>
+</div>
+    
+<p>Refreshes the mission menus, the red and blue coalition menus, and the menus of one group.</p>
+
+    
+<p>Each top-level menu refreshes its own descendants.
+If the group ID changed, the migration rebuilds its installed menus for the new ID.</p>
+
+<div id= "#Functions##Refresh" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group whose menus are refreshed.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MENU_INDEX)">#MENU_INDEX</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).SetCoalitionMenu" ><strong>MENU_INDEX:SetCoalitionMenu(Coalition, Path, Menu)</strong></a></h2>
+</div>
+    
+<p>Adds a coalition menu to the index.</p>
+
+<div id= "#Functions##SetCoalitionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coalition side.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
+            <strong><strong>Menu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).SetGroupMenu" ><strong>MENU_INDEX:SetGroupMenu(Group, Path, Menu)</strong></a></h2>
+</div>
+    
+<p>Adds a group menu to the index.</p>
+
+    
+<p>The index of the group must be prepared with <a href="##(MENU_INDEX).PrepareGroup">MENU_INDEX.PrepareGroup</a>.</p>
+
+<div id= "#Functions##SetGroupMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
+            <strong><strong>Menu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX).SetMissionMenu" ><strong>MENU_INDEX:SetMissionMenu(Path, Menu)</strong></a></h2>
+</div>
+    
+<p>Adds a mission menu to the index.</p>
+
+<div id= "#Functions##SetMissionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path of the menu.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
+            <strong><strong>Menu</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The menu.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_INDEX)._MoveGroupMenus" ><strong>MENU_INDEX:_MoveGroupMenus(GroupIndex, GroupID)</strong></a></h2>
+</div>
+    
+<p>[Internal] Moves the menus of a group index to a new DCS group ID.</p>
+
+<div id= "#Functions##_MoveGroupMenus" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MENU_INDEX</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>GroupIndex</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The menu index of the group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>GroupID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The new DCS group ID.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+</div>
+
+        </div>
       <div onclick="myFunction('#Types##MENU_MISSION')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(MENU_MISSION)">Type <strong>MENU_MISSION</strong></a></h2></div>
         <div id= "#Types##MENU_MISSION" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
@@ -5303,7 +6885,8 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <p>MENU_MISSION constructor.</p>
 
     
-<p>Creates a new MENU_MISSION object and creates the menu for a complete mission file.</p>
+<p>Creates a new MENU_MISSION object and the sub menu for all players.
+If a mission menu with the same text exists below the same parent menu, the existing menu is returned.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5328,13 +6911,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="##(MENU_MISSION)">#MENU_MISSION</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The parent menu. This parameter can be ignored if you want the menu to be located at the parent menu of DCS world (under F10 other).</p>
+<p>(Optional) The parent menu. Without a parent, the menu is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
@@ -5345,7 +6928,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5360,7 +6943,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_MISSION).Refresh" ><strong>MENU_MISSION:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a mission</p>
+<p>Refreshes the radio item for the mission and its sub menus, i.e.</p>
+
+    
+<p>removes them and adds them again in DCS.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5375,7 +6961,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5387,10 +6973,13 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_MISSION).Remove" ><strong>MENU_MISSION:Remove(MenuStamp, MenuTag)</strong></a></h2>
+<h2><a id="#(MENU_MISSION).Remove" ><strong>MENU_MISSION:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes the main menu and the sub menus recursively of this MENU_MISSION.</p>
+<p>Removes this MENU_MISSION and its sub menus recursively.</p>
+
+    
+<p>During filtered removal, a retained child also keeps this menu.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5402,11 +6991,27 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>MenuStamp</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Retain entries with this stamp, including this menu if it matches.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to entries with this tag.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -5422,11 +7027,11 @@ If the function changes, no new menu needs to be generated if the menu text is t
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_MISSION)">#MENU_MISSION</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -5438,7 +7043,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_MISSION).RemoveSubMenus" ><strong>MENU_MISSION:RemoveSubMenus()</strong></a></h2>
+<h2><a id="#(MENU_MISSION).RemoveSubMenus" ><strong>MENU_MISSION:RemoveSubMenus(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
 <p>Removes the sub menus recursively of this MENU_MISSION.</p>
@@ -5452,6 +7057,43 @@ If the function changes, no new menu needs to be generated if the menu text is t
    <div class="w3-margin-left">
 <p>MENU_MISSION</p>
 </div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MenuStamp</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Sub menus with this time stamp are kept.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to child entries with this tag.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>MenuTag</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -5459,7 +7101,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5505,19 +7147,31 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_MISSION_COMMAND).MenuPath" ><strong>MENU_MISSION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_MISSION_COMMAND).New" ><strong>MENU_MISSION_COMMAND:New(MenuText, ParentMenu, CommandMenuFunction, CommandMenuArgument, ...)</strong></a></h2>
+<h2><a id="#(MENU_MISSION_COMMAND).New" ><strong>MENU_MISSION_COMMAND:New(MenuText, ParentMenu, CommandMenuFunction, ...)</strong></a></h2>
 </div>
     
-<p>MENU_MISSION constructor.</p>
+<p>MENU_MISSION_COMMAND constructor.</p>
 
     
-<p>Creates a new radio command item for a complete mission file, which can invoke a function with parameters.</p>
+<p>Creates a new radio command item for all players, which calls a function with arguments.
+If a mission command with the same text exists below the same parent menu, the existing command is returned and gets the new function and arguments.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5548,31 +7202,20 @@ If the function changes, no new menu needs to be generated if the menu text is t
           </div>
           <div class="w3-half">
               
-<p>The parent menu.</p>
+<p>(Optional) The parent menu. Without a parent, the item is located in the F10 "Other" menu.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>A function that is called when the menu key is pressed.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>CommandMenuArgument</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>An argument for the function. There can only be ONE argument given. So multiple arguments must be wrapped into a table. See the below example how to do this.</p>
+<p>The function that is called when the menu item is selected.</p>
 
           </div>
         </div>
@@ -5583,7 +7226,9 @@ If the function changes, no new menu needs to be generated if the menu text is t
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments passed to the callback, including explicit nil values.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5608,7 +7253,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_MISSION_COMMAND).Refresh" ><strong>MENU_MISSION_COMMAND:Refresh()</strong></a></h2>
 </div>
     
-<p>Refreshes a radio item for a mission</p>
+<p>Refreshes the radio command item for the mission, i.e.</p>
+
+    
+<p>removes it and adds it again in DCS.</p>
 
 <div id= "#Functions##Refresh" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5623,7 +7271,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5635,10 +7283,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MENU_MISSION_COMMAND).Remove" ><strong>MENU_MISSION_COMMAND:Remove()</strong></a></h2>
+<h2><a id="#(MENU_MISSION_COMMAND).Remove" ><strong>MENU_MISSION_COMMAND:Remove(MenuStamp, |, MenuTag)</strong></a></h2>
 </div>
     
-<p>Removes a radio command item for a coalition</p>
+<p>Removes a radio command item for a mission.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5646,14 +7294,51 @@ If the function changes, no new menu needs to be generated if the menu text is t
    <div class="w3-margin-left">
 <p>MENU_MISSION_COMMAND</p>
 </div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MenuStamp</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) The item is kept if it has this time stamp.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>|</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>number MenuTag (Optional) Restrict removal to an entry with this tag.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>MenuTag</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#nil:</p>
+        <p><a href="##(MENU_MISSION_COMMAND)">#MENU_MISSION_COMMAND</a>:</p>
       </div>
       <div class="w3-half">
         
-
+<p>self if no removal occurs, or nil after removal.</p>
 
       </div>
     </div>
@@ -5665,6 +7350,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_MISSION_COMMAND).MenuPath" ><strong>MENU_MISSION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -5686,41 +7382,53 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>MenuText</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The text of the menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="##(MENU_BASE)">#MENU_BASE</a>
             <strong><strong>ParentMenu</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The parent menu.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The arguments passed to the function, see <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5730,7 +7438,7 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5745,10 +7453,10 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_MISSION_COMMAND).SetCommandMenuArguments" ><strong>MENU_MISSION_COMMAND:SetCommandMenuArguments(CommandMenuArguments)</strong></a></h2>
 </div>
     
-<p>This sets the new command arguments of a menu,
-so that if a menu is regenerated, or if command arguments change,
-that the arguments set for the menu are loosely coupled with the menu itself!!!
-If the arguments change, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the arguments passed to the function when the menu item is selected.</p>
+
+    
+<p>Reusing the entry through <code>New()</code> also updates the arguments.</p>
 
 <div id= "#Functions##SetCommandMenuArguments" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5760,11 +7468,15 @@ If the arguments change, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>CommandMenuArguments</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Arguments for the next invocation. Set <code>n</code> to the argument count to preserve nil positions and trailing nil values.
+By default the count is the table length. Pass nil to call the function with no arguments.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5774,7 +7486,7 @@ If the arguments change, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -5789,10 +7501,11 @@ If the arguments change, no new menu needs to be generated if the menu text is t
 <h2><a id="#(MENU_MISSION_COMMAND).SetCommandMenuFunction" ><strong>MENU_MISSION_COMMAND:SetCommandMenuFunction(CommandMenuFunction)</strong></a></h2>
 </div>
     
-<p>This sets the new command function of a menu,
-so that if a menu is regenerated, or if command function changes,
-that the function set for the menu is loosely coupled with the menu itself!!!
-If the function changes, no new menu needs to be generated if the menu text is the same!!!</p>
+<p>Sets the function that is called when the menu item is selected.</p>
+
+    
+<p>The next selection calls the new function. DCS keeps the registered entry.
+Reusing the entry through <code>New()</code> also updates the function.</p>
 
 <div id= "#Functions##SetCommandMenuFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5804,11 +7517,14 @@ If the function changes, no new menu needs to be generated if the menu text is t
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>CommandMenuFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function that is called when the menu item is selected.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -5818,7 +7534,41 @@ If the function changes, no new menu needs to be generated if the menu text is t
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MENU_MISSION_COMMAND)._NewCallHandler" ><strong>MENU_MISSION_COMMAND:_NewCallHandler()</strong></a></h2>
+</div>
+    
+<p>[Internal] Creates the function that DCS calls when the menu item is selected.</p>
+
+    
+<p>The derived classes call this method again on their final instance, so that the function and arguments
+set later with <a href="##(MENU_COMMAND_BASE).SetCommandMenuFunction">MENU_COMMAND_BASE.SetCommandMenuFunction</a> and <a href="##(MENU_COMMAND_BASE).SetCommandMenuArguments">MENU_COMMAND_BASE.SetCommandMenuArguments</a> are used.</p>
+
+<div id= "#Functions##_NewCallHandler" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Menu.html##(MENU_COMMAND_BASE)">Core.Menu#MENU_COMMAND_BASE</a></p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#function:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The call handler.</p>
 
       </div>
     </div>
@@ -5830,6 +7580,17 @@ If the function changes, no new menu needs to be generated if the menu text is t
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MENU_MISSION_COMMAND).MenuPath" ><strong>MENU_MISSION_COMMAND.MenuPath</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
