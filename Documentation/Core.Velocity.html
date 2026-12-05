@@ -316,7 +316,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Core.Velocity.html">Core.Velocity</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Core</strong> - Models a velocity or speed, which can be expressed in various formats according the settings.</p>
+<p><strong>Core</strong> - Stores or reads speed and formats it according to the selected settings.</p>
 </p></div>
        </div>         
      </div>
@@ -1436,7 +1436,7 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
-<p><strong>Core</strong> - Models a velocity or speed, which can be expressed in various formats according the settings.</p>
+<p><strong>Core</strong> - Stores or reads speed and formats it according to the selected settings.</p>
 
     
 
@@ -1445,9 +1445,9 @@
 <h2>Features:</h2>
 
 <ul>
-    <li>Convert velocity in various metric systems.</li>
-    <li>Set the velocity.</li>
-    <li>Create a text in a specific format of a velocity.</li>
+    <li>Set and get a velocity in meters per second, kilometers per hour, miles per hour or knots.</li>
+    <li>Get the current velocity of a unit, group or other positionable.</li>
+    <li>Create a text of a velocity in km/h or knots according to the player or default settings.</li>
 </ul>
 
 <hr/>
@@ -1465,7 +1465,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>VELOCITY</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>VELOCITY models a speed, which can be expressed in various formats according the Settings.</p>
+<p>Stores a scalar speed in meters per second and provides conversions and text formatting.</p>
 </td>
       </tr>
     </table>
@@ -1476,7 +1476,7 @@
     <a href="##(VELOCITY)">#VELOCITY</a>
 <a id="VELOCITY" ><strong>VELOCITY</strong></a>
     
-<p>VELOCITY models a speed, which can be expressed in various formats according the Settings.</p>
+<p>Stores a scalar speed in meters per second and provides conversions and text formatting.</p>
 
     
 
@@ -1485,6 +1485,30 @@
 <ul>
     <li><a href="##(VELOCITY).New">VELOCITY.New</a>(): Creates a new VELOCITY object.</li>
 </ul>
+
+<h2>Set and get the velocity</h2>
+
+<ul>
+    <li><a href="##(VELOCITY).Set">VELOCITY.Set</a>() and <a href="##(VELOCITY).Get">VELOCITY.Get</a>(): In meters per second.</li>
+    <li><a href="##(VELOCITY).SetKmph">VELOCITY.SetKmph</a>() and <a href="##(VELOCITY).GetKmph">VELOCITY.GetKmph</a>(): In kilometers per hour.</li>
+    <li><a href="##(VELOCITY).SetMiph">VELOCITY.SetMiph</a>() and <a href="##(VELOCITY).GetMiph">VELOCITY.GetMiph</a>(): In miles per hour.</li>
+    <li><a href="##(VELOCITY).SetKnots">VELOCITY.SetKnots</a>() and <a href="##(VELOCITY).GetKnots">VELOCITY.GetKnots</a>(): In knots.</li>
+</ul>
+
+<h2>Velocity text</h2>
+
+<p><a href="##(VELOCITY).GetText">VELOCITY.GetText</a>() and <a href="##(VELOCITY).ToString">VELOCITY.ToString</a>() return the velocity rounded to whole km/h for metric settings and to whole knots for imperial settings.
+A velocity that rounds to zero is returned as "stationary".
+<a href="##(VELOCITY).GetText">VELOCITY.GetText</a>() uses the supplied settings or <code>_SETTINGS</code>. <a href="##(VELOCITY).ToString">VELOCITY.ToString</a>() can also use a player profile.
+When a profile is available, explicit settings take precedence.</p>
+
+<h2>Example</h2>
+
+<pre><code>local Velocity = VELOCITY:New():SetKmph( 80 )
+local Mps = Velocity:Get()                -- 22.2 meters per second
+local Knots = Velocity:GetKnots()         -- 43.2 knots
+MESSAGE:New( "Maximum taxi speed: " .. Velocity:ToString( Client ), 10 ):ToClient( Client ) -- "80 km/h" or "43 kts"
+</code></pre>
 
 
 </div>
@@ -1495,9 +1519,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>VELOCITY_POSITIONABLE</strong></h2></p></td>
         <td class="style="width:60%;">
-<h1>VELOCITY_POSITIONABLE class, extends <a href="Core.Base.html##(BASE)">Core.Base#BASE</a></h1>
-
-<p><a href="##(VELOCITY_POSITIONABLE)">#VELOCITY_POSITIONABLE</a> monitors the speed of a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> in the simulation, which can be expressed in various formats according the Settings.</p>
+<p>Reads the current speed of a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> in the simulation.</p>
 </td>
       </tr>
     </table>
@@ -1508,17 +1530,30 @@
     <a href="##(VELOCITY_POSITIONABLE)">#VELOCITY_POSITIONABLE</a>
 <a id="VELOCITY_POSITIONABLE" ><strong>VELOCITY_POSITIONABLE</strong></a>
     
-<h1>VELOCITY_POSITIONABLE class, extends <a href="Core.Base.html##(BASE)">Core.Base#BASE</a></h1>
-
-<p><a href="##(VELOCITY_POSITIONABLE)">#VELOCITY_POSITIONABLE</a> monitors the speed of a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> in the simulation, which can be expressed in various formats according the Settings.</p>
+<p>Reads the current speed of a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> in the simulation.</p>
 
     
+
+<p><a href="Wrapper.Positionable.html##(POSITIONABLE).GetVelocity">Wrapper.Positionable#POSITIONABLE.GetVelocity</a>() returns a <code>VELOCITY_POSITIONABLE</code> that can be kept and queried repeatedly.</p>
 
 <h2>1. VELOCITY_POSITIONABLE constructor</h2>
 
 <ul>
     <li><a href="##(VELOCITY_POSITIONABLE).New">VELOCITY_POSITIONABLE.New</a>(): Creates a new VELOCITY_POSITIONABLE object.</li>
 </ul>
+
+<h2>2. Velocity</h2>
+
+<p>The numeric getters and text methods read the current speed on each call.
+If the DCS object is unavailable, the numeric getters return 0 and the text methods return <code>"stationary"</code>.
+A group's speed is the magnitude of the mean velocity vector of its active units.
+Use <a href="Core.Velocity.html##(VELOCITY)">Core.Velocity#VELOCITY</a> for an independently settable speed value.</p>
+
+<h2>3. Velocity text</h2>
+
+<p>The inherited <a href="Core.Velocity.html##(VELOCITY).GetText">Core.Velocity#VELOCITY.GetText</a>() uses the supplied settings or <code>_SETTINGS</code>.
+<a href="##(VELOCITY_POSITIONABLE).ToString">VELOCITY_POSITIONABLE.ToString</a>() uses the supplied settings, the player profile of a unit, client or group when available,
+then <code>_SETTINGS</code>. Statics and other positionables without a player profile use <code>_SETTINGS</code> by default.</p>
 
 
 </div>
@@ -1548,6 +1583,12 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).GetKnots">VELOCITY:GetKnots()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get the velocity in knots.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).GetMiph">VELOCITY:GetMiph()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Get the velocity in Miph (miles per hour).</p>
@@ -1556,13 +1597,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).GetText">VELOCITY:GetText(Settings)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in text, according the player <a href="Core.Settings.html">Core.Settings</a>.</p>
+<p>Get the velocity in text, according to the given or default <a href="Core.Settings.html">Core.Settings</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).New">VELOCITY:New(VelocityMps)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>VELOCITY Constructor.</p>
+<p>Create a new VELOCITY object.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1578,15 +1619,21 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).SetKnots">VELOCITY:SetKnots(VelocityKnots)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set the velocity in knots.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).SetMiph">VELOCITY:SetMiph(VelocityMiph)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set the velocity in Miph (miles per hour).</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).ToString">VELOCITY:ToString(Controllable, Settings, VelocityGroup)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY).ToString">VELOCITY:ToString(VelocityGroup, Settings)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in text, according the player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+<p>Get the velocity in text, according to the given, player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1611,25 +1658,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).Get">VELOCITY_POSITIONABLE:Get()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in Mps (meters per second).</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).GetKmph">VELOCITY_POSITIONABLE:GetKmph()</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in Kmph (kilometers per hour).</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).GetMiph">VELOCITY_POSITIONABLE:GetMiph()</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in Miph (miles per hour).</p>
+<p>Returns the current speed of the positionable in meters per second.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).New">VELOCITY_POSITIONABLE:New(Positionable)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>VELOCITY_POSITIONABLE Constructor.</p>
+<p>Create a new VELOCITY_POSITIONABLE object.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1639,15 +1674,9 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).ToString">VELOCITY_POSITIONABLE:ToString()</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).ToString">VELOCITY_POSITIONABLE:ToString(Settings)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the velocity in text, according the player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VELOCITY_POSITIONABLE).Velocity">VELOCITY_POSITIONABLE.Velocity</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Get the current velocity in text, according to the given, player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
 </td>
           </tr>
         </table>
@@ -1700,7 +1729,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in meters per second. </p>
+<p>The velocity in meters per second.</p>
 
       </div>
     </div>
@@ -1730,7 +1759,37 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in kilometers per hour. </p>
+<p>The velocity in kilometers per hour.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(VELOCITY).GetKnots" ><strong>VELOCITY:GetKnots()</strong></a></h2>
+</div>
+    
+<p>Get the velocity in knots.</p>
+
+<div id= "#Functions##GetKnots" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VELOCITY</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The velocity in knots.</p>
 
       </div>
     </div>
@@ -1760,7 +1819,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in miles per hour. </p>
+<p>The velocity in miles per hour.</p>
 
       </div>
     </div>
@@ -1775,7 +1834,10 @@
 <h2><a id="#(VELOCITY).GetText" ><strong>VELOCITY:GetText(Settings)</strong></a></h2>
 </div>
     
-<p>Get the velocity in text, according the player <a href="Core.Settings.html">Core.Settings</a>.</p>
+<p>Get the velocity in text, according to the given or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+
+    
+<p>The velocity is rounded to whole km/h (metric) or whole knots (imperial). A velocity that rounds to zero is returned as "stationary".</p>
 
 <div id= "#Functions##GetText" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1792,7 +1854,9 @@
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The settings. Default <code>_SETTINGS</code>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -1802,7 +1866,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in text. </p>
+<p>The velocity in text, e.g. "120 km/h", "65 kts" or "stationary".</p>
 
       </div>
     </div>
@@ -1817,7 +1881,7 @@
 <h2><a id="#(VELOCITY).New" ><strong>VELOCITY:New(VelocityMps)</strong></a></h2>
 </div>
     
-<p>VELOCITY Constructor.</p>
+<p>Create a new VELOCITY object.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1835,7 +1899,7 @@
           </div>
           <div class="w3-half">
               
-<p>The velocity in meters per second. </p>
+<p>(Optional) The velocity in meters per second. Default 0.</p>
 
           </div>
         </div>
@@ -1846,7 +1910,7 @@
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -1879,7 +1943,7 @@
           </div>
           <div class="w3-half">
               
-<p>The velocity in meters per second. </p>
+<p>The velocity in meters per second.</p>
 
           </div>
         </div>
@@ -1890,7 +1954,7 @@
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -1923,7 +1987,7 @@
           </div>
           <div class="w3-half">
               
-<p>The velocity in kilometers per hour. </p>
+<p>The velocity in kilometers per hour.</p>
 
           </div>
         </div>
@@ -1934,7 +1998,51 @@
       </div>
       <div class="w3-half">
         
+<p>self</p>
 
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(VELOCITY).SetKnots" ><strong>VELOCITY:SetKnots(VelocityKnots)</strong></a></h2>
+</div>
+    
+<p>Set the velocity in knots.</p>
+
+<div id= "#Functions##SetKnots" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VELOCITY</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>VelocityKnots</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The velocity in knots.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(VELOCITY)">#VELOCITY</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
 
       </div>
     </div>
@@ -1967,7 +2075,7 @@
           </div>
           <div class="w3-half">
               
-<p>The velocity in miles per hour. </p>
+<p>The velocity in miles per hour.</p>
 
           </div>
         </div>
@@ -1978,7 +2086,7 @@
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -1990,10 +2098,13 @@
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(VELOCITY).ToString" ><strong>VELOCITY:ToString(Controllable, Settings, VelocityGroup)</strong></a></h2>
+<h2><a id="#(VELOCITY).ToString" ><strong>VELOCITY:ToString(VelocityGroup, Settings)</strong></a></h2>
 </div>
     
-<p>Get the velocity in text, according the player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+<p>Get the velocity in text, according to the given, player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+
+    
+<p>The text has the format of <a href="##(VELOCITY).GetText">VELOCITY.GetText</a>().</p>
 
 <div id= "#Functions##ToString" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2006,11 +2117,13 @@
           <div class="w3-half">
             <p>
                 <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a>
-            <strong><strong>Controllable</strong></strong>
+            <strong><strong>VelocityGroup</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) The unit or group whose player settings are used. For a group, this is the player of the first unit.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -2021,17 +2134,9 @@
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>VelocityGroup</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Settings to use for formatting. If omitted, use the player profile of <code>VelocityGroup</code> when available, or <code>_SETTINGS</code>.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -2041,7 +2146,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in text according the player or default <a href="Core.Settings.html">Core.Settings</a></p>
+<p>The velocity in text, e.g. "120 km/h", "65 kts" or "stationary".</p>
 
       </div>
     </div>
@@ -2070,17 +2175,6 @@
 </div>
 
 </div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(VELOCITY_POSITIONABLE).Velocity" ><strong>VELOCITY_POSITIONABLE.Velocity</strong></a>
-    
-
-
-</div>
-
-</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -2090,7 +2184,7 @@
 <h2><a id="#(VELOCITY_POSITIONABLE).Get" ><strong>VELOCITY_POSITIONABLE:Get()</strong></a></h2>
 </div>
     
-<p>Get the velocity in Mps (meters per second).</p>
+<p>Returns the current speed of the positionable in meters per second.</p>
 
 <div id= "#Functions##Get" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2105,67 +2199,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in meters per second. </p>
-
-      </div>
-    </div>
-</div>
-
-</div>
-</div>
-
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-<div class="w3-theme-l2">
-<h2><a id="#(VELOCITY_POSITIONABLE).GetKmph" ><strong>VELOCITY_POSITIONABLE:GetKmph()</strong></a></h2>
-</div>
-    
-<p>Get the velocity in Kmph (kilometers per hour).</p>
-
-<div id= "#Functions##GetKmph" class="w3-show w3-white">
-  <div class="w3-container w3-white" id="functiontype">
-   <h2><strong>Defined in:</strong></h2>
-   <div class="w3-margin-left">
-<p>VELOCITY_POSITIONABLE</p>
-</div>
-    <h2><strong>Return value:</strong></h2>
-    <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p>#number:</p>
-      </div>
-      <div class="w3-half">
-        
-<p>The velocity in kilometers per hour. </p>
-
-      </div>
-    </div>
-</div>
-
-</div>
-</div>
-
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-<div class="w3-theme-l2">
-<h2><a id="#(VELOCITY_POSITIONABLE).GetMiph" ><strong>VELOCITY_POSITIONABLE:GetMiph()</strong></a></h2>
-</div>
-    
-<p>Get the velocity in Miph (miles per hour).</p>
-
-<div id= "#Functions##GetMiph" class="w3-show w3-white">
-  <div class="w3-container w3-white" id="functiontype">
-   <h2><strong>Defined in:</strong></h2>
-   <div class="w3-margin-left">
-<p>VELOCITY_POSITIONABLE</p>
-</div>
-    <h2><strong>Return value:</strong></h2>
-    <div class="w3-row w3-border-bottom w3-margin-left">
-      <div class="w3-half">
-        <p>#number:</p>
-      </div>
-      <div class="w3-half">
-        
-<p>The velocity in miles per hour. </p>
+<p>The velocity in meters per second, or 0 if the positionable does not exist.</p>
 
       </div>
     </div>
@@ -2180,7 +2214,7 @@
 <h2><a id="#(VELOCITY_POSITIONABLE).New" ><strong>VELOCITY_POSITIONABLE:New(Positionable)</strong></a></h2>
 </div>
     
-<p>VELOCITY_POSITIONABLE Constructor.</p>
+<p>Create a new VELOCITY_POSITIONABLE object.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2198,7 +2232,7 @@
           </div>
           <div class="w3-half">
               
-<p>The Positionable to monitor the speed. </p>
+<p>The unit, group or other positionable whose speed is returned.</p>
 
           </div>
         </div>
@@ -2209,7 +2243,7 @@
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -2221,10 +2255,13 @@
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(VELOCITY_POSITIONABLE).ToString" ><strong>VELOCITY_POSITIONABLE:ToString()</strong></a></h2>
+<h2><a id="#(VELOCITY_POSITIONABLE).ToString" ><strong>VELOCITY_POSITIONABLE:ToString(Settings)</strong></a></h2>
 </div>
     
-<p>Get the velocity in text, according the player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+<p>Get the current velocity in text, according to the given, player or default <a href="Core.Settings.html">Core.Settings</a>.</p>
+
+    
+<p>The text has the format of <a href="Core.Velocity.html##(VELOCITY).GetText">Core.Velocity#VELOCITY.GetText</a>().</p>
 
 <div id= "#Functions##ToString" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2232,6 +2269,20 @@
    <div class="w3-margin-left">
 <p>VELOCITY_POSITIONABLE</p>
 </div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Settings.html##(SETTINGS)">Core.Settings#SETTINGS</a>
+            <strong><strong>Settings</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Settings to use for formatting. If omitted, use the player profile of the unit or the group's first unit when available, or <code>_SETTINGS</code>.</p>
+
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -2239,7 +2290,7 @@
       </div>
       <div class="w3-half">
         
-<p>The velocity in text according the player or default <a href="Core.Settings.html">Core.Settings</a></p>
+<p>The velocity in text, e.g. "120 km/h", "65 kts" or "stationary".</p>
 
       </div>
     </div>
