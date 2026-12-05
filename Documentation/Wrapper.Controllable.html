@@ -261,7 +261,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Core.Spot.html">Core.Spot</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Core</strong> - Management of spotting logistics, that can be activated and deactivated upon command.</p>
+<p><strong>Core</strong> - Laser and infrared marking of units and coordinates, which can be switched on and off on command.</p>
 </p></div>
        </div>         
      </div>
@@ -3516,19 +3516,19 @@ X is the orientation parallel to the movement of the object, Z perpendicular and
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONTROLLABLE).LaseCoordinate">CONTROLLABLE:LaseCoordinate(Coordinate, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Start Lasing a COORDINATE.</p>
+<p>Starts lasing a coordinate with a new <a href="Core.Spot.html##(SPOT)">Core.Spot#SPOT</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONTROLLABLE).LaseOff">CONTROLLABLE:LaseOff()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stop Lasing a POSITIONABLE.</p>
+<p>Stops the tracked spot, if any.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(CONTROLLABLE).LaseUnit">CONTROLLABLE:LaseUnit(Target, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Start Lasing a POSITIONABLE.</p>
+<p>Starts lasing a unit or static with a new <a href="Core.Spot.html##(SPOT)">Core.Spot#SPOT</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4533,17 +4533,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(CONTROLLABLE).IRMarkerGroup" ><strong>CONTROLLABLE.IRMarkerGroup</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(CONTROLLABLE).TaskScheduler" ><strong>CONTROLLABLE.TaskScheduler</strong></a>
     
@@ -4557,6 +4546,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <a id="#(CONTROLLABLE).WayPoints" ><strong>CONTROLLABLE.WayPoints</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(CONTROLLABLE).spot" ><strong>CONTROLLABLE.spot</strong></a>
     
 
 
@@ -18671,17 +18671,6 @@ Group.getByName() call, so the tables are not compared directly; the object id <
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(CONTROLLABLE).IRMarkerGroup" ><strong>CONTROLLABLE.IRMarkerGroup</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(CONTROLLABLE).TaskScheduler" ><strong>CONTROLLABLE.TaskScheduler</strong></a>
     
@@ -18695,6 +18684,17 @@ Group.getByName() call, so the tables are not compared directly; the object id <
 
     
 <a id="#(CONTROLLABLE).WayPoints" ><strong>CONTROLLABLE.WayPoints</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(CONTROLLABLE).spot" ><strong>CONTROLLABLE.spot</strong></a>
     
 
 
@@ -21518,7 +21518,10 @@ Coordinates are dependent on the position of the maps origin.</p>
 <h2><a id="#(CONTROLLABLE).LaseCoordinate" ><strong>CONTROLLABLE:LaseCoordinate(Coordinate, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>Start Lasing a COORDINATE.</p>
+<p>Starts lasing a coordinate with a new <a href="Core.Spot.html##(SPOT)">Core.Spot#SPOT</a>.</p>
+
+    
+<p>Stops the previous spot before attempting the new start. If the stop is rejected, the previous spot is retained.</p>
 
 <div id= "#Functions##LaseCoordinate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -21536,7 +21539,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>The coordinate where the lase is pointing at.</p>
+<p>The coordinate to lase.</p>
 
           </div>
         </div>
@@ -21549,7 +21552,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>Laser code or random number in [1000, 9999].</p>
+<p>(Optional) Laser code. Defaults to a random integer from 1000 to 9999.</p>
 
           </div>
         </div>
@@ -21562,7 +21565,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
 
           </div>
         </div>
@@ -21573,7 +21576,8 @@ Coordinates are dependent on the position of the maps origin.</p>
       </div>
       <div class="w3-half">
         
-
+<p>The new spot, or nil if the previous spot could not be stopped.
+Use <a href="Core.Spot.html##(SPOT).IsLasing">Core.Spot#SPOT.IsLasing</a>() on the returned spot to check whether the start succeeded.</p>
 
       </div>
     </div>
@@ -21588,7 +21592,10 @@ Coordinates are dependent on the position of the maps origin.</p>
 <h2><a id="#(CONTROLLABLE).LaseOff" ><strong>CONTROLLABLE:LaseOff()</strong></a></h2>
 </div>
     
-<p>Stop Lasing a POSITIONABLE.</p>
+<p>Stops the tracked spot, if any.</p>
+
+    
+<p>Clears the reference when the spot is in the Off state. A mission callback can reject the stop, in which case the spot is retained.</p>
 
 <div id= "#Functions##LaseOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -21603,7 +21610,7 @@ Coordinates are dependent on the position of the maps origin.</p>
       </div>
       <div class="w3-half">
         
-
+<p>self</p>
 
       </div>
     </div>
@@ -21618,7 +21625,10 @@ Coordinates are dependent on the position of the maps origin.</p>
 <h2><a id="#(CONTROLLABLE).LaseUnit" ><strong>CONTROLLABLE:LaseUnit(Target, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>Start Lasing a POSITIONABLE.</p>
+<p>Starts lasing a unit or static with a new <a href="Core.Spot.html##(SPOT)">Core.Spot#SPOT</a>.</p>
+
+    
+<p>Stops the previous spot before attempting the new start. If the stop is rejected, the previous spot is retained.</p>
 
 <div id= "#Functions##LaseUnit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -21636,7 +21646,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>The target to lase.</p>
+<p>The unit or static to lase.</p>
 
           </div>
         </div>
@@ -21649,7 +21659,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>Laser code or random number in [1000, 9999].</p>
+<p>(Optional) Laser code. Defaults to a random integer from 1000 to 9999.</p>
 
           </div>
         </div>
@@ -21662,7 +21672,7 @@ Coordinates are dependent on the position of the maps origin.</p>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
 
           </div>
         </div>
@@ -21673,7 +21683,8 @@ Coordinates are dependent on the position of the maps origin.</p>
       </div>
       <div class="w3-half">
         
-
+<p>The new spot, or nil if the previous spot could not be stopped.
+Use <a href="Core.Spot.html##(SPOT).IsLasing">Core.Spot#SPOT.IsLasing</a>() on the returned spot to check whether the start succeeded.</p>
 
       </div>
     </div>
@@ -22853,17 +22864,6 @@ Coordinates are dependent on the position of the maps origin.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(CONTROLLABLE).IRMarkerGroup" ><strong>CONTROLLABLE.IRMarkerGroup</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(CONTROLLABLE).TaskScheduler" ><strong>CONTROLLABLE.TaskScheduler</strong></a>
     
@@ -22877,6 +22877,17 @@ Coordinates are dependent on the position of the maps origin.</p>
 
     
 <a id="#(CONTROLLABLE).WayPoints" ><strong>CONTROLLABLE.WayPoints</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(CONTROLLABLE).spot" ><strong>CONTROLLABLE.spot</strong></a>
     
 
 
@@ -23529,17 +23540,6 @@ If the Identifiable is alive, true is returned.  </p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(CONTROLLABLE).IRMarkerGroup" ><strong>CONTROLLABLE.IRMarkerGroup</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(CONTROLLABLE).TaskScheduler" ><strong>CONTROLLABLE.TaskScheduler</strong></a>
     
@@ -23553,6 +23553,17 @@ If the Identifiable is alive, true is returned.  </p>
 
     
 <a id="#(CONTROLLABLE).WayPoints" ><strong>CONTROLLABLE.WayPoints</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(CONTROLLABLE).spot" ><strong>CONTROLLABLE.spot</strong></a>
     
 
 
@@ -23716,17 +23727,6 @@ If the Identifiable is alive, true is returned.  </p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(CONTROLLABLE).IRMarkerGroup" ><strong>CONTROLLABLE.IRMarkerGroup</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(CONTROLLABLE).TaskScheduler" ><strong>CONTROLLABLE.TaskScheduler</strong></a>
     
@@ -23740,6 +23740,17 @@ If the Identifiable is alive, true is returned.  </p>
 
     
 <a id="#(CONTROLLABLE).WayPoints" ><strong>CONTROLLABLE.WayPoints</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(CONTROLLABLE).spot" ><strong>CONTROLLABLE.spot</strong></a>
     
 
 

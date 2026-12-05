@@ -261,7 +261,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Core.Spot.html">Core.Spot</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Core</strong> - Management of spotting logistics, that can be activated and deactivated upon command.</p>
+<p><strong>Core</strong> - Laser and infrared marking of units and coordinates, which can be switched on and off on command.</p>
 </p></div>
        </div>         
      </div>
@@ -1436,20 +1436,21 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
-<p><strong>Core</strong> - Management of spotting logistics, that can be activated and deactivated upon command.</p>
+<p><strong>Core</strong> - Laser and infrared marking of units and coordinates, which can be switched on and off on command.</p>
 
     
 
 <hr/>
 
-<p>SPOT implements the DCS Spot class functionality, but adds additional luxury to be able to:</p>
+<p>SPOT wraps the DCS Spot class and adds:</p>
 
 <ul>
-    <li>Spot for a defined duration.</li>
-    <li>Updates of laser spot position every 0.2 seconds for moving targets.</li>
-    <li>Wiggle the spot at the target.</li>
-    <li>Provide a <a href="Wrapper.Unit.html">Wrapper.Unit</a> as a target, instead of a point.</li>
-    <li>Implement a status machine, LaseOn, LaseOff.</li>
+    <li>Lasing for a defined duration.</li>
+    <li>Periodic position updates and checks for loss of the source or target.</li>
+    <li>A slight wiggle of the infrared spot at the target.</li>
+    <li>A <a href="Wrapper.Unit.html">Wrapper.Unit</a> or <a href="Wrapper.Static.html">Wrapper.Static</a> as target, or a <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>.</li>
+    <li>Automatic switch off when the target or the lasing unit is destroyed or removed.</li>
+    <li>A state machine with the events LaseOn, LaseOnCoordinate, LaseOff and Destroyed.</li>
 </ul>
 
 <hr/>
@@ -1479,11 +1480,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>SPOT</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Implements the target spotting or marking functionality, but adds additional luxury to be able to:</p>
-
-<ul>
-    <li>Mark targets for a defined duration.</li>
-</ul>
+<p>Laser and infrared marking of a unit, static or coordinate by a lasing unit.</p>
 </td>
       </tr>
     </table>
@@ -1494,51 +1491,76 @@
     <a href="##(SPOT)">#SPOT</a>
 <a id="SPOT" ><strong>SPOT</strong></a>
     
-<p>Implements the target spotting or marking functionality, but adds additional luxury to be able to:</p>
-
-<ul>
-    <li>Mark targets for a defined duration.</li>
-</ul>
+<p>Laser and infrared marking of a unit, static or coordinate by a lasing unit.</p>
 
     
-<ul>
-    <li>Updates of laser spot position every 0.25 seconds for moving targets.</li>
-    <li>Wiggle the spot at the target.</li>
-    <li>Provide a <a href="Wrapper.Unit.html">Wrapper.Unit</a> as a target, instead of a point.</li>
-    <li>Implement a status machine, LaseOn, LaseOff.</li>
-</ul>
+
+<p>A SPOT creates two DCS spots from the lasing unit (the "recce") to the target: an infrared spot, visible with night vision
+and slightly wiggling around the target, and a laser spot with a laser code for laser guided weapons and laser trackers.
+For a unit or static target, the laser aims 1 m above the target and the infrared spot moves around that point.
+For a coordinate target, the laser aims at the supplied point.
+SPOT schedules the first update after 1 second and subsequent updates every 0.2 seconds.</p>
 
 <h2>1. SPOT constructor</h2>
 
 <ul>
-    <li><a href="##(SPOT).New">SPOT.New</a>(): Creates a new SPOT object.</li>
+    <li><a href="##(SPOT).New">SPOT.New</a>(Recce): Creates a new SPOT object for the lasing unit. The SPOT starts in state <strong>Off</strong>.</li>
 </ul>
 
-<h2>2. SPOT is a FSM</h2>
+<p>Instead of using SPOT directly, a <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a> can lase with
+<a href="Wrapper.Positionable.html##(POSITIONABLE).LaseUnit">Wrapper.Positionable#POSITIONABLE.LaseUnit</a>(), <a href="Wrapper.Positionable.html##(POSITIONABLE).LaseCoordinate">Wrapper.Positionable#POSITIONABLE.LaseCoordinate</a>() and <a href="Wrapper.Positionable.html##(POSITIONABLE).LaseOff">Wrapper.Positionable#POSITIONABLE.LaseOff</a>().</p>
 
-<p><img src="" alt="Process"/></p>
+<h2>2. SPOT is a FSM</h2>
 
 <h3>2.1 SPOT States</h3>
 
 <ul>
-    <li><strong>Off</strong>: Lasing is switched off.</li>
+    <li><strong>Off</strong>: Lasing is switched off. This is the start state.</li>
     <li><strong>On</strong>: Lasing is switched on.</li>
-    <li><strong>Destroyed</strong>: Target is destroyed.</li>
+    <li><strong>Destroyed</strong>: The state entered when SPOT signals target loss.</li>
 </ul>
 
 <h3>2.2 SPOT Events</h3>
 
 <ul>
-    <li>**<a href="##(SPOT).LaseOn">SPOT.LaseOn</a>(Target, LaserCode, Duration)**: Lase to a target.</li>
-    <li>**<a href="##(SPOT).LaseOff">SPOT.LaseOff</a>()**: Stop lasing the target.</li>
-    <li>**<a href="##(SPOT).Lasing">SPOT.Lasing</a>()**: Target is being lased.</li>
-    <li>**<a href="##(SPOT).Destroyed">SPOT.Destroyed</a>()**: Triggered when target is destroyed.</li>
+    <li>**<a href="##(SPOT).LaseOn">SPOT.LaseOn</a>(Target, LaserCode, Duration)**: Lase a unit or static. Off -> On.</li>
+    <li>**<a href="##(SPOT).LaseOnCoordinate">SPOT.LaseOnCoordinate</a>(Coordinate, LaserCode, Duration)**: Lase a coordinate. Off -> On.</li>
+    <li>**<a href="##(SPOT).LaseOff">SPOT.LaseOff</a>()**: Stop lasing and destroy the spots. On or Destroyed -> Off.</li>
+    <li>**<a href="##(SPOT).Lasing">SPOT.Lasing</a>()**: Updates the spots and checks whether the source and target are still available. On -> On.</li>
+    <li>**<a href="##(SPOT).Destroyed">SPOT.Destroyed</a>()**: Signals the loss of a unit or static target. When SPOT detects that loss, it requests <code>LaseOff</code> after this event.</li>
 </ul>
 
-<h2>3. Check if a Target is being lased</h2>
+<p>Both start events require a numeric laser code, such as 1688. The optional duration in seconds sets the time limit.
+A start requires a live source and either a live unit or static target or a coordinate, depending on the event.
+A running SPOT must be switched off before it can start again.</p>
 
-<p>The method <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>() indicates whether lasing is on or off.</p>
+<p>SPOT requests <code>LaseOff</code> when the duration expires or when the source or a unit or static target dies or is removed.
+When a stop succeeds, SPOT destroys both spots, cancels the pending duration and update calls, and unsubscribes from <code>Dead</code>.
+A mission callback can veto the stop by returning false from <a href="##(SPOT).OnBeforeLaseOff">SPOT.OnBeforeLaseOff</a>().</p>
 
+<h2>3. Start position of the spots</h2>
+
+<p>By default, the spots start 2 m above the source's origin for unit or static targets and 1 m above it for coordinates.
+<a href="##(SPOT).SetRelativeStartPosition">SPOT.SetRelativeStartPosition</a>() sets another start position, e.g. the position of the optics, for both kinds of targets.</p>
+
+<h2>4. Check if a Target is being lased</h2>
+
+<p>Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>() to check whether lasing has started and is still active.</p>
+
+
+      <h3><strong>Usage:</strong></h3>
+    <pre class="example"><code>     -- Lase a target unit with code 1688 for 60 seconds.
+     local Recce = UNIT:FindByName( "JTAC" )
+     local Spot = SPOT:New( Recce )
+
+     -- React when the target is destroyed or removed.
+     function Spot:OnAfterDestroyed( From, Event, To )
+       MESSAGE:New( "Target lost", 10 ):ToAll()
+     end
+
+     Spot:LaseOn( UNIT:FindByName( "Target" ), 1688, 60 )
+     -- To stop early, call Spot:LaseOff().
+</code></pre>
 
 </div>
 
@@ -1557,27 +1579,33 @@
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).ClassName">SPOT.ClassName</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Name of the class.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).Destroyed">SPOT:Destroyed()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Destroyed Trigger for SPOT</p>
+<p>Destroyed Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).IsLasing">SPOT:IsLasing()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if the SPOT is lasing</p>
+<p>Check if the SPOT is lasing.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).LaseOff">SPOT:LaseOff()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOff Trigger for SPOT</p>
+<p>LaseOff Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).LaseOn">SPOT:LaseOn(Target, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOn Trigger for SPOT</p>
+<p>LaseOn Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1595,11 +1623,23 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).LaserCode">SPOT.LaserCode</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Laser code assigned when creating the spots.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).Lasing">SPOT.Lasing</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).Lasing">SPOT:Lasing()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Updates the spot position and schedules the next update in 0.2 seconds while lasing is active.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).LasingActive">SPOT.LasingActive</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>True after both spots have been created and until lasing stops. Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>().</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).LasingScheduleID">SPOT.LasingScheduleID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -1613,47 +1653,53 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterDestroyed">SPOT:OnAfterDestroyed(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Destroyed Handler OnAfter for SPOT</p>
+<p>Runs after the Destroyed transition.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLaseOff">SPOT:OnAfterLaseOff(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOff Handler OnAfter for SPOT</p>
+<p>LaseOff Handler OnAfter for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLaseOn">SPOT:OnAfterLaseOn(From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLaseOn">SPOT:OnAfterLaseOn(From, Event, To, Target, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOn Handler OnAfter for SPOT</p>
+<p>Runs after the LaseOn transition is accepted.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLaseOnCoordinate">SPOT:OnAfterLaseOnCoordinate(From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLaseOnCoordinate">SPOT:OnAfterLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOnCoordinate Handler OnAfter for SPOT.</p>
+<p>Runs after the LaseOnCoordinate transition is accepted.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnAfterLasing">SPOT:OnAfterLasing(From, Event, To)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Runs after a Lasing event, including one that detects a lost source or target and stops the run.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeDestroyed">SPOT:OnBeforeDestroyed(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Destroyed Handler OnBefore for SPOT</p>
+<p>Destroyed Handler OnBefore for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeLaseOff">SPOT:OnBeforeLaseOff(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOff Handler OnBefore for SPOT</p>
+<p>Runs before a manual or automatic LaseOff transition.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeLaseOn">SPOT:OnBeforeLaseOn(From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeLaseOn">SPOT:OnBeforeLaseOn(From, Event, To, Target, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOn Handler OnBefore for SPOT</p>
+<p>LaseOn Handler OnBefore for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeLaseOnCoordinate">SPOT:OnBeforeLaseOnCoordinate(From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnBeforeLaseOnCoordinate">SPOT:OnBeforeLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>LaseOnCoordinate Handler OnBefore for SPOT.</p>
 </td>
@@ -1661,19 +1707,19 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).OnEventDead">SPOT:OnEventDead(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Handle the Dead event of the target or the lasing unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).Recce">SPOT.Recce</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The unit, client or static that is lasing.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).RecceName">SPOT.RecceName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Name of the lasing object.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1685,61 +1731,85 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).SetRelativeStartPosition">SPOT:SetRelativeStartPosition(position)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set laser start position relative to the lasing unit.</p>
+<p>Sets the start position of both spots for subsequent calls to <a href="##(SPOT).LaseOn">SPOT.LaseOn</a>() and <a href="##(SPOT).LaseOnCoordinate">SPOT.LaseOnCoordinate</a>().</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).SpotIR">SPOT.SpotIR</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The DCS infrared spot while lasing.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).SpotLaser">SPOT.SpotLaser</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The DCS laser spot while lasing.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).Target">SPOT.Target</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The unit or static being lased, or nil when lasing a coordinate or when off.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).TargetCoord">SPOT.TargetCoord</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The coordinate being lased, or nil when lasing a unit or static or when off.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).TargetName">SPOT.TargetName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Name of the target unit or static, or nil.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT)._IsRecceAlive">SPOT:_IsRecceAlive()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check if the lasing unit is alive.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT)._ScheduleLasing">SPOT:_ScheduleLasing(Delay)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule the next position update (Lasing event).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT)._StartLasing">SPOT:_StartLasing(Vec3, RelativePosition, LaserCode, Duration)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Create the IR and laser spots and start the updates of their position.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).__Destroyed">SPOT:__Destroyed(Delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Destroyed Asynchronous Trigger for SPOT</p>
+<p>Destroyed Asynchronous Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).__LaseOff">SPOT:__LaseOff(Delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOff Asynchronous Trigger for SPOT</p>
+<p>LaseOff Asynchronous Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).__LaseOn">SPOT:__LaseOn(Delay, Target, LaserCode, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>LaseOn Asynchronous Trigger for SPOT</p>
+<p>LaseOn Asynchronous Trigger for SPOT.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).__LaseOnCoordinate">SPOT:__LaseOnCoordinate(Delay, Coordinate, LaserCode, Duration)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>LaseOnCoordinate Asynchronous Trigger for SPOT.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).onafterLaseOff">SPOT:onafterLaseOff(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Destroys the spots, removes pending calls and the Dead subscription, and clears the target.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1757,13 +1827,25 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).onafterLasing">SPOT:onafterLasing(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Updates the spot positions and schedules the next update.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).onbeforeLaseOn">SPOT:onbeforeLaseOn(From, Event, To, Target, LaserCode, Duration)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On before LaseOn event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).onbeforeLaseOnCoordinate">SPOT:onbeforeLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On before LaseOnCoordinate event.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SPOT).relstartpos">SPOT.relstartpos</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Start position of the spots relative to the lasing object, set by <a href="##(SPOT).SetRelativeStartPosition">SPOT.SetRelativeStartPosition</a>().</p>
 </td>
           </tr>
         </table>
@@ -2698,6 +2780,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #string
+<a id="#(SPOT).ClassName" ><strong>SPOT.ClassName</strong></a>
+    
+<p>Name of the class.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     
 <a id="#(SPOT).LaseScheduler" ><strong>SPOT.LaseScheduler</strong></a>
     
@@ -2709,10 +2802,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPOT).LaserCode" ><strong>SPOT.LaserCode</strong></a>
     
-
+<p>Laser code assigned when creating the spots.</p>
 
 </div>
 
@@ -2721,9 +2814,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(SPOT).Lasing" ><strong>SPOT.Lasing</strong></a>
+<a id="#(SPOT).LasingActive" ><strong>SPOT.LasingActive</strong></a>
     
-
+<p>True after both spots have been created and until lasing stops. Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>().</p>
 
 </div>
 
@@ -2731,10 +2824,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
 <a id="#(SPOT).Recce" ><strong>SPOT.Recce</strong></a>
     
-
+<p>The unit, client or static that is lasing.</p>
 
 </div>
 
@@ -2742,10 +2835,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).RecceName" ><strong>SPOT.RecceName</strong></a>
     
-
+<p>Name of the lasing object.</p>
 
 </div>
 
@@ -2764,10 +2857,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotIR" ><strong>SPOT.SpotIR</strong></a>
     
-
+<p>The DCS infrared spot while lasing.</p>
 
 </div>
 
@@ -2775,10 +2868,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotLaser" ><strong>SPOT.SpotLaser</strong></a>
     
-
+<p>The DCS laser spot while lasing.</p>
 
 </div>
 
@@ -2786,10 +2879,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+<a id="#(SPOT).Target" ><strong>SPOT.Target</strong></a>
     
+<p>The unit or static being lased, or nil when lasing a coordinate or when off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
 <a id="#(SPOT).TargetCoord" ><strong>SPOT.TargetCoord</strong></a>
     
-
+<p>The coordinate being lased, or nil when lasing a unit or static or when off.</p>
 
 </div>
 
@@ -2797,10 +2901,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).TargetName" ><strong>SPOT.TargetName</strong></a>
     
+<p>Name of the target unit or static, or nil.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+<a id="#(SPOT).relstartpos" ><strong>SPOT.relstartpos</strong></a>
+    
+<p>Start position of the spots relative to the lasing object, set by <a href="##(SPOT).SetRelativeStartPosition">SPOT.SetRelativeStartPosition</a>().</p>
 
 </div>
 
@@ -2814,7 +2929,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).Destroyed" ><strong>SPOT:Destroyed()</strong></a></h2>
 </div>
     
-<p>Destroyed Trigger for SPOT</p>
+<p>Destroyed Trigger for SPOT.</p>
+
+    
+<p>Used internally when the target was destroyed or removed.</p>
 
 <div id= "#Functions##Destroyed" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2833,7 +2951,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).IsLasing" ><strong>SPOT:IsLasing()</strong></a></h2>
 </div>
     
-<p>Check if the SPOT is lasing</p>
+<p>Check if the SPOT is lasing.</p>
 
 <div id= "#Functions##IsLasing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2848,7 +2966,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>true if it is lasing</p>
+<p>True after both spots have been created and until lasing stops.</p>
 
       </div>
     </div>
@@ -2863,7 +2981,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).LaseOff" ><strong>SPOT:LaseOff()</strong></a></h2>
 </div>
     
-<p>LaseOff Trigger for SPOT</p>
+<p>LaseOff Trigger for SPOT.</p>
+
+    
+<p>Stop lasing and destroy the spots.</p>
 
 <div id= "#Functions##LaseOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2882,7 +3003,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).LaseOn" ><strong>SPOT:LaseOn(Target, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>LaseOn Trigger for SPOT</p>
+<p>LaseOn Trigger for SPOT.</p>
+
+    
+<p>Lase a unit or static.</p>
 
 <div id= "#Functions##LaseOn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2899,7 +3023,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The unit or static to lase.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -2924,7 +3050,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
 
           </div>
         </div>
@@ -2940,6 +3066,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </div>
     
 <p>LaseOnCoordinate Trigger for SPOT.</p>
+
+    
+<p>Lase a coordinate.</p>
 
 <div id= "#Functions##LaseOnCoordinate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2983,10 +3112,29 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
 
           </div>
         </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).Lasing" ><strong>SPOT:Lasing()</strong></a></h2>
+</div>
+    
+<p>Updates the spot position and schedules the next update in 0.2 seconds while lasing is active.</p>
+
+<div id= "#Functions##Lasing" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
 </div>
 
 </div>
@@ -3010,13 +3158,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
             <strong><strong>Recce</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Unit that is lasing</p>
+<p>Unit, client or static that is lasing.</p>
 
           </div>
         </div>
@@ -3027,7 +3175,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>The new SPOT object in state <strong>Off</strong>.</p>
 
       </div>
     </div>
@@ -3042,7 +3190,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).OnAfterDestroyed" ><strong>SPOT:OnAfterDestroyed(From, Event, To)</strong></a></h2>
 </div>
     
-<p>Destroyed Handler OnAfter for SPOT</p>
+<p>Runs after the Destroyed transition.</p>
+
+    
+<p>When SPOT detects target loss, it requests LaseOff after this callback.</p>
 
 <div id= "#Functions##OnAfterDestroyed" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3059,7 +3210,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3070,7 +3223,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3081,7 +3236,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
 </div>
@@ -3095,7 +3252,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).OnAfterLaseOff" ><strong>SPOT:OnAfterLaseOff(From, Event, To)</strong></a></h2>
 </div>
     
-<p>LaseOff Handler OnAfter for SPOT</p>
+<p>LaseOff Handler OnAfter for SPOT.</p>
+
+    
+<p>Called when lasing has stopped and the spots are destroyed.</p>
 
 <div id= "#Functions##OnAfterLaseOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3112,7 +3272,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3123,7 +3285,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3134,7 +3298,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
 </div>
@@ -3145,10 +3311,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).OnAfterLaseOn" ><strong>SPOT:OnAfterLaseOn(From, Event, To)</strong></a></h2>
+<h2><a id="#(SPOT).OnAfterLaseOn" ><strong>SPOT:OnAfterLaseOn(From, Event, To, Target, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>LaseOn Handler OnAfter for SPOT</p>
+<p>Runs after the LaseOn transition is accepted.</p>
+
+    
+<p>Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>() to check whether the start succeeded.</p>
 
 <div id= "#Functions##OnAfterLaseOn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3165,7 +3334,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3176,7 +3347,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3187,7 +3360,48 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+            <strong><strong>Target</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The unit or static to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
           </div>
         </div>
 </div>
@@ -3198,10 +3412,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).OnAfterLaseOnCoordinate" ><strong>SPOT:OnAfterLaseOnCoordinate(From, Event, To)</strong></a></h2>
+<h2><a id="#(SPOT).OnAfterLaseOnCoordinate" ><strong>SPOT:OnAfterLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>LaseOnCoordinate Handler OnAfter for SPOT.</p>
+<p>Runs after the LaseOnCoordinate transition is accepted.</p>
+
+    
+<p>Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>() to check whether the start succeeded.</p>
 
 <div id= "#Functions##OnAfterLaseOnCoordinate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3218,7 +3435,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3229,7 +3448,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3240,7 +3461,107 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coordinate to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).OnAfterLasing" ><strong>SPOT:OnAfterLasing(From, Event, To)</strong></a></h2>
+</div>
+    
+<p>Runs after a Lasing event, including one that detects a lost source or target and stops the run.</p>
+
+<div id= "#Functions##OnAfterLasing" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>To state.</p>
+
           </div>
         </div>
 </div>
@@ -3254,7 +3575,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).OnBeforeDestroyed" ><strong>SPOT:OnBeforeDestroyed(From, Event, To)</strong></a></h2>
 </div>
     
-<p>Destroyed Handler OnBefore for SPOT</p>
+<p>Destroyed Handler OnBefore for SPOT.</p>
 
 <div id= "#Functions##OnBeforeDestroyed" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3271,7 +3592,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3282,7 +3605,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3293,7 +3618,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3303,7 +3630,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>If false, the transition is cancelled.</p>
 
       </div>
     </div>
@@ -3318,7 +3645,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).OnBeforeLaseOff" ><strong>SPOT:OnBeforeLaseOff(From, Event, To)</strong></a></h2>
 </div>
     
-<p>LaseOff Handler OnBefore for SPOT</p>
+<p>Runs before a manual or automatic LaseOff transition.</p>
+
+    
+<p>Return false to veto the stop.</p>
 
 <div id= "#Functions##OnBeforeLaseOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3335,7 +3665,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3346,7 +3678,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3357,7 +3691,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3367,7 +3703,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>If false, the transition is cancelled.</p>
 
       </div>
     </div>
@@ -3379,10 +3715,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).OnBeforeLaseOn" ><strong>SPOT:OnBeforeLaseOn(From, Event, To)</strong></a></h2>
+<h2><a id="#(SPOT).OnBeforeLaseOn" ><strong>SPOT:OnBeforeLaseOn(From, Event, To, Target, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>LaseOn Handler OnBefore for SPOT</p>
+<p>LaseOn Handler OnBefore for SPOT.</p>
+
+    
+<p>Return false to cancel the start.</p>
 
 <div id= "#Functions##OnBeforeLaseOn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3399,7 +3738,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3410,7 +3751,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3421,7 +3764,48 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+            <strong><strong>Target</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The unit or static to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3431,7 +3815,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>If false, the transition is cancelled.</p>
 
       </div>
     </div>
@@ -3443,10 +3827,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).OnBeforeLaseOnCoordinate" ><strong>SPOT:OnBeforeLaseOnCoordinate(From, Event, To)</strong></a></h2>
+<h2><a id="#(SPOT).OnBeforeLaseOnCoordinate" ><strong>SPOT:OnBeforeLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</strong></a></h2>
 </div>
     
 <p>LaseOnCoordinate Handler OnBefore for SPOT.</p>
+
+    
+<p>Return false to cancel the start.</p>
 
 <div id= "#Functions##OnBeforeLaseOnCoordinate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3463,7 +3850,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3474,7 +3863,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3485,7 +3876,48 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coordinate to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3495,7 +3927,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>If false, the transition is cancelled.</p>
 
       </div>
     </div>
@@ -3510,7 +3942,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).OnEventDead" ><strong>SPOT:OnEventDead(EventData)</strong></a></h2>
 </div>
     
+<p>Handle the Dead event of the target or the lasing unit.</p>
 
+    
+<p>A dead target triggers Destroyed and LaseOff, a dead lasing unit triggers LaseOff.</p>
 
 <div id= "#Functions##OnEventDead" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3527,9 +3962,22 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event data.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(SPOT)">#SPOT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -3541,7 +3989,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).SetRelativeStartPosition" ><strong>SPOT:SetRelativeStartPosition(position)</strong></a></h2>
 </div>
     
-<p>Set laser start position relative to the lasing unit.</p>
+<p>Sets the start position of both spots for subsequent calls to <a href="##(SPOT).LaseOn">SPOT.LaseOn</a>() and <a href="##(SPOT).LaseOnCoordinate">SPOT.LaseOnCoordinate</a>().</p>
+
+    
+<p>If this method has never been called, the defaults are <code>{ x = 0, y = 2, z = 0 }</code> for unit or static targets and
+<code>{ x = 0, y = 1, z = 0 }</code> for coordinates.</p>
 
 <div id= "#Functions##SetRelativeStartPosition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3553,13 +4005,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
             <strong><strong>position</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Start position of the laser relative to the lasing unit. Default is { x = 0, y = 2, z = 0 }</p>
+<p>(Optional) Offset in meters in the source's body frame with x forward, y up and z right.
+Passing nil sets <code>{ x = 0, y = 2, z = 0 }</code> for both target types.</p>
 
           </div>
         </div>
@@ -3586,12 +4039,45 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).__Destroyed" ><strong>SPOT:__Destroyed(Delay)</strong></a></h2>
+<h2><a id="#(SPOT)._IsRecceAlive" ><strong>SPOT:_IsRecceAlive()</strong></a></h2>
 </div>
     
-<p>Destroyed Asynchronous Trigger for SPOT</p>
+<p>Check if the lasing unit is alive.</p>
 
-<div id= "#Functions##__Destroyed" class="w3-show w3-white">
+<div id= "#Functions##_IsRecceAlive" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If true, the lasing unit is alive.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT)._ScheduleLasing" ><strong>SPOT:_ScheduleLasing(Delay)</strong></a></h2>
+</div>
+    
+<p>Schedule the next position update (Lasing event).</p>
+
+    
+<p>Replaces an update that is still scheduled, so that only one update loop runs.</p>
+
+<div id= "#Functions##_ScheduleLasing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
    <div class="w3-margin-left">
@@ -3606,7 +4092,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Delay in seconds.</p>
+
           </div>
         </div>
 </div>
@@ -3617,43 +4105,15 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SPOT).__LaseOff" ><strong>SPOT:__LaseOff(Delay)</strong></a></h2>
+<h2><a id="#(SPOT)._StartLasing" ><strong>SPOT:_StartLasing(Vec3, RelativePosition, LaserCode, Duration)</strong></a></h2>
 </div>
     
-<p>LaseOff Asynchronous Trigger for SPOT</p>
+<p>Create the IR and laser spots and start the updates of their position.</p>
 
-<div id= "#Functions##__LaseOff" class="w3-show w3-white">
-  <div class="w3-container w3-white" id="functiontype">
-   <h2><strong>Defined in:</strong></h2>
-   <div class="w3-margin-left">
-<p>SPOT</p>
-</div>
-    <h2><strong>Parameter:</strong></h2>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>Delay</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
-          </div>
-        </div>
-</div>
-
-</div>
-</div>
-
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-<div class="w3-theme-l2">
-<h2><a id="#(SPOT).__LaseOn" ><strong>SPOT:__LaseOn(Delay, Target, LaserCode, Duration)</strong></a></h2>
-</div>
     
-<p>LaseOn Asynchronous Trigger for SPOT</p>
+<p>If the lasing unit or the target point is not available anymore, lasing is switched off again.</p>
 
-<div id= "#Functions##__LaseOn" class="w3-show w3-white">
+<div id= "#Functions##_StartLasing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
    <div class="w3-margin-left">
@@ -3663,23 +4123,27 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #number
-            <strong><strong>Delay</strong></strong>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>Vec3</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Point the spots are pointing at, or nil if the target is not available anymore.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
-            <strong><strong>Target</strong></strong>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>RelativePosition</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Start position of the spots relative to the lasing unit.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3704,7 +4168,226 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Duration of lasing in seconds.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).__Destroyed" ><strong>SPOT:__Destroyed(Delay)</strong></a></h2>
+</div>
+    
+<p>Destroyed Asynchronous Trigger for SPOT.</p>
+
+<div id= "#Functions##__Destroyed" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).__LaseOff" ><strong>SPOT:__LaseOff(Delay)</strong></a></h2>
+</div>
+    
+<p>LaseOff Asynchronous Trigger for SPOT.</p>
+
+    
+<p>Stop lasing and destroy the spots.</p>
+
+<div id= "#Functions##__LaseOff" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).__LaseOn" ><strong>SPOT:__LaseOn(Delay, Target, LaserCode, Duration)</strong></a></h2>
+</div>
+    
+<p>LaseOn Asynchronous Trigger for SPOT.</p>
+
+    
+<p>Lase a unit or static.</p>
+
+<div id= "#Functions##__LaseOn" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+            <strong><strong>Target</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The unit or static to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).__LaseOnCoordinate" ><strong>SPOT:__LaseOnCoordinate(Delay, Coordinate, LaserCode, Duration)</strong></a></h2>
+</div>
+    
+<p>LaseOnCoordinate Asynchronous Trigger for SPOT.</p>
+
+    
+<p>Lase a coordinate.</p>
+
+<div id= "#Functions##__LaseOnCoordinate" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coordinate to lase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Time limit in seconds. Omit for no time limit.</p>
 
           </div>
         </div>
@@ -3719,7 +4402,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).onafterLaseOff" ><strong>SPOT:onafterLaseOff(From, Event, To)</strong></a></h2>
 </div>
     
-
+<p>Destroys the spots, removes pending calls and the Dead subscription, and clears the target.</p>
 
 <div id= "#Functions##onafterLaseOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3731,31 +4414,40 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>From</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Event</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>To</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -3795,31 +4487,40 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>From</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Event</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>To</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3831,7 +4532,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Unit that is being lased.</p>
+<p>Unit or static that is being lased.</p>
 
           </div>
         </div>
@@ -3857,10 +4558,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Duration of lasing in seconds.</p>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(SPOT)">#SPOT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -3887,31 +4599,40 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>From</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Event</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>To</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
@@ -3949,10 +4670,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Duration of lasing in seconds.</p>
+<p>(Optional) Duration of lasing in seconds.</p>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(SPOT)">#SPOT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -3964,7 +4696,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SPOT).onafterLasing" ><strong>SPOT:onafterLasing(From, Event, To)</strong></a></h2>
 </div>
     
+<p>Updates the spot positions and schedules the next update.</p>
 
+    
+<p>Requests LaseOff if the source or a unit or static target is no longer available.</p>
 
 <div id= "#Functions##onafterLasing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3976,33 +4711,277 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>From</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>From state.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Event</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>To</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>To state.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(SPOT)">#SPOT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).onbeforeLaseOn" ><strong>SPOT:onbeforeLaseOn(From, Event, To, Target, LaserCode, Duration)</strong></a></h2>
+</div>
+    
+<p>On before LaseOn event.</p>
+
+    
+<p>Rejects lasing if the lasing unit or the target is not alive, or if the laser code is not a number.</p>
+
+<div id= "#Functions##onbeforeLaseOn" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+            <strong><strong>Target</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Unit or static that is being lased.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If false, lasing is not started.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SPOT).onbeforeLaseOnCoordinate" ><strong>SPOT:onbeforeLaseOnCoordinate(From, Event, To, Coordinate, LaserCode, Duration)</strong></a></h2>
+</div>
+    
+<p>On before LaseOnCoordinate event.</p>
+
+    
+<p>Rejects lasing if the lasing unit is not alive, no coordinate is given, or the laser code is not a number.</p>
+
+<div id= "#Functions##onbeforeLaseOnCoordinate" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SPOT</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The coordinate at which the laser is pointing.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LaserCode</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Laser code.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Duration of lasing in seconds.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If false, lasing is not started.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -4011,6 +4990,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(SPOT).ClassName" ><strong>SPOT.ClassName</strong></a>
+    
+<p>Name of the class.</p>
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -4025,10 +5015,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPOT).LaserCode" ><strong>SPOT.LaserCode</strong></a>
     
-
+<p>Laser code assigned when creating the spots.</p>
 
 </div>
 
@@ -4037,9 +5027,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(SPOT).Lasing" ><strong>SPOT.Lasing</strong></a>
+<a id="#(SPOT).LasingActive" ><strong>SPOT.LasingActive</strong></a>
     
-
+<p>True after both spots have been created and until lasing stops. Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>().</p>
 
 </div>
 
@@ -4047,10 +5037,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
 <a id="#(SPOT).Recce" ><strong>SPOT.Recce</strong></a>
     
-
+<p>The unit, client or static that is lasing.</p>
 
 </div>
 
@@ -4058,10 +5048,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).RecceName" ><strong>SPOT.RecceName</strong></a>
     
-
+<p>Name of the lasing object.</p>
 
 </div>
 
@@ -4080,10 +5070,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotIR" ><strong>SPOT.SpotIR</strong></a>
     
-
+<p>The DCS infrared spot while lasing.</p>
 
 </div>
 
@@ -4091,10 +5081,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotLaser" ><strong>SPOT.SpotLaser</strong></a>
     
-
+<p>The DCS laser spot while lasing.</p>
 
 </div>
 
@@ -4102,10 +5092,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+<a id="#(SPOT).Target" ><strong>SPOT.Target</strong></a>
     
+<p>The unit or static being lased, or nil when lasing a coordinate or when off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
 <a id="#(SPOT).TargetCoord" ><strong>SPOT.TargetCoord</strong></a>
     
-
+<p>The coordinate being lased, or nil when lasing a unit or static or when off.</p>
 
 </div>
 
@@ -4113,10 +5114,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).TargetName" ><strong>SPOT.TargetName</strong></a>
     
+<p>Name of the target unit or static, or nil.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+<a id="#(SPOT).relstartpos" ><strong>SPOT.relstartpos</strong></a>
+    
+<p>Start position of the spots relative to the lasing object, set by <a href="##(SPOT).SetRelativeStartPosition">SPOT.SetRelativeStartPosition</a>().</p>
 
 </div>
 
@@ -5602,6 +6614,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #string
+<a id="#(SPOT).ClassName" ><strong>SPOT.ClassName</strong></a>
+    
+<p>Name of the class.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     
 <a id="#(SPOT).LaseScheduler" ><strong>SPOT.LaseScheduler</strong></a>
     
@@ -5613,10 +6636,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(SPOT).LaserCode" ><strong>SPOT.LaserCode</strong></a>
     
-
+<p>Laser code assigned when creating the spots.</p>
 
 </div>
 
@@ -5625,9 +6648,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(SPOT).Lasing" ><strong>SPOT.Lasing</strong></a>
+<a id="#(SPOT).LasingActive" ><strong>SPOT.LasingActive</strong></a>
     
-
+<p>True after both spots have been created and until lasing stops. Use <a href="##(SPOT).IsLasing">SPOT.IsLasing</a>().</p>
 
 </div>
 
@@ -5635,10 +6658,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
 <a id="#(SPOT).Recce" ><strong>SPOT.Recce</strong></a>
     
-
+<p>The unit, client or static that is lasing.</p>
 
 </div>
 
@@ -5646,10 +6669,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).RecceName" ><strong>SPOT.RecceName</strong></a>
     
-
+<p>Name of the lasing object.</p>
 
 </div>
 
@@ -5668,10 +6691,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotIR" ><strong>SPOT.SpotIR</strong></a>
     
-
+<p>The DCS infrared spot while lasing.</p>
 
 </div>
 
@@ -5679,10 +6702,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="DCS.html##(Spot)">DCS#Spot</a>
 <a id="#(SPOT).SpotLaser" ><strong>SPOT.SpotLaser</strong></a>
     
-
+<p>The DCS laser spot while lasing.</p>
 
 </div>
 
@@ -5690,10 +6713,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+<a id="#(SPOT).Target" ><strong>SPOT.Target</strong></a>
     
+<p>The unit or static being lased, or nil when lasing a coordinate or when off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
 <a id="#(SPOT).TargetCoord" ><strong>SPOT.TargetCoord</strong></a>
     
-
+<p>The coordinate being lased, or nil when lasing a unit or static or when off.</p>
 
 </div>
 
@@ -5701,10 +6735,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(SPOT).TargetName" ><strong>SPOT.TargetName</strong></a>
     
+<p>Name of the target unit or static, or nil.</p>
 
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+<a id="#(SPOT).relstartpos" ><strong>SPOT.relstartpos</strong></a>
+    
+<p>Start position of the spots relative to the lasing object, set by <a href="##(SPOT).SetRelativeStartPosition">SPOT.SetRelativeStartPosition</a>().</p>
 
 </div>
 
