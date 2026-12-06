@@ -1701,7 +1701,7 @@ Use the following Zone validation methods on the group:</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).CalculateThreatLevelA2G">GROUP:CalculateThreatLevelA2G()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Calculate the maxium A2G threat level of the Group.</p>
+<p>Calculate the maxium threat level of the Group.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1925,7 +1925,7 @@ amount of fuel in the group.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).GetHeading">GROUP:GetHeading(DCSGroup, Units)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Returns the mean heading of every UNIT in the GROUP in degrees</p>
+<p>Returns the mean heading of every alive UNIT in the GROUP in degrees.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2382,6 +2382,12 @@ amount of fuel in the group.</p>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).OnReSpawn">GROUP:OnReSpawn(ReSpawnFunction)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set a function that is called after the group was respawned by <a href="Core.Spawn.html##(SPAWN).ReSpawn">Core.Spawn#SPAWN.ReSpawn</a>.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).ReSpawnFunction">GROUP.ReSpawnFunction</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -5688,6 +5694,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="##(GROUP.Takeoff)">#GROUP.Takeoff</a>
 <a id="#(GROUP).Takeoff" ><strong>GROUP.Takeoff</strong></a>
     
@@ -5734,7 +5751,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds, before the group is activated.</p>
+<p>(Optional) Delay in seconds, before the group is activated.</p>
 
           </div>
         </div>
@@ -5793,7 +5810,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(GROUP).CalculateThreatLevelA2G" ><strong>GROUP:CalculateThreatLevelA2G()</strong></a></h2>
 </div>
     
-<p>Calculate the maxium A2G threat level of the Group.</p>
+<p>Calculate the maxium threat level of the Group.</p>
+
+    
+<p>Same as <a href="##(GROUP).GetThreatLevel">GROUP.GetThreatLevel</a>.</p>
 
 <div id= "#Functions##CalculateThreatLevelA2G" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6075,7 +6095,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds, before the group is activated.</p>
+<p>(Optional) Delay in seconds, before the group is deactivated.</p>
 
           </div>
         </div>
@@ -6256,7 +6276,7 @@ Ship:Destroy( false ) -- Don't generate an event upon destruction.
       </div>
       <div class="w3-half">
         
-<p>The GROUP.</p>
+<p>The GROUP or #nil if not found.</p>
 
       </div>
     </div>
@@ -6662,6 +6682,10 @@ Ship:Destroy( false ) -- Don't generate an event upon destruction.
 </div>
     
 <p>Get the bounding box of the group combining UNIT:GetBoundingBox() units.</p>
+
+    
+<p><strong>Note:</strong> The unit bounding boxes are given in the local coordinate system of each unit (relative to the unit's origin).
+Hence, the result is the envelope of all unit boxes (i.e. the size of the largest unit in each direction) and <strong>not</strong> the extent of the group formation on the map.</p>
 
 <div id= "#Functions##GetBoundingBox" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7358,7 +7382,7 @@ amount of fuel in the group.</p>
         </div>
         <div class="w3-half">
           
-<p>The fuel state of the unit with the least amount of fuel.</p>
+<p>The relative fuel state of the unit with the least amount of fuel. 0 if the group does not exist or no unit is alive.</p>
 
         </div>
         <div class="w3-half">
@@ -7366,7 +7390,7 @@ amount of fuel in the group.</p>
         </div>
         <div class="w3-half">
           
-<p>reference to #Unit object for further processing.</p>
+<p>reference to #Unit object for further processing or #nil.</p>
 
         </div>
     </div>
@@ -7422,7 +7446,10 @@ amount of fuel in the group.</p>
 <h2><a id="#(GROUP).GetHeading" ><strong>GROUP:GetHeading(DCSGroup, Units)</strong></a></h2>
 </div>
     
-<p>Returns the mean heading of every UNIT in the GROUP in degrees</p>
+<p>Returns the mean heading of every alive UNIT in the GROUP in degrees.</p>
+
+    
+<p>The mean is calculated as circular mean, i.e. the mean of 350° and 10° is 0° (and not 180°).</p>
 
 <div id= "#Functions##GetHeading" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7464,7 +7491,7 @@ amount of fuel in the group.</p>
       </div>
       <div class="w3-half">
         
-<p>Mean heading of the GROUP in degrees or #nil The first UNIT is not existing or alive.</p>
+<p>Mean heading of the GROUP in degrees [0,360) rounded down to an integer, or #nil if no unit is alive.</p>
 
       </div>
     </div>
@@ -7615,7 +7642,7 @@ Each unit within the group gets evaluated, and the maximum height (= the unit wh
       </div>
       <div class="w3-half">
         
-<p>Maximum height found.</p>
+<p>Maximum height (ASL) found in meters or #nil if the group does not exist or has no units.</p>
 
       </div>
     </div>
@@ -7648,7 +7675,7 @@ Each unit within the group gets evaluated, and the maximum height (= the unit wh
       </div>
       <div class="w3-half">
         
-<p>Maximum velocity found.</p>
+<p>Maximum velocity found in m/s.</p>
 
       </div>
     </div>
@@ -7681,7 +7708,7 @@ Each unit within the group gets evaluated, and the maximum height (= the unit wh
       </div>
       <div class="w3-half">
         
-<p>Minimum height found.</p>
+<p>Minimum height (ASL) found in meters or #nil if the group does not exist or has no units.</p>
 
       </div>
     </div>
@@ -8070,7 +8097,7 @@ Each unit within the group gets evaluated, and the maximum height (= the unit wh
       </div>
       <div class="w3-half">
         
-<p>Skill String of skill name.</p>
+<p>Skill String of skill name. "Random" if it cannot be determined.</p>
 
       </div>
     </div>
@@ -8133,7 +8160,7 @@ Each unit within the group gets evaluated, and the maximum height (= the unit wh
       </div>
       <div class="w3-half">
         
-<p>The MissionTemplate</p>
+<p>The MissionTemplate or #nil if no template exists.</p>
 
       </div>
     </div>
@@ -8799,7 +8826,7 @@ Resolve again after timers, callbacks that replace the group, respawns or change
           </div>
           <div class="w3-half">
               
-<p>The heading in meters.</p>
+<p>The heading in degrees.</p>
 
           </div>
         </div>
@@ -9061,7 +9088,8 @@ Resolve again after timers, callbacks that replace the group, respawns or change
 
     
 <p>When a Respawn happens, the units of the group will be positioned at random places within the Outer and Inner radius.
-Thus, a band is created around the respawn location where the units will be placed at random positions.</p>
+Thus, a band is created around the respawn location where the units will be placed at random positions.
+<strong>Note:</strong> This is only applied if a respawn zone is set via <a href="##(GROUP).InitZone">GROUP.InitZone</a>.</p>
 
 <div id= "#Functions##InitRandomizePositionRadius" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9073,7 +9101,7 @@ Thus, a band is created around the respawn location where the units will be plac
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #boolean
+                #number
             <strong><strong>OuterRadius</strong></strong>
             </p>
           </div>
@@ -9086,7 +9114,7 @@ Thus, a band is created around the respawn location where the units will be plac
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #boolean
+                #number
             <strong><strong>InnerRadius</strong></strong>
             </p>
           </div>
@@ -9168,6 +9196,9 @@ NOTE: InitRandomizePositionZone will not ensure, that every unit is placed withi
     
 <p>Set the respawn <a href="Core.Zone.html">Core.Zone</a> for the respawned group.</p>
 
+    
+<p><strong>Note:</strong> This setting is kept for all subsequent respawns of this GROUP object (also set by <a href="##(GROUP).Teleport">GROUP.Teleport</a>).</p>
+
 <div id= "#Functions##InitZone" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -9184,7 +9215,7 @@ NOTE: InitRandomizePositionZone will not ensure, that every unit is placed withi
           </div>
           <div class="w3-half">
               
-<p>The zone in meters.</p>
+<p>The zone (or a <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>) where the group is respawned.</p>
 
           </div>
         </div>
@@ -9985,7 +10016,10 @@ It is merely added to the <a href="Core.Database.html">Core.Database</a>.</p>
 <h2><a id="#(GROUP).OnReSpawn" ><strong>GROUP:OnReSpawn(ReSpawnFunction)</strong></a></h2>
 </div>
     
+<p>Set a function that is called after the group was respawned by <a href="Core.Spawn.html##(SPAWN).ReSpawn">Core.Spawn#SPAWN.ReSpawn</a>.</p>
 
+    
+<p><strong>Note:</strong> It is not called by <a href="##(GROUP).Respawn">GROUP.Respawn</a>.</p>
 
 <div id= "#Functions##OnReSpawn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9997,13 +10031,27 @@ It is merely added to the <a href="Core.Database.html">Core.Database</a>.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #function
             <strong><strong>ReSpawnFunction</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The function, called as <code>ReSpawnFunction(Group)</code>.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(GROUP)">#GROUP</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -10140,7 +10188,14 @@ These settings can be provided by calling the relevant Init...() methods of the 
           </div>
           <div class="w3-half">
               
-<p>Reset positions if TRUE.</p>
+<p>(Optional) Controls the unit positions if the group is alive:</p>
+
+<ul>
+    <li><code>true</code>: Units are placed at their current positions and headings (or translated to the respawn zone/coordinate, keeping the template formation).</li>
+    <li><code>false</code>: The template formation is translated to the respawn zone/coordinate or, if none is set, to the current group position.</li>
+    <li><code>nil</code>: Units are placed at their current positions and headings.</li>
+</ul>
+
 
           </div>
         </div>
@@ -10844,6 +10899,17 @@ So each unit of the group is respawned at exactly the same parking spot as it cu
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(GROUP)">#GROUP</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -11124,6 +11190,17 @@ These settings can be provided by calling the relevant Init...() methods of the 
 
     
 <a id="#(GROUP).LastCallDCSObject" ><strong>GROUP.LastCallDCSObject</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
     
 
 
@@ -25387,6 +25464,17 @@ Group.getByName() call, so the tables are not compared directly; the object id <
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="##(GROUP.Takeoff)">#GROUP.Takeoff</a>
 <a id="#(GROUP).Takeoff" ><strong>GROUP.Takeoff</strong></a>
     
@@ -29722,6 +29810,17 @@ Use <a href="Core.Spot.html##(SPOT).IsLasing">Core.Spot#SPOT.IsLasing</a>() on t
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="##(GROUP.Takeoff)">#GROUP.Takeoff</a>
 <a id="#(GROUP).Takeoff" ><strong>GROUP.Takeoff</strong></a>
     
@@ -30519,6 +30618,17 @@ Otherwise the result of the DCS function <code>isExist()</code> is returned.
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="##(GROUP.Takeoff)">#GROUP.Takeoff</a>
 <a id="#(GROUP).Takeoff" ><strong>GROUP.Takeoff</strong></a>
     
@@ -30819,6 +30929,17 @@ Otherwise the result of the DCS function <code>isExist()</code> is returned.
 
     
 <a id="#(GROUP).LastCallDCSObject" ><strong>GROUP.LastCallDCSObject</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).ReSpawnFunction" ><strong>GROUP.ReSpawnFunction</strong></a>
     
 
 
