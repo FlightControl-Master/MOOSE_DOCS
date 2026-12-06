@@ -1484,7 +1484,6 @@
 <h1>AWACS AI Air Controller</h1>
 
 <ul>
-    <li>WIP (beta)</li>
     <li>AWACS replacement for the in-game AWACS</li>
     <li>Will control a fighter engagement zone and assign tasks to AI and human CAP flights</li>
     <li>Callouts referenced from: <br/>
@@ -1515,7 +1514,6 @@
 <h1>AWACS AI Air Controller</h1>
 
 <ul>
-    <li>WIP (beta)</li>
     <li>AWACS replacement for the in-game AWACS</li>
     <li>Will control a fighter engagement zone and assign tasks to AI and human CAP flights</li>
     <li>Callouts referenced from: <br/>
@@ -1827,6 +1825,8 @@ To add a localization, the following texts need to be translated and set in your
      ZERO = "zero",
      VANISHED = "%s, %s Group. Vanished.",
      VANISHEDTTS = "%s, %s group vanished.",
+     FADED = "%s, %s Group. Faded.",
+     FADEDTTS = "%s, %s group faded.",
      SHIFTCHANGE = "%s shift change for %s control.",
      GROUPCAP = "Group",
      GROUP = "group",
@@ -3698,7 +3698,7 @@ and event handlers do not run on forever.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).onafterLostCluster">AWACS:onafterLostCluster(From, Event, To, Cluster, Mission)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] onafterLostCluster</p>
+<p>[Internal] onafterLostCluster.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -15056,7 +15056,14 @@ and event handlers do not run on forever.</p>
 <h2><a id="#(AWACS).onafterLostCluster" ><strong>AWACS:onafterLostCluster(From, Event, To, Cluster, Mission)</strong></a></h2>
 </div>
     
-<p>[Internal] onafterLostCluster</p>
+<p>[Internal] onafterLostCluster.</p>
+
+    
+<p>The radar (INTEL) lost a cluster. If its groups are still alive and not detected any more
+(i.e. not just moved to another cluster), the managed contact is announced as "faded" and removed from the picture.
+Open INTERCEPT/VID tasks on this contact are failed (AI missions cancelled), so the flights get released and re-anchored.
+If the group is detected again later, INTEL creates a new cluster and AWACS announces it as new contact.
+Dead contacts are not handled here but in _CleanUpContacts() ("vanished").</p>
 
 <div id= "#Functions##onafterLostCluster" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
