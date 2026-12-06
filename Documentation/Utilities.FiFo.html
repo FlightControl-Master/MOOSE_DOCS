@@ -1457,7 +1457,92 @@
 
 <ul>
     <li>Build a simple multi-purpose FiFo (First-In, First-Out) stack for generic data.</li>
-    <li>[Wikipedia](https://en.wikipedia.org/wiki/FIFO_(computing_and_electronics)</li>
+    <li>Ordered access <strong>and</strong> direct access by a unique ID at the same time.</li>
+    <li>Remove entries from anywhere in the stack by ID, without holes or shifted indices.</li>
+    <li>Also available as LIFO (Last-In, First-Out) with the same API.</li>
+    <li><a href="https://en.wikipedia.org/wiki/FIFO_(computing_and_electronics">Wikipedia</a></li>
+</ul>
+
+<hr/>
+
+<h2>Why not just use a Lua table?</h2>
+
+<p>A plain Lua list (<code>table.insert</code>/<code>table.remove</code>) keeps the order, but finding or removing a specific entry needs a loop,
+and <code>nil</code>-ing an entry leaves holes, so <code>#t</code> and <code>ipairs</code> become unreliable.
+A hash table (<code>t[key] = value</code>) gives direct access by key, but has no order at all - <code>pairs()</code> returns entries in random order.</p>
+
+<p>FIFO keeps <strong>both</strong> views in sync: a pointer stack (the order) and an ID stack (the lookup). After every pull the stack is flattened,
+so the order is always 1..n without holes, and <a href="##(FIFO).Count">FIFO.Count</a>() is always correct.</p>
+
+<p>This is exactly what is needed for things that arrive in order, are worked off in order, but can also be <strong>cancelled or updated individually</strong>,
+e.g. radio calls, contacts, tasks or rescue requests. It was written for <a href="Ops.Awacs.html##(AWACS)">Ops.Awacs#AWACS</a>, which uses it for its radio queues, contacts, tasks and flights.</p>
+
+<h2>Example 1 - Radio queue with cancel</h2>
+
+<p>Calls are spoken in the order they were queued. If a contact is lost before its call was transmitted, the call is removed directly by ID:</p>
+
+<pre><code>local RadioQueue = FIFO:New()
+
+-- Queue calls, use the contact ID as unique ID
+RadioQueue:Push({ text = "Group 1, BRAA 090/30, 20 thousand, hot" }, "Contact-1")
+RadioQueue:Push({ text = "Group 2, BRAA 120/45, 10 thousand, flanking" }, "Contact-2")
+
+-- Contact 1 faded before the call went out - just drop it
+RadioQueue:PullByID("Contact-1")
+
+-- Radio loop (e.g. in a timer): transmit the oldest call
+if RadioQueue:IsNotEmpty() then
+  local call = RadioQueue:Pull()
+  -- transmit call.text
+end
+</code></pre>
+
+<h2>Example 2 - Contacts updated by ID, worked off in order</h2>
+
+<p>Pushing an existing ID replaces the data <strong>in place</strong>, i.e. the contact keeps its position in the queue and the count does not change:</p>
+
+<pre><code>local Contacts = FIFO:New()
+
+-- New or updated detection from INTEL
+Contacts:Push(contactdata, contactdata.CID)
+
+-- Check and read a specific contact
+if Contacts:HasUniqueID(CID) then
+  local contact = Contacts:ReadByID(CID)
+end
+
+-- Ordered list of all contacts, oldest first
+local list = Contacts:GetDataTable()
+
+-- Do something for every contact which is still alive
+Contacts:ForEach(
+  function(contact) MESSAGE:New(contact.name, 10):ToAll() end,
+  nil,
+  function(contact) return contact.alive == true end
+)
+</code></pre>
+
+<p>If an entry should move to the <strong>end</strong> of the queue instead (e.g. "re-queue"), pull it first: <code>Contacts:PullByID(CID)</code> then <code>Contacts:Push(data, CID)</code>.</p>
+
+<h2>Example 3 - Rescue requests</h2>
+
+<p>Downed pilots wait in order of their ejection, but are picked up in any order. Using the pilot name as ID, a rescued pilot is removed directly,
+and the list stays ordered and without holes:</p>
+
+<pre><code>local Rescue = FIFO:New()
+Rescue:Push(pilotdata, pilotdata.name)
+-- ...
+Rescue:PullByID(pilotname)                    -- picked up
+local oldest = Rescue:ReadByPointer(1)       -- waiting longest
+</code></pre>
+
+<h2>Notes</h2>
+
+<ul>
+    <li>Unique IDs can be numbers or strings. If you use <a href="##(FIFO).GetIDStackSorted">FIFO.GetIDStackSorted</a>() or <a href="##(FIFO).GetSortedDataTable">FIFO.GetSortedDataTable</a>(), keep them numerical.</li>
+    <li>Without a unique ID, a running number is used.</li>
+    <li>Pointers change after every pull (the stack is flattened). Store the unique ID, not the pointer.</li>
+    <li><a href="##(FIFO).GetPointerStack">FIFO.GetPointerStack</a>() and <a href="##(FIFO).GetIDStack">FIFO.GetIDStack</a>() return the internal tables - read them, don't modify them.</li>
 </ul>
 
 <hr/>
@@ -8229,17 +8314,6 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(LIFO).uniquecounter" ><strong>LIFO.uniquecounter</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #string
 <a id="#(LIFO).version" ><strong>LIFO.version</strong></a>
     
@@ -9080,17 +9154,6 @@ BASE:TraceOn()</code></pre>
 
     #table
 <a id="#(LIFO).stackbypointer" ><strong>LIFO.stackbypointer</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(LIFO).uniquecounter" ><strong>LIFO.uniquecounter</strong></a>
     
 
 
