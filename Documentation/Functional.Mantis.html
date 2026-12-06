@@ -1658,7 +1658,7 @@ in the mission editor are absolute maximum ranges; in-game this is rather 50-75%
 
 <h3>2.1.2 Change the number of long-, mid- and short-range, point defense systems going live on a detected target:</h3>
 
-<pre><code>   -- parameters are numbers. Defaults are 1,2,2,6,6 respectively
+<pre><code>   -- parameters are numbers. Defaults are 2,2,1,6,6 respectively
    mybluemantis:SetMaxActiveSAMs(Short,Mid,Long,Classic,Point)
 </code></pre>
 
@@ -1670,8 +1670,8 @@ in the mission editor are absolute maximum ranges; in-game this is rather 50-75%
    -- also see engagerange below.   
        self.radiusscale[MANTIS.SamType.LONG] = 1.1   
        self.radiusscale[MANTIS.SamType.MEDIUM] = 1.2   
-       self.radiusscale[MANTIS.SamType.SHORT] = 1.3 
-       self.radiusscale[MANTIS.SamType.POINT] = 1.4 
+       self.radiusscale[MANTIS.SamType.SHORT] = 1.75
+       self.radiusscale[MANTIS.SamType.POINT] = 3
 </code></pre>
 
 <h3>2.1.5 Friendlies check in firing range</h3>
@@ -1685,6 +1685,25 @@ in the mission editor are absolute maximum ranges; in-game this is rather 50-75%
 <pre><code>   -- Option to make the (driveable) SHORAD units drive around and shuffle positions
    -- We use a SET_ZONE for that, number of zones to consider defaults to three, Random is true for random coordinates and Formation is e.g. "Vee".
    mybluemantis:AddScootZones(ZoneSet, Number, Random, Formation)
+
+   -- Mobile SAM sites (MEDIUM and SHORT by default) go dark and relocate after their shot, once their missiles had time to guide.
+   -- Parameters: delay after the last shot (90s), radius (1500m), hold time while moving (300s), speed (30 km/h), SAM types.
+   mybluemantis:SetSAMShootAndScoot(true, 90, 1500, 300, 30)
+</code></pre>
+
+<h3>2.1.7 Realistic IADS behaviour</h3>
+
+<pre><code>   -- Site selection: when more sites could engage than SetMaxActiveSAMs allows, the sites with the best firing position
+   -- (nearest threat relative to their engagement radius) go active, not arbitrary ones.
+
+   -- Layered ARM defense (default on, 5km): ARM-capable escorts (SA-15, Pantsir, Tor, NASAMS, ...) near an attacked site add their
+   -- ARMCapacity and are woken for the ARM's flight time. A protected site stays up, an unprotected one goes dark.
+   mybluemantis:SetARMLayeredDefense(true, 5000)
+
+   -- Decoy emitters: a radar group that radiates while SAM sites around it are active or suppressed, and keeps radiating
+   -- (300s by default) after ARMs were launched at them, drawing the follow-up shots. Do not give decoys a SAM prefix.
+   mybluemantis:AddDecoyGroup("Red Decoy P-19", 10000)
+   mybluemantis:SetDecoyHold(300)
 </code></pre>
 
 <h1>3. Default settings [both modes unless stated otherwise]</h1>
@@ -1857,6 +1876,18 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).ARMLayerRadius">MANTIS.ARMLayerRadius</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).ARMLayered">MANTIS.ARMLayered</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).AWACS_Detection">MANTIS.AWACS_Detection</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>The #DETECTION_AREAS object for AWACS</p>
@@ -1902,6 +1933,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).AddCorridorZone">MANTIS:AddCorridorZone(CorridorZone)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function to add one corridor zone.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).AddDecoyGroup">MANTIS:AddDecoyGroup(Group, Radius, AlwaysOn)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Add a decoy emitter.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2007,6 +2044,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).DecoyHold">MANTIS.DecoyHold</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).DetectAccoustic">MANTIS.DetectAccoustic</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set if we can also detect units accousticly.</p>
@@ -2076,6 +2119,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).GetJammedSAMs">MANTIS:GetJammedSAMs()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Get table of currently jammed SAM group names.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).Groupset">MANTIS.Groupset</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -2241,6 +2290,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterDecoyActivated">MANTIS:OnAfterDecoyActivated(From, Event, To, Group, Name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On After "DecoyActivated" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterGreenState">MANTIS:OnAfterGreenState(From, Event, To, Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On After "GreenState" event.</p>
@@ -2259,9 +2314,27 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterSAMShootAndScoot">MANTIS:OnAfterSAMShootAndScoot(From, Event, To, Group, Name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On After "SAMShootAndScoot" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterSAMUnitHit">MANTIS:OnAfterSAMUnitHit(From, Event, To, Group, Name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On After "SAMUnitHit" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterSAMUnitLost">MANTIS:OnAfterSAMUnitLost(From, Event, To, Group, Name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On After "SAMUnitLost" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).OnAfterSeadSuppressionEnd">MANTIS:OnAfterSeadSuppressionEnd(From, Event, To, Group, Name)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>On After "SAMUnitLoast" event.</p>
+<p>On After "SeadSuppressionEnd" event.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2304,6 +2377,42 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).RemoveShorad">MANTIS:RemoveShorad()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function to unlink #MANTIS from a #SHORAD installation</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScoot">MANTIS.SAMScoot</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScootDelay">MANTIS.SAMScootDelay</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScootHold">MANTIS.SAMScootHold</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScootRadius">MANTIS.SAMScootRadius</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScootSpeed">MANTIS.SAMScootSpeed</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SAMScootTypes">MANTIS.SAMScootTypes</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -2415,6 +2524,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetARMLayeredDefense">MANTIS:SetARMLayeredDefense(onoff, radius)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Configure layered ARM defense.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetAccousticDetectionOff">MANTIS:SetAccousticDetectionOff()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Switch off accoustic detection.</p>
@@ -2478,6 +2593,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetDLinkCacheTime">MANTIS:SetDLinkCacheTime(seconds)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function to set how long INTEL DLINK remembers contacts.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetDecoyHold">MANTIS:SetDecoyHold(seconds)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set how long a decoy keeps radiating after its protected site went dark or was attacked by ARMs.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2580,6 +2701,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetSAMRange">MANTIS:SetSAMRange(range)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function to set SAM firing engage range, 0-100 percent, e.g.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SetSAMShootAndScoot">MANTIS:SetSAMShootAndScoot(onoff, delay, radius, hold, speed, types)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Configure shoot and scoot for mobile SAM sites.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2691,6 +2818,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).Stop">MANTIS:Stop()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "Stop".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SuppressedGroups">MANTIS.SuppressedGroups</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2706,6 +2839,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).UseEmOnOff">MANTIS.UseEmOnOff</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Decide if we are using Emissions on/off (true) or AlarmState red/green (default)</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._ARMDefenseActive">MANTIS:_ARMDefenseActive(name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Is an ARM escort hold keeping this group active?</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2747,7 +2886,7 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._CheckAnyEWRAlive">MANTIS:_CheckAnyEWRAlive()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] Check if any EWR or AWACS is still alive</p>
+<p>[Internal] Check if any EWR or AWACS is still alive.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2787,7 +2926,7 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._CheckObjectInZone">MANTIS:_CheckObjectInZone(dectset, samcoordinate, radius, height, dlink, contactSnapshot, closeRadius, zoneResults)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._CheckObjectInZone">MANTIS:_CheckObjectInZone(dectset, samcoordinate, radius, height, dlink, contactSnapshot, closeRadius, zoneResults, nearest)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Function to check if any object is in the given SAM zone</p>
 </td>
@@ -2805,6 +2944,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._DecoyAlert">MANTIS:_DecoyAlert(samname)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] A SAM site was attacked by ARMs or suppressed: keep the decoys around it radiating.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._EnemySurfaceInRange">MANTIS:_EnemySurfaceInRange(coord, radius)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Check if any enemy surface combatant is within radius of a coordinate.</p>
@@ -2814,6 +2959,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._EventHandler">MANTIS:_EventHandler(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Function to manage hits on SAM units</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._GetARMProtectors">MANTIS:_GetARMProtectors(targetName, targetGroup)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Find ARM-capable escorts of a SAM site.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2844,6 +2995,12 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._InjectNavyGroupAPI">MANTIS._InjectNavyGroupAPI()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal, static] Inject NAVYGROUP:SetMANTIS.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._IsScooting">MANTIS:_IsScooting(name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Is a SAM site currently relocating after its shot?</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2916,6 +3073,12 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._OnShot">MANTIS:_OnShot(EventData)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Shot event dispatcher: MOOSE keeps one handler per event and object.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._PreFilterHeight">MANTIS:_PreFilterHeight(height, SamCoordinate, contactSnapshot)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Function to prefilter height based and check for Helo activity.</p>
@@ -2970,6 +3133,18 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._SAMScootMove">MANTIS:_SAMScootMove(name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Move a SAM site after its shot: emissions off, relocate, hold it unmanaged while moving.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._SAMScootShot">MANTIS:_SAMScootShot(EventData)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Shot event: plan the relocation of a mobile SAM site that fired a missile.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._SensorSees">MANTIS._SensorSees(s, ha, range, p)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal, static] Could a sensor plausibly hold a missile?</p>
@@ -3012,9 +3187,21 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._UpdateDecoys">MANTIS:_UpdateDecoys()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Switch the decoys on or off according to the SAM states around them.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._UpdateJammers">MANTIS:_UpdateJammers()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Update jammer aircraft states and build snapshot.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._WakeARMProtectors">MANTIS:_WakeARMProtectors(targetName, protectors, untiltime)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Wake ARM escorts and hold them active until the ARMs are gone.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3033,6 +3220,24 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).__Stop">MANTIS:__Stop(delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Triggers the FSM event "Stop" after a delay.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._armDefenseUntil">MANTIS._armDefenseUntil</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._decoyUntil">MANTIS._decoyUntil</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._decoys">MANTIS._decoys</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -3199,6 +3404,18 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._samJammerParams">MANTIS._samJammerParams</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._scootPending">MANTIS._scootPending</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._scootUntil">MANTIS._scootUntil</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -5102,7 +5319,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS.SamData).Blindspot">MANTIS.SamData.Blindspot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -5397,7 +5614,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS.SamDataCH).Blindspot">MANTIS.SamDataCH.Blindspot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -5698,7 +5915,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS.SamDataHDS).Blindspot">MANTIS.SamDataHDS.Blindspot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6270,7 +6487,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS.SamDataSMA).Blindspot">MANTIS.SamDataSMA.Blindspot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6423,6 +6640,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(MANTIS).ARMLayerRadius" ><strong>MANTIS.ARMLayerRadius</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Functional.Detection.html##(DETECTION_AREAS)">Functional.Detection#DETECTION_AREAS</a>
 <a id="#(MANTIS).AWACS_Detection" ><strong>MANTIS.AWACS_Detection</strong></a>
     
@@ -6434,8 +6662,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).AcceptZones" ><strong>MANTIS.AcceptZones</strong></a>
+    
+<a id="#(MANTIS).AWACS_Prefix" ><strong>MANTIS.AWACS_Prefix</strong></a>
     
 
 
@@ -6500,17 +6728,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).ConflictZones" ><strong>MANTIS.ConflictZones</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(MANTIS).ConflictZonesNo" ><strong>MANTIS.ConflictZonesNo</strong></a>
     
@@ -6548,6 +6765,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS).DLinkCacheTime" ><strong>MANTIS.DLinkCacheTime</strong></a>
     
 <p>Seconds after which cached contacts in DLink will decay.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).DecoyHold" ><strong>MANTIS.DecoyHold</strong></a>
+    
+
 
 </div>
 
@@ -6610,13 +6838,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).EWRAntennaHeight" ><strong>MANTIS.EWRAntennaHeight</strong></a>
     
 
-
-    
-<p> meters above ground; land EWR antenna height used for the radar-horizon calculation</p>
 
 </div>
 
@@ -6657,6 +6882,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(MANTIS).Groupset" ><strong>MANTIS.Groupset</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
 <a id="#(MANTIS).HQ_CC" ><strong>MANTIS.HQ_CC</strong></a>
     
@@ -6672,17 +6908,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS).HQ_Template_CC" ><strong>MANTIS.HQ_Template_CC</strong></a>
     
 <p>The ME name of the HQ object</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(MANTIS).InboundARMs" ><strong>MANTIS.InboundARMs</strong></a>
-    
-
 
 </div>
 
@@ -6745,108 +6970,43 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).LastThreatEval" ><strong>MANTIS.LastThreatEval</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalAntennaHeight" ><strong>MANTIS.NavalAntennaHeight</strong></a>
     
 
 
-    
-<p> meters; ship search-radar height used for the radar-horizon calculation</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(MANTIS).NavalAutonomy" ><strong>MANTIS.NavalAutonomy</strong></a>
     
-
-
-    
-<p> ship groups outside EWR radar coverage go alarm RED and search autonomously (see SetNavalAutonomy)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).NavalAutonomyRadius" ><strong>MANTIS.NavalAutonomyRadius</strong></a>
-    
-
-
-    
-<p> meters; a ship group within this distance of an alive EWR group counts as covered</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(MANTIS).NavalMissileDefense" ><strong>MANTIS.NavalMissileDefense</strong></a>
-    
-
-
-    
-<p> ships wake up for inbound enemy missiles even if the launcher was never inside their radius (see SetNavalMissileDefense)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalMissileHold" ><strong>MANTIS.NavalMissileHold</strong></a>
     
 
 
-    
-<p> seconds; a ship stays active this long after the last missile alert</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).NavalMissileLead" ><strong>MANTIS.NavalMissileLead</strong></a>
     
 
 
-    
-<p> seconds; wake a ship when a tracked missile is predicted to reach it within this time</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #string
+    
 <a id="#(MANTIS).NavalMissileMode" ><strong>MANTIS.NavalMissileMode</strong></a>
     
 
-
-    
-<p> "SENSOR" = wake only once a plausible sensor could see the missile; "CUED" = launch cueing, no sensor check (see SetNavalMissileSensorMode)</p>
 
 </div>
 
@@ -6869,40 +7029,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(MANTIS).NavalPerUnit" ><strong>MANTIS.NavalPerUnit</strong></a>
-    
-
-
-    
-<p> classify &amp; switch every ship unit individually (see SetNavalPerUnit)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalROE" ><strong>MANTIS.NavalROE</strong></a>
     
 
 
-    
-<p> ENUMS.ROE.OpenFire; ROE MANTIS gives managed NAVYGROUPs (false = do not touch ROE) -- see SetNavalROE</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).NavalRedHold" ><strong>MANTIS.NavalRedHold</strong></a>
     
 
-
-    
-<p> seconds; minimum time a ship stays active after its last trigger (contact, surface, hit, own missile) -- see SetNavalRedHold</p>
 
 </div>
 
@@ -6914,9 +7054,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS).NavalSurfaceWakeup" ><strong>MANTIS.NavalSurfaceWakeup</strong></a>
     
 
-
-    
-<p> quiet ships go active when enemy surface combatants close (see SetNavalSurfaceWakeup)</p>
 
 </div>
 
@@ -6935,8 +7072,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).RejectZones" ><strong>MANTIS.RejectZones</strong></a>
+    
+<a id="#(MANTIS).RejectZonesNo" ><strong>MANTIS.RejectZonesNo</strong></a>
     
 
 
@@ -6947,7 +7084,51 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(MANTIS).RejectZonesNo" ><strong>MANTIS.RejectZonesNo</strong></a>
+<a id="#(MANTIS).SAMScootDelay" ><strong>MANTIS.SAMScootDelay</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootHold" ><strong>MANTIS.SAMScootHold</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootRadius" ><strong>MANTIS.SAMScootRadius</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootSpeed" ><strong>MANTIS.SAMScootSpeed</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS).SAMScootTypes" ><strong>MANTIS.SAMScootTypes</strong></a>
     
 
 
@@ -6979,7 +7160,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Long" ><strong>MANTIS.SAM_Table_Long</strong></a>
     
 
@@ -6990,7 +7171,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Medium" ><strong>MANTIS.SAM_Table_Medium</strong></a>
     
 
@@ -7001,7 +7182,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_PointDef" ><strong>MANTIS.SAM_Table_PointDef</strong></a>
     
 
@@ -7012,7 +7193,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Short" ><strong>MANTIS.SAM_Table_Short</strong></a>
     
 
@@ -7027,20 +7208,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS).SAM_Templates_Prefix" ><strong>MANTIS.SAM_Templates_Prefix</strong></a>
     
 <p>Prefix to build the #SET_GROUP for SAM sites</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(MANTIS).SEADNaval" ><strong>MANTIS.SEADNaval</strong></a>
-    
-
-
-    
-<p> ships hard-kill inbound missiles; they do not go EMCON under SEAD (see SetNavalSEAD)</p>
 
 </div>
 
@@ -7194,8 +7361,8 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(MANTIS).SkateNumber" ><strong>MANTIS.SkateNumber</strong></a>
+    
+<a id="#(MANTIS).SkateZones" ><strong>MANTIS.SkateZones</strong></a>
     
 
 
@@ -7272,9 +7439,26 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
-<a id="#(MANTIS)._jammedSAMs" ><strong>MANTIS._jammedSAMs</strong></a>
+<a id="#(MANTIS)._decoyUntil" ><strong>MANTIS._decoyUntil</strong></a>
     
 
+
+    
+<p> [group name] = mission time until which a decoy keeps radiating</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._decoys" ><strong>MANTIS._decoys</strong></a>
+    
+
+
+    
+<p> [group name] = {radius=, alwayson=}, see AddDecoyGroup</p>
 
 </div>
 
@@ -7341,17 +7525,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
-<a id="#(MANTIS)._jammerSnapshot" ><strong>MANTIS._jammerSnapshot</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
 <a id="#(MANTIS)._jammerSortedBase" ><strong>MANTIS._jammerSortedBase</strong></a>
     
 
@@ -7396,6 +7569,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(MANTIS)._navalAlertUntil" ><strong>MANTIS._navalAlertUntil</strong></a>
+    
+
+
+    
+<p> [unit or group name] = mission time until which a hold (missile alert, own shot, hit, dwell) keeps the ship active</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(MANTIS)._navalMissiles" ><strong>MANTIS._navalMissiles</strong></a>
     
 
@@ -7421,6 +7608,34 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS)._onbeforeStatusOriginal" ><strong>MANTIS._onbeforeStatusOriginal</strong></a>
     
 
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._scootPending" ><strong>MANTIS._scootPending</strong></a>
+    
+
+
+    
+<p> [group name] = mission time of the planned move</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._scootUntil" ><strong>MANTIS._scootUntil</strong></a>
+    
+
+
+    
+<p> [group name] = mission time until which the site is relocating</p>
 
 </div>
 
@@ -7706,61 +7921,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(MANTIS).maxclassic" ><strong>MANTIS.maxclassic</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxlongrange" ><strong>MANTIS.maxlongrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxmidrange" ><strong>MANTIS.maxmidrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxpointdefrange" ><strong>MANTIS.maxpointdefrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxshortrange" ><strong>MANTIS.maxshortrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(MANTIS).mysead" ><strong>MANTIS.mysead</strong></a>
     
@@ -7823,6 +7983,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(MANTIS).state2flag" ><strong>MANTIS.state2flag</strong></a>
     
 
+
+    
+<p> switch alarm state RED</p>
 
 </div>
 
@@ -7976,6 +8139,83 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <div class="w3-half">
               
 <p>The ZONE object to be added.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).AddDecoyGroup" ><strong>MANTIS:AddDecoyGroup(Group, Radius, AlwaysOn)</strong></a></h2>
+</div>
+    
+<p>Add a decoy emitter.</p>
+
+    
+<p>A decoy is a ground group with a radar (e.g. an old P-19 or a spare search radar) that is NOT managed as SAM.
+It stays dark while nothing happens and radiates while any SAM site within the radius is active or SEAD-suppressed,
+and for DecoyHold seconds after ARMs were launched at such a site or it was suppressed. So when the real site goes dark,
+the decoy keeps radiating and draws the follow-up ARMs. Use AlwaysOn for a permanent emitter.
+A decoy group is removed from the SAM set if it matches the SAM prefixes.</p>
+
+<div id= "#Functions##AddDecoyGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The decoy GROUP object or its name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Radius</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Radius in meters around the decoy in which it supports SAM sites, defaults to 10000.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>AlwaysOn</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, the decoy radiates permanently.</p>
 
           </div>
         </div>
@@ -8940,6 +9180,94 @@ missing aircraft, or unexpected SAM matching.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MANTIS).OnAfterDecoyActivated" ><strong>MANTIS:OnAfterDecoyActivated(From, Event, To, Group, Name)</strong></a></h2>
+</div>
+    
+<p>On After "DecoyActivated" event.</p>
+
+    
+<p>A decoy emitter started radiating, see #MANTIS.AddDecoyGroup.</p>
+
+<div id= "#Functions##OnAfterDecoyActivated" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The From State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The Event</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The To State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The decoy GROUP object</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the decoy group</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MANTIS).OnAfterGreenState" ><strong>MANTIS:OnAfterGreenState(From, Event, To, Group)</strong></a></h2>
 </div>
     
@@ -9185,13 +9513,277 @@ missing aircraft, or unexpected SAM matching.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MANTIS).OnAfterSeadSuppressionEnd" ><strong>MANTIS:OnAfterSeadSuppressionEnd(From, Event, To, Group, Name)</strong></a></h2>
+<h2><a id="#(MANTIS).OnAfterSAMShootAndScoot" ><strong>MANTIS:OnAfterSAMShootAndScoot(From, Event, To, Group, Name)</strong></a></h2>
 </div>
     
-<p>On After "SAMUnitLoast" event.</p>
+<p>On After "SAMShootAndScoot" event.</p>
+
+    
+<p>A SAM site went dark and relocates after its shot, see #MANTIS.SetSAMShootAndScoot.</p>
+
+<div id= "#Functions##OnAfterSAMShootAndScoot" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The From State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The Event</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The To State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The relocating GROUP object</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the relocating group</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).OnAfterSAMUnitHit" ><strong>MANTIS:OnAfterSAMUnitHit(From, Event, To, Group, Name)</strong></a></h2>
+</div>
+    
+<p>On After "SAMUnitHit" event.</p>
+
+    
+<p>A SAM Unit was hit.</p>
+
+<div id= "#Functions##OnAfterSAMUnitHit" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The From State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The Event</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The To State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The GROUP of the hit UNIT object</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the suppressed group</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).OnAfterSAMUnitLost" ><strong>MANTIS:OnAfterSAMUnitLost(From, Event, To, Group, Name)</strong></a></h2>
+</div>
+    
+<p>On After "SAMUnitLost" event.</p>
 
     
 <p>A SAM Unit was lost.</p>
+
+<div id= "#Functions##OnAfterSAMUnitLost" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The From State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The Event</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The To State</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The GROUP of the lost UNIT object</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the suppressed group</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).OnAfterSeadSuppressionEnd" ><strong>MANTIS:OnAfterSeadSuppressionEnd(From, Event, To, Group, Name)</strong></a></h2>
+</div>
+    
+<p>On After "SeadSuppressionEnd" event.</p>
+
+    
+<p>Mantis has switched on a site after a SEAD attack.</p>
 
 <div id= "#Functions##OnAfterSeadSuppressionEnd" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9248,7 +9840,7 @@ missing aircraft, or unexpected SAM matching.</p>
           </div>
           <div class="w3-half">
               
-<p>The GROUP of the lost UNIT object</p>
+<p>The suppressed GROUP object</p>
 
           </div>
         </div>
@@ -9718,6 +10310,70 @@ missing aircraft, or unexpected SAM matching.</p>
       <div class="w3-half">
         
 <p>Outcome</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).SetARMLayeredDefense" ><strong>MANTIS:SetARMLayeredDefense(onoff, radius)</strong></a></h2>
+</div>
+    
+<p>Configure layered ARM defense.</p>
+
+    
+<p>Default: ENABLED, 5km.
+When SEAD reports an ARM inbound against a SAM site, the ARMCapacity of alive, armed, not suppressed, not jammed ground SAM groups
+within the radius (point defense like SA-15, Pantsir, Tor, NASAMS) is added to the site's own capacity, and these escorts are woken
+for the ARM's flight time. A protected site therefore stays up until more ARMs are inbound than the whole layer can engage,
+while an unprotected site goes dark as before.</p>
+
+<div id= "#Functions##SetARMLayeredDefense" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>onoff</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Enable (true) or disable (false).</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>radius</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Escort radius in meters around the attacked site, defaults to 5000.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
 
       </div>
     </div>
@@ -10226,6 +10882,53 @@ E.g. `mymantis:SetAdvancedMode(true, 90)`</code></pre>
           <div class="w3-half">
               
 <p>Remember this many seconds, at least 5 seconds.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).SetDecoyHold" ><strong>MANTIS:SetDecoyHold(seconds)</strong></a></h2>
+</div>
+    
+<p>Set how long a decoy keeps radiating after its protected site went dark or was attacked by ARMs.</p>
+
+    
+<p>Default 300 seconds.</p>
+
+<div id= "#Functions##SetDecoyHold" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>seconds</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Hold time in seconds.</p>
 
           </div>
         </div>
@@ -10803,9 +11506,10 @@ network is shared with every ship (datalink).
     
 <p>Default: ENABLED.
 Mixed-hull ship groups (e.g. a carrier escorted by destroyers) get one SAM entry PER
-SHIP -- each hull with its own type, range, state and jamming curve, switched via
-UNIT:EnableEmission while the group stays alarm RED (weapons hot). Disable to revert
-to legacy group-level naval handling (first matched hull defines the whole group).</p>
+SHIP -- each hull with its own type, range, state and jamming curve. DCS reliably honors
+only the GROUP alarm state on ships, so the per-unit states are combined into one group
+alarm state per cycle (RED if any unjammed unit wants RED, see _ApplyNavalAlarmState).
+Disable to revert to legacy group-level naval handling (first matched hull defines the whole group).</p>
 
 <div id= "#Functions##SetNavalPerUnit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -11176,6 +11880,122 @@ suppressed. Ships only -- ground SAM behavior is unchanged.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MANTIS).SetSAMShootAndScoot" ><strong>MANTIS:SetSAMShootAndScoot(onoff, delay, radius, hold, speed, types)</strong></a></h2>
+</div>
+    
+<p>Configure shoot and scoot for mobile SAM sites.</p>
+
+    
+<p>Default: DISABLED.
+After a site fires a missile it keeps guiding for SAMScootDelay seconds (every new shot restarts this timer), then goes dark and
+drives to a random point within the radius. While moving (hold time) MANTIS does not switch it on. This mirrors the SA-6/SA-11
+tactics of firing and relocating before the SEAD package can fix the position. Only ground groups of the given types move;
+systems that cannot drive in DCS simply stay where they are (but are still held dark for the hold time).</p>
+
+<div id= "#Functions##SetSAMShootAndScoot" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>onoff</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Enable (true) or disable (false).</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Seconds after the last own shot before the site moves, defaults to 90. Keep it above the missile flight time of semi-active systems.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>radius</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Relocation radius in meters, defaults to 1500.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>hold</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Seconds the site stays dark and unmanaged while moving, defaults to 300.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>speed</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Speed in km/h, defaults to 30.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>types</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Table of #MANTIS.SamType values that scoot, defaults to <code>{MANTIS.SamType.MEDIUM, MANTIS.SamType.SHORT}</code>.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MANTIS).SetSAMStartState" ><strong>MANTIS:SetSAMStartState()</strong></a></h2>
 </div>
     
@@ -11441,6 +12261,75 @@ suppressed. Ships only -- ground SAM behavior is unchanged.</p>
    <div class="w3-margin-left">
 <p>MANTIS</p>
 </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS).Stop" ><strong>MANTIS:Stop()</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "Stop".</p>
+
+    
+<p>Stops the MANTIS and all its event handlers.</p>
+
+<div id= "#Functions##Stop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._ARMDefenseActive" ><strong>MANTIS:_ARMDefenseActive(name)</strong></a></h2>
+</div>
+    
+<p>[Internal] Is an ARM escort hold keeping this group active?</p>
+
+    
+<p>Expired holds are dropped.</p>
+
+<div id= "#Functions##_ARMDefenseActive" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>active</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -11807,7 +12696,11 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
 <h2><a id="#(MANTIS)._CheckAnyEWRAlive" ><strong>MANTIS:_CheckAnyEWRAlive()</strong></a></h2>
 </div>
     
-<p>[Internal] Check if any EWR or AWACS is still alive</p>
+<p>[Internal] Check if any EWR or AWACS is still alive.</p>
+
+    
+<p>Only groups matching the EWR prefixes (or NAVYGROUPs added with Role "EWR") count; the detection set
+also contains the SAM groups, which are dark while GREEN and therefore no EWR replacement.</p>
 
 <div id= "#Functions##_CheckAnyEWRAlive" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -12093,7 +12986,7 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MANTIS)._CheckObjectInZone" ><strong>MANTIS:_CheckObjectInZone(dectset, samcoordinate, radius, height, dlink, contactSnapshot, closeRadius, zoneResults)</strong></a></h2>
+<h2><a id="#(MANTIS)._CheckObjectInZone" ><strong>MANTIS:_CheckObjectInZone(dectset, samcoordinate, radius, height, dlink, contactSnapshot, closeRadius, zoneResults, nearest)</strong></a></h2>
 </div>
     
 <p>[Internal] Function to check if any object is in the given SAM zone</p>
@@ -12209,6 +13102,19 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
 
           </div>
         </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>nearest</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Scan all contacts and also return the distance of the nearest qualifying one.</p>
+
+          </div>
+        </div>
     <h2><strong>Return values:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
         <div class="w3-half">
@@ -12233,6 +13139,14 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
         <div class="w3-half">
           
 <p>CloseThreat True if a qualifying target is within closeRadius; nil when no close check is requested or no target qualifies.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>NearestDistance (Only with nearest) Distance of the nearest qualifying target in meters.</p>
 
         </div>
     </div>
@@ -12296,6 +13210,50 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
               <p></p>
           </div>
         </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._DecoyAlert" ><strong>MANTIS:_DecoyAlert(samname)</strong></a></h2>
+</div>
+    
+<p>[Internal] A SAM site was attacked by ARMs or suppressed: keep the decoys around it radiating.</p>
+
+<div id= "#Functions##_DecoyAlert" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>samname</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the SAM group.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -12399,6 +13357,71 @@ becomes its own SAM-table record keyed by UNIT name, record[8] = parent group na
 <p>self</p>
 
       </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._GetARMProtectors" ><strong>MANTIS:_GetARMProtectors(targetName, targetGroup)</strong></a></h2>
+</div>
+    
+<p>[Internal] Find ARM-capable escorts of a SAM site.</p>
+
+<div id= "#Functions##_GetARMProtectors" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>targetName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the attacked SAM group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>targetGroup</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The attacked SAM group.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>capacity Summed ARMCapacity of the escorts.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#table:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>protectors Names of the escort groups.</p>
+
+        </div>
     </div>
 </div>
 
@@ -12825,6 +13848,53 @@ SOJ jammer extension can suppress it by type name (not group name).</p>
    <div class="w3-margin-left">
 <p>MANTIS</p>
 </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._IsScooting" ><strong>MANTIS:_IsScooting(name)</strong></a></h2>
+</div>
+    
+<p>[Internal] Is a SAM site currently relocating after its shot?</p>
+
+    
+<p>Expired entries are dropped.</p>
+
+<div id= "#Functions##_IsScooting" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>scooting</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -13419,6 +14489,48 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._OnShot" ><strong>MANTIS:_OnShot(EventData)</strong></a></h2>
+</div>
+    
+<p>[Internal] Shot event dispatcher: MOOSE keeps one handler per event and object.</p>
+
+<div id= "#Functions##_OnShot" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MANTIS)._PreFilterHeight" ><strong>MANTIS:_PreFilterHeight(height, SamCoordinate, contactSnapshot)</strong></a></h2>
 </div>
     
@@ -13917,6 +15029,92 @@ Substring matching with digit-boundary protection prevents false matches
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._SAMScootMove" ><strong>MANTIS:_SAMScootMove(name)</strong></a></h2>
+</div>
+    
+<p>[Internal] Move a SAM site after its shot: emissions off, relocate, hold it unmanaged while moving.</p>
+
+<div id= "#Functions##_SAMScootMove" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._SAMScootShot" ><strong>MANTIS:_SAMScootShot(EventData)</strong></a></h2>
+</div>
+    
+<p>[Internal] Shot event: plan the relocation of a mobile SAM site that fired a missile.</p>
+
+<div id= "#Functions##_SAMScootShot" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MANTIS)._SensorSees" ><strong>MANTIS._SensorSees(s, ha, range, p)</strong></a></h2>
 </div>
     
@@ -14326,6 +15524,36 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._UpdateDecoys" ><strong>MANTIS:_UpdateDecoys()</strong></a></h2>
+</div>
+    
+<p>[Internal] Switch the decoys on or off according to the SAM states around them.</p>
+
+<div id= "#Functions##_UpdateDecoys" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MANTIS)._UpdateJammers" ><strong>MANTIS:_UpdateJammers()</strong></a></h2>
 </div>
     
@@ -14337,6 +15565,79 @@ set, and drift can be detected via GetAlarmstate().</p>
    <div class="w3-margin-left">
 <p>MANTIS</p>
 </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(MANTIS)">#MANTIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MANTIS)._WakeARMProtectors" ><strong>MANTIS:_WakeARMProtectors(targetName, protectors, untiltime)</strong></a></h2>
+</div>
+    
+<p>[Internal] Wake ARM escorts and hold them active until the ARMs are gone.</p>
+
+    
+<p>SHORAD-managed escorts are woken through SHORAD, all others are switched RED and held by _CheckLoop.</p>
+
+<div id= "#Functions##_WakeARMProtectors" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MANTIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>targetName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the attacked SAM group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>protectors</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Names of the escort groups.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>untiltime</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Mission time until which the escorts stay active.</p>
+
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -15704,6 +17005,17 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(MANTIS).ARMLayerRadius" ><strong>MANTIS.ARMLayerRadius</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Functional.Detection.html##(DETECTION_AREAS)">Functional.Detection#DETECTION_AREAS</a>
 <a id="#(MANTIS).AWACS_Detection" ><strong>MANTIS.AWACS_Detection</strong></a>
     
@@ -15715,8 +17027,8 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).AcceptZones" ><strong>MANTIS.AcceptZones</strong></a>
+    
+<a id="#(MANTIS).AWACS_Prefix" ><strong>MANTIS.AWACS_Prefix</strong></a>
     
 
 
@@ -15781,17 +17093,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).ConflictZones" ><strong>MANTIS.ConflictZones</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(MANTIS).ConflictZonesNo" ><strong>MANTIS.ConflictZonesNo</strong></a>
     
@@ -15829,6 +17130,17 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS).DLinkCacheTime" ><strong>MANTIS.DLinkCacheTime</strong></a>
     
 <p>Seconds after which cached contacts in DLink will decay.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).DecoyHold" ><strong>MANTIS.DecoyHold</strong></a>
+    
+
 
 </div>
 
@@ -15891,13 +17203,10 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).EWRAntennaHeight" ><strong>MANTIS.EWRAntennaHeight</strong></a>
     
 
-
-    
-<p> meters above ground; land EWR antenna height used for the radar-horizon calculation</p>
 
 </div>
 
@@ -15938,6 +17247,17 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(MANTIS).Groupset" ><strong>MANTIS.Groupset</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
 <a id="#(MANTIS).HQ_CC" ><strong>MANTIS.HQ_CC</strong></a>
     
@@ -15953,17 +17273,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS).HQ_Template_CC" ><strong>MANTIS.HQ_Template_CC</strong></a>
     
 <p>The ME name of the HQ object</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(MANTIS).InboundARMs" ><strong>MANTIS.InboundARMs</strong></a>
-    
-
 
 </div>
 
@@ -16026,108 +17335,43 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).LastThreatEval" ><strong>MANTIS.LastThreatEval</strong></a>
     
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalAntennaHeight" ><strong>MANTIS.NavalAntennaHeight</strong></a>
     
 
 
-    
-<p> meters; ship search-radar height used for the radar-horizon calculation</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #boolean
-<a id="#(MANTIS).NavalAutonomy" ><strong>MANTIS.NavalAutonomy</strong></a>
     
-
-
-    
-<p> ship groups outside EWR radar coverage go alarm RED and search autonomously (see SetNavalAutonomy)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).NavalAutonomyRadius" ><strong>MANTIS.NavalAutonomyRadius</strong></a>
-    
-
-
-    
-<p> meters; a ship group within this distance of an alive EWR group counts as covered</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(MANTIS).NavalMissileDefense" ><strong>MANTIS.NavalMissileDefense</strong></a>
-    
-
-
-    
-<p> ships wake up for inbound enemy missiles even if the launcher was never inside their radius (see SetNavalMissileDefense)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalMissileHold" ><strong>MANTIS.NavalMissileHold</strong></a>
     
 
 
-    
-<p> seconds; a ship stays active this long after the last missile alert</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).NavalMissileLead" ><strong>MANTIS.NavalMissileLead</strong></a>
     
 
 
-    
-<p> seconds; wake a ship when a tracked missile is predicted to reach it within this time</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #string
+    
 <a id="#(MANTIS).NavalMissileMode" ><strong>MANTIS.NavalMissileMode</strong></a>
     
 
-
-    
-<p> "SENSOR" = wake only once a plausible sensor could see the missile; "CUED" = launch cueing, no sensor check (see SetNavalMissileSensorMode)</p>
 
 </div>
 
@@ -16150,40 +17394,20 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #boolean
-<a id="#(MANTIS).NavalPerUnit" ><strong>MANTIS.NavalPerUnit</strong></a>
-    
-
-
-    
-<p> classify &amp; switch every ship unit individually (see SetNavalPerUnit)</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
 <a id="#(MANTIS).NavalROE" ><strong>MANTIS.NavalROE</strong></a>
     
 
 
-    
-<p> ENUMS.ROE.OpenFire; ROE MANTIS gives managed NAVYGROUPs (false = do not touch ROE) -- see SetNavalROE</p>
-
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
+    
 <a id="#(MANTIS).NavalRedHold" ><strong>MANTIS.NavalRedHold</strong></a>
     
 
-
-    
-<p> seconds; minimum time a ship stays active after its last trigger (contact, surface, hit, own missile) -- see SetNavalRedHold</p>
 
 </div>
 
@@ -16195,9 +17419,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS).NavalSurfaceWakeup" ><strong>MANTIS.NavalSurfaceWakeup</strong></a>
     
 
-
-    
-<p> quiet ships go active when enemy surface combatants close (see SetNavalSurfaceWakeup)</p>
 
 </div>
 
@@ -16216,8 +17437,8 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
-<a id="#(MANTIS).RejectZones" ><strong>MANTIS.RejectZones</strong></a>
+    
+<a id="#(MANTIS).RejectZonesNo" ><strong>MANTIS.RejectZonesNo</strong></a>
     
 
 
@@ -16228,7 +17449,51 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(MANTIS).RejectZonesNo" ><strong>MANTIS.RejectZonesNo</strong></a>
+<a id="#(MANTIS).SAMScootDelay" ><strong>MANTIS.SAMScootDelay</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootHold" ><strong>MANTIS.SAMScootHold</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootRadius" ><strong>MANTIS.SAMScootRadius</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(MANTIS).SAMScootSpeed" ><strong>MANTIS.SAMScootSpeed</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS).SAMScootTypes" ><strong>MANTIS.SAMScootTypes</strong></a>
     
 
 
@@ -16260,7 +17525,7 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Long" ><strong>MANTIS.SAM_Table_Long</strong></a>
     
 
@@ -16271,7 +17536,7 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Medium" ><strong>MANTIS.SAM_Table_Medium</strong></a>
     
 
@@ -16282,7 +17547,7 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_PointDef" ><strong>MANTIS.SAM_Table_PointDef</strong></a>
     
 
@@ -16293,7 +17558,7 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    
 <a id="#(MANTIS).SAM_Table_Short" ><strong>MANTIS.SAM_Table_Short</strong></a>
     
 
@@ -16308,20 +17573,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS).SAM_Templates_Prefix" ><strong>MANTIS.SAM_Templates_Prefix</strong></a>
     
 <p>Prefix to build the #SET_GROUP for SAM sites</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(MANTIS).SEADNaval" ><strong>MANTIS.SEADNaval</strong></a>
-    
-
-
-    
-<p> ships hard-kill inbound missiles; they do not go EMCON under SEAD (see SetNavalSEAD)</p>
 
 </div>
 
@@ -16475,8 +17726,8 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(MANTIS).SkateNumber" ><strong>MANTIS.SkateNumber</strong></a>
+    
+<a id="#(MANTIS).SkateZones" ><strong>MANTIS.SkateZones</strong></a>
     
 
 
@@ -16553,9 +17804,26 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
-<a id="#(MANTIS)._jammedSAMs" ><strong>MANTIS._jammedSAMs</strong></a>
+<a id="#(MANTIS)._decoyUntil" ><strong>MANTIS._decoyUntil</strong></a>
     
 
+
+    
+<p> [group name] = mission time until which a decoy keeps radiating</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._decoys" ><strong>MANTIS._decoys</strong></a>
+    
+
+
+    
+<p> [group name] = {radius=, alwayson=}, see AddDecoyGroup</p>
 
 </div>
 
@@ -16622,17 +17890,6 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
-<a id="#(MANTIS)._jammerSnapshot" ><strong>MANTIS._jammerSnapshot</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
 <a id="#(MANTIS)._jammerSortedBase" ><strong>MANTIS._jammerSortedBase</strong></a>
     
 
@@ -16677,6 +17934,20 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(MANTIS)._navalAlertUntil" ><strong>MANTIS._navalAlertUntil</strong></a>
+    
+
+
+    
+<p> [unit or group name] = mission time until which a hold (missile alert, own shot, hit, dwell) keeps the ship active</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(MANTIS)._navalMissiles" ><strong>MANTIS._navalMissiles</strong></a>
     
 
@@ -16702,6 +17973,34 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS)._onbeforeStatusOriginal" ><strong>MANTIS._onbeforeStatusOriginal</strong></a>
     
 
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._scootPending" ><strong>MANTIS._scootPending</strong></a>
+    
+
+
+    
+<p> [group name] = mission time of the planned move</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(MANTIS)._scootUntil" ><strong>MANTIS._scootUntil</strong></a>
+    
+
+
+    
+<p> [group name] = mission time until which the site is relocating</p>
 
 </div>
 
@@ -16987,61 +18286,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #number
-<a id="#(MANTIS).maxclassic" ><strong>MANTIS.maxclassic</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxlongrange" ><strong>MANTIS.maxlongrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxmidrange" ><strong>MANTIS.maxmidrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxpointdefrange" ><strong>MANTIS.maxpointdefrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #number
-<a id="#(MANTIS).maxshortrange" ><strong>MANTIS.maxshortrange</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     
 <a id="#(MANTIS).mysead" ><strong>MANTIS.mysead</strong></a>
     
@@ -17104,6 +18348,9 @@ set, and drift can be detected via GetAlarmstate().</p>
 <a id="#(MANTIS).state2flag" ><strong>MANTIS.state2flag</strong></a>
     
 
+
+    
+<p> switch alarm state RED</p>
 
 </div>
 
@@ -22781,7 +24028,7 @@ floor: residual effectiveness inside burnthrough (now tapers past mu with R^2 fa
     #number
 <a id="#(MANTIS.SamData).Blindspot" ><strong>MANTIS.SamData.Blindspot</strong></a>
     
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 
 </div>
 
@@ -23324,7 +24571,7 @@ floor: residual effectiveness inside burnthrough (now tapers past mu with R^2 fa
     #number
 <a id="#(MANTIS.SamDataCH).Blindspot" ><strong>MANTIS.SamDataCH.Blindspot</strong></a>
     
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 
 </div>
 
@@ -23867,7 +25114,7 @@ floor: residual effectiveness inside burnthrough (now tapers past mu with R^2 fa
     #number
 <a id="#(MANTIS.SamDataHDS).Blindspot" ><strong>MANTIS.SamDataHDS.Blindspot</strong></a>
     
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 
 </div>
 
@@ -24015,6 +25262,9 @@ floor: residual effectiveness inside burnthrough (now tapers past mu with R^2 fa
 <a id="#(MANTIS.SamDataHDS).SAMPT Block 1 HDS" ><strong>MANTIS.SamDataHDS.SAMPT Block 1 HDS</strong></a>
     
 
+
+    
+<p> Fix: Type was "long" (lower case); radiusscale["long"] is nil, so classifying a SAMPT group raised an arithmetic error. Now "Long" like MANTIS.SamType.LONG.</p>
 
 </div>
 
@@ -24955,7 +26205,7 @@ floor: residual effectiveness inside burnthrough (now tapers past mu with R^2 fa
     #number
 <a id="#(MANTIS.SamDataSMA).Blindspot" ><strong>MANTIS.SamDataSMA.Blindspot</strong></a>
     
-<p>no-firing range (green circle)</p>
+<p>no-firing range (green circle) in km</p>
 
 </div>
 
