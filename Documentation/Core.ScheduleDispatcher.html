@@ -1509,33 +1509,32 @@
 
 <hr/>
 
-<p>Takes care of the creation and dispatching of scheduled functions for SCHEDULER objects.</p>
+<p>Takes care of the creation and dispatching of scheduled functions for SCHEDULER objects.
+Mission code normally uses <a href="Core.Scheduler.html##(SCHEDULER)">Core.Scheduler#SCHEDULER</a> or the BASE schedule methods and does not call this class directly.</p>
 
-<p>This class is tricky and needs some thorough explanation.
-SCHEDULE classes are used to schedule functions for objects, or as persistent objects.
-The SCHEDULEDISPATCHER class ensures that:</p>
-
-<ul>
-    <li>Scheduled functions are planned according the SCHEDULER object parameters.</li>
-    <li>Scheduled functions are repeated when requested, according the SCHEDULER object parameters.</li>
-    <li>Scheduled functions are automatically removed when the schedule is finished, according the SCHEDULER object parameters.</li>
-</ul>
-
-<p>The SCHEDULEDISPATCHER class will manage SCHEDULER object in memory during garbage collection:</p>
+<p>The SCHEDULEDISPATCHER class ensures that:</p>
 
 <ul>
-    <li>When a SCHEDULER object is not attached to another object (that is, it's first :Schedule() parameter is nil), then the SCHEDULER object is <em>persistent</em> within memory.</li>
-    <li>When a SCHEDULER object <em>is</em> attached to another object, then the SCHEDULER object is <em>not persistent</em> within memory after a garbage collection!</li>
+    <li>Scheduled functions are planned with the DCS function timer.scheduleFunction() according to the schedule parameters.</li>
+    <li>A repeat interval of zero schedules a single call. A positive interval schedules subsequent calls.</li>
+    <li>A one-shot is released after its final call. A repeat with a time limit is released after its first call past the limit.</li>
+    <li>A repeat within its time limit stays registered when its callback returns <code>false</code> or raises an error. Start() can restart it.</li>
 </ul>
 
-<p>The non-persistency of SCHEDULERS attached to objects is required to allow SCHEDULER objects to be garbage collected when the parent object is destroyed, or set to nil and garbage collected.
-Even when there are pending timer scheduled functions to be executed for the SCHEDULER object,
-these will not be executed anymore when the SCHEDULER object has been destroyed.</p>
+<p>Each planned schedule is identified by a CallID, which <a href="##(SCHEDULEDISPATCHER).AddSchedule">SCHEDULEDISPATCHER.AddSchedule</a>() returns.
+The SCHEDULER object returns this CallID as ScheduleID from <a href="Core.Scheduler.html##(SCHEDULER).Schedule">Core.Scheduler#SCHEDULER.Schedule</a>().</p>
 
-<p>The SCHEDULEDISPATCHER allows multiple scheduled functions to be planned and executed for one SCHEDULER object.
-The SCHEDULER object therefore keeps a table of "CallID's", which are returned after each planning of a new scheduled function by the SCHEDULEDISPATCHER.
-The SCHEDULER object plans new scheduled functions through the <a href="Core.Scheduler.html##(SCHEDULER).Schedule">Core.Scheduler#SCHEDULER.Schedule</a>() method.
-The Schedule() method returns the CallID that is the reference ID for each planned schedule.</p>
+<p>The SCHEDULEDISPATCHER class keeps SCHEDULER objects in memory as follows:</p>
+
+<ul>
+    <li>A schedule without master object is registered in the PersistentSchedulers table. The SCHEDULER object stays in memory as long as this schedule is registered.</li>
+    <li>A schedule <em>with</em> a master object is registered in the weak ObjectSchedulers table. The KeepAlive table keeps the SCHEDULER object alive,
+    as long as the SCHEDULER object has registered schedules, planned or stopped. Each schedule keeps its master object, function and arguments.
+    Pending schedules therefore still run when the mission no longer references the master object.</li>
+    <li>Releasing one schedule drops its references to the callback, arguments and master object.
+    The master can be collected once other references are gone, even when the same SCHEDULER still has other schedules.</li>
+    <li>After the last registered schedule is released, the dispatcher also drops its reference to the SCHEDULER object.</li>
+</ul>
 
 <hr/>
 
@@ -1579,15 +1578,15 @@ The Schedule() method returns the CallID that is the reference ID for each plann
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).AddSchedule">SCHEDULEDISPATCHER:AddSchedule(Scheduler, ScheduleFunction, ScheduleArguments, Start, Repeat, Randomize, Stop, TraceLevel, Fsm)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).AddSchedule">SCHEDULEDISPATCHER:AddSchedule(Scheduler, ScheduleFunction, ScheduleArguments, Start, Repeat, Randomize, Stop, TraceLevel, Fsm, MasterObject)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add a Schedule to the ScheduleDispatcher.</p>
+<p>Adds a schedule to the dispatcher and plans it immediately.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).CallID">SCHEDULEDISPATCHER.CallID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Call ID counter.</p>
+<p>Counter of planned schedules, used to create unique CallIDs.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1599,13 +1598,19 @@ The Schedule() method returns the CallID that is the reference ID for each plann
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).Clear">SCHEDULEDISPATCHER:Clear(Scheduler)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Clear all schedules by stopping all dispatchers.</p>
+<p>Removes all schedules of a scheduler.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).HasSchedule">SCHEDULEDISPATCHER:HasSchedule(Scheduler, CallID)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Checks whether a schedule of a scheduler is registered, either planned or stopped.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).KeepAlive">SCHEDULEDISPATCHER.KeepAlive</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Strong references added by schedules with a master object (Scheduler -> true). The entry stays until the scheduler's last registered schedule is released.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1617,55 +1622,55 @@ The Schedule() method returns the CallID that is the reference ID for each plann
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).NoTrace">SCHEDULEDISPATCHER:NoTrace(Scheduler)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>No tracing info.</p>
+<p>Stops the trace lines for the calls of the schedules of a scheduler.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).ObjectSchedulers">SCHEDULEDISPATCHER.ObjectSchedulers</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Schedulers that only exist as long as the master object exists.</p>
+<p>Schedulers of schedules with master object, indexed by CallID. Weak values.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).PersistentSchedulers">SCHEDULEDISPATCHER.PersistentSchedulers</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Persistent schedulers.</p>
+<p>Schedulers of schedules without master object, indexed by CallID.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).RemoveSchedule">SCHEDULEDISPATCHER:RemoveSchedule(Scheduler, CallID)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Remove schedule.</p>
+<p>Removes a schedule.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).Schedule">SCHEDULEDISPATCHER.Schedule</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Meta table setmetatable( {}, { __mode = "k" } ).</p>
+<p>Registered schedules: Scheduler -> { CallID -> #SCHEDULEDISPATCHER.ScheduleData }. Weak keys.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).ShowTrace">SCHEDULEDISPATCHER:ShowTrace(Scheduler)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Show tracing info.</p>
+<p>Shows a trace line for each call of the schedules of a scheduler.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).Start">SCHEDULEDISPATCHER:Start(Scheduler, CallID, Info)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Start dispatcher.</p>
+<p>Starts a stopped schedule, or all stopped schedules of a scheduler.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).Stop">SCHEDULEDISPATCHER:Stop(Scheduler, CallID)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stop dispatcher.</p>
+<p>Stops a planned schedule, or all planned schedules of a scheduler.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER)._Reclaim">SCHEDULEDISPATCHER:_Reclaim(Scheduler, CallID)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Helper for memory cleanup for self stopping schedulers</p>
+<p>Stops and releases a schedule.</p>
 </td>
           </tr>
         </table>
@@ -2161,9 +2166,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).ScheduleStop">SCHEDULEDISPATCHER:ScheduleStop(SchedulerID)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER).ScheduleStop">SCHEDULEDISPATCHER:ScheduleStop(SchedulerID, Remove)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the Schedule.</p>
+<p>Stops a schedule of the object, or all schedules of the object.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2320,7 +2325,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).CallHandler">SCHEDULEDISPATCHER.ScheduleData.CallHandler</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Function to be passed to the DCS timer.scheduleFunction().</p>
+<p>Function passed to the DCS timer.scheduleFunction().</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2330,45 +2335,45 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).MasterObject">SCHEDULEDISPATCHER.ScheduleData.MasterObject</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Master object passed as first argument to the function, or nil.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).Randomize">SCHEDULEDISPATCHER.ScheduleData.Randomize</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Randomization factor [0,1].</p>
+<p>Randomization factor [0,1] of the repeat interval.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).Repeat">SCHEDULEDISPATCHER.ScheduleData.Repeat</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Repeat time interval in seconds.</p>
+<p>Repeat interval in seconds. 0 means the schedule is called once.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).ScheduleID">SCHEDULEDISPATCHER.ScheduleData.ScheduleID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Schedule ID.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).ShowTrace">SCHEDULEDISPATCHER.ScheduleData.ShowTrace</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>If true, show tracing info.</p>
+<p>DCS timer ID while the schedule is planned, nil while it is stopped.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).Start">SCHEDULEDISPATCHER.ScheduleData.Start</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Start time in seconds.</p>
+<p>Delay in seconds from Start() until the first call.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).StartTime">SCHEDULEDISPATCHER.ScheduleData.StartTime</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Time in seconds when the scheduler is created.</p>
+<p>Mission time in seconds when the schedule was last started.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULEDISPATCHER.ScheduleData).Stop">SCHEDULEDISPATCHER.ScheduleData.Stop</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stop time in seconds.</p>
+<p>Time limit in seconds, counted from the last Start(). nil or 0 means no limit.</p>
 </td>
           </tr>
         </table>
@@ -2395,7 +2400,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #number
 <a id="#(SCHEDULEDISPATCHER).CallID" ><strong>SCHEDULEDISPATCHER.CallID</strong></a>
     
-<p>Call ID counter.</p>
+<p>Counter of planned schedules, used to create unique CallIDs.</p>
 
 </div>
 
@@ -2415,9 +2420,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(SCHEDULEDISPATCHER).KeepAlive" ><strong>SCHEDULEDISPATCHER.KeepAlive</strong></a>
+    
+<p>Strong references added by schedules with a master object (Scheduler -> true). The entry stays until the scheduler's last registered schedule is released.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(SCHEDULEDISPATCHER).ObjectSchedulers" ><strong>SCHEDULEDISPATCHER.ObjectSchedulers</strong></a>
     
-<p>Schedulers that only exist as long as the master object exists.</p>
+<p>Schedulers of schedules with master object, indexed by CallID. Weak values.</p>
 
 </div>
 
@@ -2428,7 +2444,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULEDISPATCHER).PersistentSchedulers" ><strong>SCHEDULEDISPATCHER.PersistentSchedulers</strong></a>
     
-<p>Persistent schedulers.</p>
+<p>Schedulers of schedules without master object, indexed by CallID.</p>
 
 </div>
 
@@ -2439,7 +2455,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULEDISPATCHER).Schedule" ><strong>SCHEDULEDISPATCHER.Schedule</strong></a>
     
-<p>Meta table setmetatable( {}, { __mode = "k" } ).</p>
+<p>Registered schedules: Scheduler -> { CallID -> #SCHEDULEDISPATCHER.ScheduleData }. Weak keys.</p>
 
 </div>
 
@@ -2450,15 +2466,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SCHEDULEDISPATCHER).AddSchedule" ><strong>SCHEDULEDISPATCHER:AddSchedule(Scheduler, ScheduleFunction, ScheduleArguments, Start, Repeat, Randomize, Stop, TraceLevel, Fsm)</strong></a></h2>
+<h2><a id="#(SCHEDULEDISPATCHER).AddSchedule" ><strong>SCHEDULEDISPATCHER:AddSchedule(Scheduler, ScheduleFunction, ScheduleArguments, Start, Repeat, Randomize, Stop, TraceLevel, Fsm, MasterObject)</strong></a></h2>
 </div>
     
-<p>Add a Schedule to the ScheduleDispatcher.</p>
+<p>Adds a schedule to the dispatcher and plans it immediately.</p>
 
     
-<p>The development of this method was really tidy.
-It is constructed as such that a garbage collection is executed on the weak tables, when the Scheduler is set to nil.
-Nothing of this code should be modified without testing it thoroughly.</p>
+<p>If a master object is given, the schedule keeps it in memory until the schedule has ended or was removed.
+Changes to this method need thorough testing, as they affect memory release and all scheduled calls of MOOSE.</p>
 
 <div id= "#Functions##AddSchedule" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2489,7 +2504,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Scheduler function.</p>
+<p>Function to be called.</p>
 
           </div>
         </div>
@@ -2502,7 +2517,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Table of arguments passed to the ScheduleFunction.</p>
+<p>(Optional) Table of arguments passed to the ScheduleFunction.</p>
 
           </div>
         </div>
@@ -2515,7 +2530,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Start time in seconds.</p>
+<p>(Optional) Delay in seconds until the first call. Default 0, that is the next possible time.</p>
 
           </div>
         </div>
@@ -2528,7 +2543,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Repeat interval in seconds.</p>
+<p>(Optional) Repeat interval in seconds. Default 0, that is the function is called once.</p>
 
           </div>
         </div>
@@ -2541,7 +2556,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Randomization factor [0,1].</p>
+<p>(Optional) Randomization factor [0,1]. The repeat interval varies by up to +/- Randomize * Repeat / 2. Default 0.</p>
 
           </div>
         </div>
@@ -2554,7 +2569,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Stop time in seconds.</p>
+<p>(Optional) Time limit in seconds, counted from the start. The schedule ends after the first call later than this. Default no limit.</p>
 
           </div>
         </div>
@@ -2567,20 +2582,33 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>Trace level [0,3].</p>
+<p>(Optional) Level in the call stack whose source location is shown in the trace output. Default 2.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Core.Fsm.html##(FSM)">Core.Fsm#FSM</a>
+                #boolean
             <strong><strong>Fsm</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Finite state model.</p>
+<p>(Optional) Legacy FSM flag included in trace output.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>MasterObject</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Master object of this schedule. If given, it is passed as first argument to the ScheduleFunction, and the schedule is bound to it.</p>
 
           </div>
         </div>
@@ -2591,7 +2619,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
       </div>
       <div class="w3-half">
         
-<p>Call ID or nil.</p>
+<p>CallID of the new schedule.</p>
 
       </div>
     </div>
@@ -2606,7 +2634,10 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).Clear" ><strong>SCHEDULEDISPATCHER:Clear(Scheduler)</strong></a></h2>
 </div>
     
-<p>Clear all schedules by stopping all dispatchers.</p>
+<p>Removes all schedules of a scheduler.</p>
+
+    
+<p>The planned calls are cancelled and the schedules are released.</p>
 
 <div id= "#Functions##Clear" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2628,6 +2659,63 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 
           </div>
         </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SCHEDULEDISPATCHER).HasSchedule" ><strong>SCHEDULEDISPATCHER:HasSchedule(Scheduler, CallID)</strong></a></h2>
+</div>
+    
+<p>Checks whether a schedule of a scheduler is registered, either planned or stopped.</p>
+
+<div id= "#Functions##HasSchedule" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SCHEDULEDISPATCHER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Scheduler.html##(SCHEDULER)">Core.Scheduler#SCHEDULER</a>
+            <strong><strong>Scheduler</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Scheduler object.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>CallID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Call ID.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>True if the schedule is registered.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2669,7 +2757,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).NoTrace" ><strong>SCHEDULEDISPATCHER:NoTrace(Scheduler)</strong></a></h2>
 </div>
     
-<p>No tracing info.</p>
+<p>Stops the trace lines for the calls of the schedules of a scheduler.</p>
 
 <div id= "#Functions##NoTrace" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2702,7 +2790,10 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).RemoveSchedule" ><strong>SCHEDULEDISPATCHER:RemoveSchedule(Scheduler, CallID)</strong></a></h2>
 </div>
     
-<p>Remove schedule.</p>
+<p>Removes a schedule.</p>
+
+    
+<p>The planned call is cancelled and the schedule is released.</p>
 
 <div id= "#Functions##RemoveSchedule" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2727,13 +2818,13 @@ Nothing of this code should be modified without testing it thoroughly.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                #string
             <strong><strong>CallID</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Call ID.</p>
+<p>(Optional) Call ID of a schedule registered with Scheduler. Nil, unknown IDs and IDs belonging to another scheduler are ignored.</p>
 
           </div>
         </div>
@@ -2748,7 +2839,10 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).ShowTrace" ><strong>SCHEDULEDISPATCHER:ShowTrace(Scheduler)</strong></a></h2>
 </div>
     
-<p>Show tracing info.</p>
+<p>Shows a trace line for each call of the schedules of a scheduler.</p>
+
+    
+<p>See <a href="Core.Scheduler.html##(SCHEDULER).ShowTrace">Core.Scheduler#SCHEDULER.ShowTrace</a>().</p>
 
 <div id= "#Functions##ShowTrace" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2781,7 +2875,10 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).Start" ><strong>SCHEDULEDISPATCHER:Start(Scheduler, CallID, Info)</strong></a></h2>
 </div>
     
-<p>Start dispatcher.</p>
+<p>Starts a stopped schedule, or all stopped schedules of a scheduler.</p>
+
+    
+<p>The first call follows after the start delay of the schedule, and the time limit is counted from now. Planned schedules are not changed.</p>
 
 <div id= "#Functions##Start" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2806,26 +2903,26 @@ Nothing of this code should be modified without testing it thoroughly.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #table
+                #string
             <strong><strong>CallID</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Call ID.</p>
+<p>(Optional) Call ID. If nil, all schedules of the scheduler are started.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                #string
+                #table
             <strong><strong>Info</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Debug info.</p>
+<p>(Optional) Trace information from debug.getinfo().</p>
 
           </div>
         </div>
@@ -2840,7 +2937,10 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER).Stop" ><strong>SCHEDULEDISPATCHER:Stop(Scheduler, CallID)</strong></a></h2>
 </div>
     
-<p>Stop dispatcher.</p>
+<p>Stops a planned schedule, or all planned schedules of a scheduler.</p>
+
+    
+<p>A stopped schedule stays registered and can be restarted with Start(). Use RemoveSchedule() or Clear() to release it.</p>
 
 <div id= "#Functions##Stop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2871,7 +2971,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Scheduler Call ID. If nil, all pending schedules are stopped recursively.</p>
+<p>(Optional) Call ID. If nil, all schedules of the scheduler are stopped.</p>
 
           </div>
         </div>
@@ -2886,7 +2986,11 @@ Nothing of this code should be modified without testing it thoroughly.</p>
 <h2><a id="#(SCHEDULEDISPATCHER)._Reclaim" ><strong>SCHEDULEDISPATCHER:_Reclaim(Scheduler, CallID)</strong></a></h2>
 </div>
     
-<p>Helper for memory cleanup for self stopping schedulers</p>
+<p>Stops and releases a schedule.</p>
+
+    
+<p>If it was the last schedule of the scheduler, the dispatcher no longer keeps the scheduler alive.
+Does nothing if the schedule is not registered for this scheduler, for example a CallID of another scheduler.</p>
 
 <div id= "#Functions##_Reclaim" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2917,7 +3021,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Scheduler Call ID.</p>
+<p>Call ID.</p>
 
           </div>
         </div>
@@ -2935,7 +3039,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
     #number
 <a id="#(SCHEDULEDISPATCHER).CallID" ><strong>SCHEDULEDISPATCHER.CallID</strong></a>
     
-<p>Call ID counter.</p>
+<p>Counter of planned schedules, used to create unique CallIDs.</p>
 
 </div>
 
@@ -2955,9 +3059,20 @@ Nothing of this code should be modified without testing it thoroughly.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(SCHEDULEDISPATCHER).KeepAlive" ><strong>SCHEDULEDISPATCHER.KeepAlive</strong></a>
+    
+<p>Strong references added by schedules with a master object (Scheduler -> true). The entry stays until the scheduler's last registered schedule is released.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(SCHEDULEDISPATCHER).ObjectSchedulers" ><strong>SCHEDULEDISPATCHER.ObjectSchedulers</strong></a>
     
-<p>Schedulers that only exist as long as the master object exists.</p>
+<p>Schedulers of schedules with master object, indexed by CallID. Weak values.</p>
 
 </div>
 
@@ -2968,7 +3083,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
     #table
 <a id="#(SCHEDULEDISPATCHER).PersistentSchedulers" ><strong>SCHEDULEDISPATCHER.PersistentSchedulers</strong></a>
     
-<p>Persistent schedulers.</p>
+<p>Schedulers of schedules without master object, indexed by CallID.</p>
 
 </div>
 
@@ -2979,7 +3094,7 @@ Nothing of this code should be modified without testing it thoroughly.</p>
     #table
 <a id="#(SCHEDULEDISPATCHER).Schedule" ><strong>SCHEDULEDISPATCHER.Schedule</strong></a>
     
-<p>Meta table setmetatable( {}, { __mode = "k" } ).</p>
+<p>Registered schedules: Scheduler -> { CallID -> #SCHEDULEDISPATCHER.ScheduleData }. Weak keys.</p>
 
 </div>
 
@@ -6148,10 +6263,15 @@ The dispatcher checks the limit after each call, so a call that was already sche
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SCHEDULEDISPATCHER).ScheduleStop" ><strong>SCHEDULEDISPATCHER:ScheduleStop(SchedulerID)</strong></a></h2>
+<h2><a id="#(SCHEDULEDISPATCHER).ScheduleStop" ><strong>SCHEDULEDISPATCHER:ScheduleStop(SchedulerID, Remove)</strong></a></h2>
 </div>
     
-<p>Stops the Schedule.</p>
+<p>Stops a schedule of the object, or all schedules of the object.</p>
+
+    
+<p>Without Remove, a stopped schedule stays registered and keeps its function and arguments in memory.
+It can be restarted with <code>self.Scheduler:Start( SchedulerID )</code>.
+With Remove, the schedule is also released. Use this when the schedule is no longer needed.</p>
 
 <div id= "#Functions##ScheduleStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6159,7 +6279,7 @@ The dispatcher checks the limit after each call, so a call that was already sche
    <div class="w3-margin-left">
 <p><a href="Core.Base.html##(BASE)">Core.Base#BASE</a></p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -6169,7 +6289,20 @@ The dispatcher checks the limit after each call, so a call that was already sche
           </div>
           <div class="w3-half">
               
-<p>(Optional) Scheduler ID to be stopped. If nil, all pending schedules are stopped.</p>
+<p>(Optional) Schedule ID returned by <a href="##(BASE).ScheduleOnce">BASE.ScheduleOnce</a>() or <a href="##(BASE).ScheduleRepeat">BASE.ScheduleRepeat</a>(). If nil, all schedules of the object are stopped.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Remove</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, the schedule is also released. With SchedulerID nil, all schedules of the object are released. Default false. See <a href="Core.Scheduler.html##(SCHEDULER).Stop">Core.Scheduler#SCHEDULER.Stop</a>().</p>
 
           </div>
         </div>
@@ -6924,7 +7057,7 @@ BASE:TraceOn()</code></pre>
         <div id= "#Types##SCHEDULEDISPATCHER.ScheduleData" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p>Player data table holding all important parameters of each player.</p>
+<p>Data of one registered schedule.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -6946,7 +7079,7 @@ BASE:TraceOn()</code></pre>
     #function
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).CallHandler" ><strong>SCHEDULEDISPATCHER.ScheduleData.CallHandler</strong></a>
     
-<p>Function to be passed to the DCS timer.scheduleFunction().</p>
+<p>Function passed to the DCS timer.scheduleFunction().</p>
 
 </div>
 
@@ -6965,10 +7098,21 @@ BASE:TraceOn()</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #table
+<a id="#(SCHEDULEDISPATCHER.ScheduleData).MasterObject" ><strong>SCHEDULEDISPATCHER.ScheduleData.MasterObject</strong></a>
+    
+<p>Master object passed as first argument to the function, or nil.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).Randomize" ><strong>SCHEDULEDISPATCHER.ScheduleData.Randomize</strong></a>
     
-<p>Randomization factor [0,1].</p>
+<p>Randomization factor [0,1] of the repeat interval.</p>
 
 </div>
 
@@ -6979,7 +7123,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).Repeat" ><strong>SCHEDULEDISPATCHER.ScheduleData.Repeat</strong></a>
     
-<p>Repeat time interval in seconds.</p>
+<p>Repeat interval in seconds. 0 means the schedule is called once.</p>
 
 </div>
 
@@ -6990,18 +7134,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).ScheduleID" ><strong>SCHEDULEDISPATCHER.ScheduleData.ScheduleID</strong></a>
     
-<p>Schedule ID.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(SCHEDULEDISPATCHER.ScheduleData).ShowTrace" ><strong>SCHEDULEDISPATCHER.ScheduleData.ShowTrace</strong></a>
-    
-<p>If true, show tracing info.</p>
+<p>DCS timer ID while the schedule is planned, nil while it is stopped.</p>
 
 </div>
 
@@ -7012,7 +7145,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).Start" ><strong>SCHEDULEDISPATCHER.ScheduleData.Start</strong></a>
     
-<p>Start time in seconds.</p>
+<p>Delay in seconds from Start() until the first call.</p>
 
 </div>
 
@@ -7023,7 +7156,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).StartTime" ><strong>SCHEDULEDISPATCHER.ScheduleData.StartTime</strong></a>
     
-<p>Time in seconds when the scheduler is created.</p>
+<p>Mission time in seconds when the schedule was last started.</p>
 
 </div>
 
@@ -7034,7 +7167,7 @@ BASE:TraceOn()</code></pre>
     #number
 <a id="#(SCHEDULEDISPATCHER.ScheduleData).Stop" ><strong>SCHEDULEDISPATCHER.ScheduleData.Stop</strong></a>
     
-<p>Stop time in seconds.</p>
+<p>Time limit in seconds, counted from the last Start(). nil or 0 means no limit.</p>
 
 </div>
 

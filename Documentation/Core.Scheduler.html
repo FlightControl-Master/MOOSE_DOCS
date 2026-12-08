@@ -1553,7 +1553,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>SCHEDULER</strong></h2></p></td>
         <td class="style="width:60%;">
-<p>Creates and handles schedules over time, which allow to execute code at specific time intervals with randomization.</p>
+<p>Calls functions after a delay, once or repeatedly, with an optional randomized interval and an optional time limit.</p>
 </td>
       </tr>
     </table>
@@ -1564,167 +1564,130 @@
     <a href="##(SCHEDULER)">#SCHEDULER</a>
 <a id="SCHEDULER" ><strong>SCHEDULER</strong></a>
     
-<p>Creates and handles schedules over time, which allow to execute code at specific time intervals with randomization.</p>
+<p>Calls functions after a delay, once or repeatedly, with an optional randomized interval and an optional time limit.</p>
 
     
 
-<p>A SCHEDULER can manage <strong>multiple</strong> (repeating) schedules. Each planned or executing schedule has a unique <strong>ScheduleID</strong>.
-The ScheduleID is returned when the method <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>() is called.
-It is recommended to store the ScheduleID in a variable, as it is used in the methods <a href="##(SCHEDULER).Start">SCHEDULER.Start</a>() and <a href="##(SCHEDULER).Stop">SCHEDULER.Stop</a>(),
-which can start and stop specific repeating schedules respectively within a SCHEDULER object.</p>
+<p>A SCHEDULER can manage <strong>multiple</strong> schedules. Each schedule has a unique <strong>ScheduleID</strong>,
+returned by <a href="##(SCHEDULER).New">SCHEDULER.New</a>() and <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>(). Keep the ScheduleID to stop, restart or remove that schedule later.</p>
 
-<h2>SCHEDULER constructor</h2>
+<p>A schedule is planned as soon as it is created. It does not need a separate call of <a href="##(SCHEDULER).Start">SCHEDULER.Start</a>().
+The scheduled function runs in a protected call: an error is written to the DCS log and does not stop the mission.</p>
 
-<p>The SCHEDULER class is quite easy to use, but note that the New constructor has variable parameters:</p>
+<h2>Create a SCHEDULER</h2>
 
-<p>The <a href="##(SCHEDULER).New">SCHEDULER.New</a>() method returns 2 variables:</p>
+<p><a href="##(SCHEDULER).New">SCHEDULER.New</a>() returns two values:</p>
 
 <ol>
-    <li>The SCHEDULER object reference.</li>
-    <li>The first schedule planned in the SCHEDULER object.</li>
+    <li>The SCHEDULER object.</li>
+    <li>The ScheduleID of the schedule planned by New(), or nil if no function was given.</li>
 </ol>
 
-<p>To clarify the different appliances, lets have a look at the following examples: </p>
+<h3>Without a schedule</h3>
 
-<h3>Construct a SCHEDULER object without a persistent schedule.</h3>
+<pre><code>local MyScheduler = SCHEDULER:New( nil )
+local ScheduleID = MyScheduler:Schedule( nil, MyFunction, { "a", "b" }, 10 )
+</code></pre>
+
+<p>New() only creates the SCHEDULER. The schedule is planned later with <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>().
+MyFunction( "a", "b" ) is called after 10 seconds.</p>
+
+<h3>With a schedule</h3>
+
+<pre><code>local MyScheduler, ScheduleID = SCHEDULER:New( nil, MyFunction, { "a", "b" }, 10 )
+</code></pre>
+
+<p>New() creates the SCHEDULER and plans the first schedule with the same parameters as <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>().</p>
+
+<h2>Master object</h2>
+
+<p>The first parameter of <a href="##(SCHEDULER).New">SCHEDULER.New</a>() and <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>() is the master object of that schedule.
+If it is given, it is passed as first argument to the scheduled function, before the arguments of the argument table.
+Each schedule keeps its own master object, so several schedules of one SCHEDULER can have different master objects or none.</p>
+
+<pre><code>local MyZone = ZONE:New( "ZoneName" )
+local MyScheduler, ScheduleID = SCHEDULER:New( MyZone, ZONE.GetName, {}, 5 )
+-- After 5 seconds: ZONE.GetName( MyZone )
+</code></pre>
+
+<h2>Memory</h2>
+
+<p>While a schedule is registered, planned or stopped, it keeps its function, its arguments and its master object in memory,
+even when the mission no longer references them. A schedule is released when:</p>
 
 <ul>
-    <li><p><a href="##(SCHEDULER).New">SCHEDULER.New</a>( nil ): Setup a new SCHEDULER object, which is persistently executed after garbage collection.</p>
-    
-    <p>MasterObject = SCHEDULER:New()
-    SchedulerID = MasterObject:Schedule( nil, ScheduleFunction, {} )</p></li>
+    <li>a one-shot finishes its final call, including a call that raises an error,</li>
+    <li>a repeating schedule finishes after its time limit,</li>
+    <li>it is removed with <a href="##(SCHEDULER).Remove">SCHEDULER.Remove</a>(), <a href="##(SCHEDULER).Clear">SCHEDULER.Clear</a>() or <code>Stop( ScheduleID, true )</code>.</li>
 </ul>
 
-<p>The above example creates a new MasterObject, but does not schedule anything.
-A separate schedule is created by using the MasterObject using the method :Schedule..., which returns a ScheduleID</p>
+<p>Releasing a schedule drops its references to the callback, arguments and master object.
+Its master object can be collected once any other references are gone, even while other schedules of the same SCHEDULER run.
+A pending one-shot can be paused with Stop(). Use Remove() or Stop() with the second parameter set to true to cancel it and release its arguments.</p>
 
-<h3>Construct a SCHEDULER object without a volatile schedule, but volatile to the Object existence...</h3>
+<h2>Stop and restart</h2>
 
 <ul>
-    <li><p><a href="##(SCHEDULER).New">SCHEDULER.New</a>( Object ): Setup a new SCHEDULER object, which is linked to the Object. When the Object is set to nil or destroyed, the SCHEDULER object will also be destroyed and stopped after garbage collection.</p>
-    
-    <p>ZoneObject = ZONE:New( "ZoneName" )
-    MasterObject = SCHEDULER:New( ZoneObject )
-    SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {} )
-    ...
-    ZoneObject = nil
-    garbagecollect()</p></li>
+    <li><a href="##(SCHEDULER).Stop">SCHEDULER.Stop</a>(): Stops all schedules of the SCHEDULER, or only the schedule with the given ScheduleID.
+    A stopped schedule stays registered and can be restarted. With the second parameter true, the schedules are also released, like with Remove() or Clear().</li>
+    <li><a href="##(SCHEDULER).Start">SCHEDULER.Start</a>(): Restarts all stopped schedules of the SCHEDULER, or only the schedule with the given ScheduleID.
+    A restarted schedule waits its Start delay again, and its Stop time counts from the restart. A schedule that is already planned is not planned twice.</li>
+    <li><a href="##(SCHEDULER).Remove">SCHEDULER.Remove</a>(): Stops and releases the schedule with the given ScheduleID.</li>
+    <li><a href="##(SCHEDULER).Clear">SCHEDULER.Clear</a>(): Stops and releases all schedules of the SCHEDULER.</li>
+    <li><a href="##(SCHEDULER).HasSchedule">SCHEDULER.HasSchedule</a>(): Checks whether a schedule is still registered, including while it is stopped.</li>
 </ul>
 
-<p>The above example creates a new MasterObject, but does not schedule anything, and is bound to the existence of ZoneObject, which is a ZONE.
-A separate schedule is created by using the MasterObject using the method :Schedule()..., which returns a ScheduleID
-Later in the logic, the ZoneObject is put to nil, and garbage is collected.
-As a result, the MasterObject will cancel any planned schedule.</p>
+<p>Returning any value other than <code>false</code>, including <code>nil</code>, allows a repeating schedule to continue.
+A <code>false</code> result or an error stops a repeat that is still within its time limit. It stays registered and can be restarted with <a href="##(SCHEDULER).Start">SCHEDULER.Start</a>().
+A callback can call these methods on its own schedule. Stop(), Remove() and Clear() affect future calls, and a callback already running continues to completion.</p>
 
-<h3>Construct a SCHEDULER object with a persistent schedule.</h3>
-
-<ul>
-    <li><p><a href="##(SCHEDULER).New">SCHEDULER.New</a>( nil, Function, FunctionArguments, Start, ... ): Setup a new persistent SCHEDULER object, and start a new schedule for the Function with the defined FunctionArguments according the Start and sequent parameters.</p>
-    
-    <p>MasterObject, SchedulerID = SCHEDULER:New( nil, ScheduleFunction, {} )</p></li>
-</ul>
-
-<p>The above example creates a new MasterObject, and does schedule the first schedule as part of the call.
-Note that 2 variables are returned here: MasterObject, ScheduleID...</p>
-
-<h3>Construct a SCHEDULER object without a schedule, but volatile to the Object existence...</h3>
-
-<ul>
-    <li><p><a href="##(SCHEDULER).New">SCHEDULER.New</a>( Object, Function, FunctionArguments, Start, ... ): Setup a new SCHEDULER object, linked to Object, and start a new schedule for the Function with the defined FunctionArguments according the Start and sequent parameters.</p>
-    
-    <p>ZoneObject = ZONE:New( "ZoneName" )
-    MasterObject, SchedulerID = SCHEDULER:New( ZoneObject, ScheduleFunction, {} )
-    SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {} )
-    ...
-    ZoneObject = nil
-    garbagecollect()</p></li>
-</ul>
-
-<p>The above example creates a new MasterObject, and schedules a method call (ScheduleFunction), 
-and is bound to the existence of ZoneObject, which is a ZONE object (ZoneObject).
-Both a MasterObject and a SchedulerID variable are returned.
-Later in the logic, the ZoneObject is put to nil, and garbage is collected.
-As a result, the MasterObject will cancel the planned schedule.</p>
-
-<h2>SCHEDULER timer stopping and (re-)starting.</h2>
-
-<p>The SCHEDULER can be stopped and restarted with the following methods:</p>
-
-<ul>
-    <li><p><a href="##(SCHEDULER).Start">SCHEDULER.Start</a>(): (Re-)Start the schedules within the SCHEDULER object. If a CallID is provided to :Start(), only the schedule referenced by CallID will be (re-)started.</p></li>
-    <li><p><a href="##(SCHEDULER).Stop">SCHEDULER.Stop</a>(): Stop the schedules within the SCHEDULER object. If a CallID is provided to :Stop(), then only the schedule referenced by CallID will be stopped.</p>
-    
-    <p>ZoneObject = ZONE:New( "ZoneName" )
-    MasterObject, SchedulerID = SCHEDULER:New( ZoneObject, ScheduleFunction, {} )
-    SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {}, 10, 10 )
-    ...
-    MasterObject:Stop( SchedulerID )
-    ...
-    MasterObject:Start( SchedulerID )</p></li>
-</ul>
-
-<p>The above example creates a new MasterObject, and does schedule the first schedule as part of the call.
-Note that 2 variables are returned here: MasterObject, ScheduleID...
-Later in the logic, the repeating schedule with SchedulerID is stopped.
-A bit later, the repeating schedule with SchedulerId is (re)-started.</p>
-
-<h2>Create a new schedule</h2>
-
-<p>With the method <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>() a new time event can be scheduled.
-This method is used by the :New() constructor when a new schedule is planned.</p>
-
-<p>Consider the following code fragment of the SCHEDULER object creation.</p>
-
-<pre><code>ZoneObject = ZONE:New( "ZoneName" )
-MasterObject = SCHEDULER:New( ZoneObject )
+<pre><code>local MyScheduler, ScheduleID = SCHEDULER:New( nil, MyFunction, {}, 10, 10 )
+...
+MyScheduler:Stop( ScheduleID )
+...
+MyScheduler:Start( ScheduleID )  -- First call 10 seconds later, then every 10 seconds.
+...
+MyScheduler:Stop( ScheduleID, true )  -- Stop and release this schedule.
 </code></pre>
 
-<p>Several parameters can be specified that influence the behavior of a Schedule.</p>
+<h2>Schedule parameters</h2>
 
-<h3>A single schedule, immediately executed</h3>
+<h3>Once, as soon as possible</h3>
 
-<pre><code>SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {} )
+<pre><code>ScheduleID = MyScheduler:Schedule( nil, MyFunction, {} )
 </code></pre>
 
-<p>The above example schedules a new ScheduleFunction call to be executed asynchronously, within milliseconds ...</p>
+<p>MyFunction is called once at the next possible time, usually within the next simulation frame.</p>
 
-<h3>A single schedule, planned over time</h3>
+<h3>Once, after a delay</h3>
 
-<pre><code>SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {}, 10 )
+<pre><code>ScheduleID = MyScheduler:Schedule( nil, MyFunction, {}, 10 )
 </code></pre>
 
-<p>The above example schedules a new ScheduleFunction call to be executed asynchronously, within 10 seconds ...</p>
+<p>MyFunction is called once after 10 seconds.</p>
 
-<h3>A schedule with a repeating time interval, planned over time</h3>
+<h3>Repeating</h3>
 
-<pre><code>SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {}, 10, 60 )
+<pre><code>ScheduleID = MyScheduler:Schedule( nil, MyFunction, {}, 10, 60 )
 </code></pre>
 
-<p>The above example schedules a new ScheduleFunction call to be executed asynchronously, within 10 seconds,
-and repeating 60 every seconds ...</p>
+<p>MyFunction is called after 10 seconds and then every 60 seconds.</p>
 
-<h3>A schedule with a repeating time interval, planned over time, with time interval randomization</h3>
+<h3>Repeating with randomization</h3>
 
-<pre><code>SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {}, 10, 60, 0.5 )
+<pre><code>ScheduleID = MyScheduler:Schedule( nil, MyFunction, {}, 10, 60, 0.5 )
 </code></pre>
 
-<p>The above example schedules a new ScheduleFunction call to be executed asynchronously, within 10 seconds,
-and repeating 60 seconds, with a 50% time interval randomization ...
-So the repeating time interval will be randomized using the <strong>0.5</strong>,
-and will calculate between <strong>60 - ( 60 * 0.5 )</strong> and <strong>60 + ( 60 * 0.5 )</strong> for each repeat,
-which is in this example between <strong>30</strong> and <strong>90</strong> seconds.</p>
+<p>MyFunction is called after 10 seconds. The interval to each next call is randomized with the factor <strong>0.5</strong>:
+it varies between <strong>60 - ( 60 * 0.5 / 2 )</strong> and <strong>60 + ( 60 * 0.5 / 2 )</strong>, which is between <strong>45</strong> and <strong>75</strong> seconds in this example.</p>
 
-<h3>A schedule with a repeating time interval, planned over time, with time interval randomization, and stop after a time interval</h3>
+<h3>Repeating with randomization and a time limit</h3>
 
-<pre><code>SchedulerID = MasterObject:Schedule( ZoneObject, ScheduleFunction, {}, 10, 60, 0.5, 300 )
+<pre><code>ScheduleID = MyScheduler:Schedule( nil, MyFunction, {}, 10, 60, 0.5, 300 )
 </code></pre>
 
-<p>The above example schedules a new ScheduleFunction call to be executed asynchronously, within 10 seconds,
-The schedule will repeat every 60 seconds.
-So the repeating time interval will be randomized using the <strong>0.5</strong>,
-and will calculate between <strong>60 - ( 60 * 0.5 )</strong> and <strong>60 + ( 60 * 0.5 )</strong> for each repeat,
-which is in this example between <strong>30</strong> and <strong>90</strong> seconds.
-The schedule will stop after <strong>300</strong> seconds.</p>
+<p>This repeat has a time limit of <strong>300</strong> seconds from its last start.
+The dispatcher checks the limit after each call and releases the schedule after the first call past the limit.</p>
 
 
 </div>
@@ -1745,61 +1708,67 @@ The schedule will stop after <strong>300</strong> seconds.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Clear">SCHEDULER:Clear()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Clears all pending schedules.</p>
+<p>Stops and releases all schedules of this SCHEDULER.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).HasSchedule">SCHEDULER:HasSchedule(ScheduleID)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Checks whether a schedule is registered, either planned or stopped.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).MasterObject">SCHEDULER.MasterObject</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Master object.</p>
+<p>Not used. Each schedule keeps its own master object given to <a href="##(SCHEDULER).New">SCHEDULER.New</a>() or <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>(), so the SCHEDULER does not keep it after the schedule has ended.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).New">SCHEDULER:New(MasterObject, SchedulerFunction, SchedulerArguments, Start, Repeat, RandomizeFactor, Stop)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>SCHEDULER constructor.</p>
+<p>Creates a SCHEDULER and, if a function is given, plans its first schedule.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).NoTrace">SCHEDULER:NoTrace()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>No tracing for this scheduler.</p>
+<p>Stops tracing the calls of the scheduled functions of this SCHEDULER.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Remove">SCHEDULER:Remove(ScheduleID)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removes a specific schedule if a valid ScheduleID is provided.</p>
+<p>Stops and releases a schedule.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Schedule">SCHEDULER:Schedule(MasterObject, SchedulerFunction, SchedulerArguments, Start, Repeat, RandomizeFactor, Stop, TraceLevel, Fsm)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Schedule a new time event.</p>
+<p>Registers and starts a new schedule.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Schedules">SCHEDULER.Schedules</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Table of schedules.</p>
+<p>Not used. The schedules are registered in the <a href="Core.ScheduleDispatcher.html##(SCHEDULEDISPATCHER)">Core.ScheduleDispatcher#SCHEDULEDISPATCHER</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).ShowTrace">SCHEDULER.ShowTrace</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Trace info if true.</p>
+<p>If true, each call of a scheduled function is traced. See <a href="##(SCHEDULER).ShowTrace">SCHEDULER.ShowTrace</a>().</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Start">SCHEDULER:Start(ScheduleID)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Re-)Starts the schedules or a specific schedule if a valid ScheduleID is provided.</p>
+<p>Restarts stopped schedules.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Stop">SCHEDULER:Stop(ScheduleID)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).Stop">SCHEDULER:Stop(ScheduleID, Remove)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the schedules or a specific schedule if a valid ScheduleID is provided.</p>
+<p>Stops schedules.</p>
 </td>
           </tr>
         </table>
@@ -2295,9 +2264,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).ScheduleStop">SCHEDULER:ScheduleStop(SchedulerID)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCHEDULER).ScheduleStop">SCHEDULER:ScheduleStop(SchedulerID, Remove)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the Schedule.</p>
+<p>Stops a schedule of the object, or all schedules of the object.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2456,7 +2425,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULER).MasterObject" ><strong>SCHEDULER.MasterObject</strong></a>
     
-<p>Master object.</p>
+<p>Not used. Each schedule keeps its own master object given to <a href="##(SCHEDULER).New">SCHEDULER.New</a>() or <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>(), so the SCHEDULER does not keep it after the schedule has ended.</p>
 
 </div>
 
@@ -2467,7 +2436,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULER).Schedules" ><strong>SCHEDULER.Schedules</strong></a>
     
-<p>Table of schedules.</p>
+<p>Not used. The schedules are registered in the <a href="Core.ScheduleDispatcher.html##(SCHEDULEDISPATCHER)">Core.ScheduleDispatcher#SCHEDULEDISPATCHER</a>.</p>
 
 </div>
 
@@ -2478,7 +2447,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(SCHEDULER).ShowTrace" ><strong>SCHEDULER.ShowTrace</strong></a>
     
-<p>Trace info if true.</p>
+<p>If true, each call of a scheduled function is traced. See <a href="##(SCHEDULER).ShowTrace">SCHEDULER.ShowTrace</a>().</p>
 
 </div>
 
@@ -2492,7 +2461,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SCHEDULER).Clear" ><strong>SCHEDULER:Clear()</strong></a></h2>
 </div>
     
-<p>Clears all pending schedules.</p>
+<p>Stops and releases all schedules of this SCHEDULER.</p>
+
+    
+<p>They cannot be restarted afterwards.</p>
 
 <div id= "#Functions##Clear" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2508,10 +2480,60 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SCHEDULER).HasSchedule" ><strong>SCHEDULER:HasSchedule(ScheduleID)</strong></a></h2>
+</div>
+    
+<p>Checks whether a schedule is registered, either planned or stopped.</p>
+
+    
+<p>Finished and removed schedules are no longer registered.</p>
+
+<div id= "#Functions##HasSchedule" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SCHEDULER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>ScheduleID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Schedule ID returned by <a href="##(SCHEDULER).New">SCHEDULER.New</a>() or <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>().</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>True if this SCHEDULER still has the schedule registered.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SCHEDULER).New" ><strong>SCHEDULER:New(MasterObject, SchedulerFunction, SchedulerArguments, Start, Repeat, RandomizeFactor, Stop)</strong></a></h2>
 </div>
     
-<p>SCHEDULER constructor.</p>
+<p>Creates a SCHEDULER and, if a function is given, plans its first schedule.</p>
+
+    
+<p>The parameters after MasterObject are the same as for <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>().</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2529,7 +2551,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specified for which Moose object the timer is setup. If a value of nil is provided, a scheduler will be setup without an object reference.</p>
+<p>(Optional) Master object of the first schedule. If given, it is passed as first argument to SchedulerFunction.</p>
 
           </div>
         </div>
@@ -2542,7 +2564,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The event function to be called when a timer event occurs. The event function needs to accept the parameters specified in SchedulerArguments.</p>
+<p>(Optional) Function to call. Without it, no schedule is planned.</p>
 
           </div>
         </div>
@@ -2555,7 +2577,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Optional arguments that can be given as part of scheduler. The arguments need to be given as a table { param1, param 2, ... }.</p>
+<p>(Optional) Arguments passed to SchedulerFunction, given as a table { Arg1, Arg2, ... }.</p>
 
           </div>
         </div>
@@ -2568,7 +2590,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies the amount of seconds that will be waited before the scheduling is started, and the event function is called.</p>
+<p>(Optional) Delay in seconds before the first call. Default 0.</p>
 
           </div>
         </div>
@@ -2581,7 +2603,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies the interval in seconds when the scheduler will call the event function.</p>
+<p>(Optional) Interval in seconds between the calls. Default 0, which calls the function once.</p>
 
           </div>
         </div>
@@ -2594,7 +2616,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies a randomization factor between 0 and 1 to randomize the Repeat.</p>
+<p>(Optional) Randomization factor between 0 and 1. The Repeat interval varies by up to +/- RandomizeFactor * Repeat / 2. Default 0.</p>
 
           </div>
         </div>
@@ -2607,7 +2629,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies the amount of seconds when the scheduler will be stopped.</p>
+<p>(Optional) Time limit in seconds, counted from the start of the schedule. Default 0, which means no limit.</p>
 
           </div>
         </div>
@@ -2618,7 +2640,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>self.</p>
+<p>self</p>
 
         </div>
         <div class="w3-half">
@@ -2626,7 +2648,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>The ScheduleID of the planned schedule.</p>
+<p>The ScheduleID of the planned schedule, or nil if no SchedulerFunction was given.</p>
 
         </div>
     </div>
@@ -2641,7 +2663,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SCHEDULER).NoTrace" ><strong>SCHEDULER:NoTrace()</strong></a></h2>
 </div>
     
-<p>No tracing for this scheduler.</p>
+<p>Stops tracing the calls of the scheduled functions of this SCHEDULER.</p>
 
 <div id= "#Functions##NoTrace" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2660,7 +2682,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SCHEDULER).Remove" ><strong>SCHEDULER:Remove(ScheduleID)</strong></a></h2>
 </div>
     
-<p>Removes a specific schedule if a valid ScheduleID is provided.</p>
+<p>Stops and releases a schedule.</p>
+
+    
+<p>It cannot be restarted afterwards.</p>
 
 <div id= "#Functions##Remove" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2678,7 +2703,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(optional) The ScheduleID of the planned (repeating) schedule.</p>
+<p>(Optional) ID of a schedule registered with this SCHEDULER. Nil, unknown IDs and IDs belonging to another scheduler are ignored.</p>
 
           </div>
         </div>
@@ -2693,10 +2718,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SCHEDULER).Schedule" ><strong>SCHEDULER:Schedule(MasterObject, SchedulerFunction, SchedulerArguments, Start, Repeat, RandomizeFactor, Stop, TraceLevel, Fsm)</strong></a></h2>
 </div>
     
-<p>Schedule a new time event.</p>
+<p>Registers and starts a new schedule.</p>
 
     
-<p>Note that the schedule will only take place if the scheduler is <em>started</em>. Even for a single schedule event, the scheduler needs to be started also.</p>
+<p>The first call runs after the start delay.
+Returning <code>false</code> or raising an error stops a repeating schedule within its time limit and leaves it registered for <a href="##(SCHEDULER).Start">SCHEDULER.Start</a>().</p>
 
 <div id= "#Functions##Schedule" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2714,7 +2740,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specified for which Moose object the timer is setup. If a value of nil is provided, a scheduler will be setup without an object reference.</p>
+<p>(Optional) Master object of this schedule. If given, it is passed as first argument to SchedulerFunction, and the schedule keeps the object in memory while it is registered.</p>
 
           </div>
         </div>
@@ -2727,7 +2753,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The event function to be called when a timer event occurs. The event function needs to accept the parameters specified in SchedulerArguments.</p>
+<p>Function to call.</p>
 
           </div>
         </div>
@@ -2740,7 +2766,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Optional arguments that can be given as part of scheduler. The arguments need to be given as a table { param1, param 2, ... }.</p>
+<p>(Optional) Arguments passed to SchedulerFunction, given as a table { Arg1, Arg2, ... }.</p>
 
           </div>
         </div>
@@ -2753,7 +2779,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies the amount of seconds that will be waited before the scheduling is started, and the event function is called.</p>
+<p>(Optional) Delay in seconds before the first call. Default 0.</p>
 
           </div>
         </div>
@@ -2766,7 +2792,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies the time interval in seconds when the scheduler will call the event function.</p>
+<p>(Optional) Interval in seconds between the calls. Default 0, which calls the function once.</p>
 
           </div>
         </div>
@@ -2779,7 +2805,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Specifies a randomization factor between 0 and 1 to randomize the Repeat.</p>
+<p>(Optional) Randomization factor between 0 and 1. The Repeat interval varies by up to +/- RandomizeFactor * Repeat / 2. Default 0.</p>
 
           </div>
         </div>
@@ -2792,7 +2818,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Time interval in seconds after which the scheduler will be stopped.</p>
+<p>(Optional) Time limit in seconds, counted from the start of the schedule. The limit is checked after each call. Default 0, which means no limit.</p>
 
           </div>
         </div>
@@ -2805,20 +2831,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Trace level [0,3]. Default 3.</p>
+<p>(Optional) Level in the call stack whose source location is shown by <a href="##(SCHEDULER).ShowTrace">SCHEDULER.ShowTrace</a>(). Default 3, the caller of this method.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Core.Fsm.html##(FSM)">Core.Fsm#FSM</a>
+                #boolean
             <strong><strong>Fsm</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Finite state model.</p>
+<p>(Optional) Legacy FSM flag included in trace output.</p>
 
           </div>
         </div>
@@ -2829,7 +2855,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>The Schedule ID of the planned schedule.</p>
+<p>The ScheduleID of the planned schedule.</p>
 
       </div>
     </div>
@@ -2844,7 +2870,11 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(SCHEDULER).Start" ><strong>SCHEDULER:Start(ScheduleID)</strong></a></h2>
 </div>
     
-<p>(Re-)Starts the schedules or a specific schedule if a valid ScheduleID is provided.</p>
+<p>Restarts stopped schedules.</p>
+
+    
+<p>A restarted schedule waits its Start delay again, and its Stop time counts from the restart. A schedule that is already planned is not planned twice.
+Released schedules cannot be restarted.</p>
 
 <div id= "#Functions##Start" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2862,7 +2892,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The Schedule ID of the planned (repeating) schedule.</p>
+<p>(Optional) ScheduleID of the schedule to restart. If nil, all registered schedules of this SCHEDULER are restarted.</p>
 
           </div>
         </div>
@@ -2874,10 +2904,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SCHEDULER).Stop" ><strong>SCHEDULER:Stop(ScheduleID)</strong></a></h2>
+<h2><a id="#(SCHEDULER).Stop" ><strong>SCHEDULER:Stop(ScheduleID, Remove)</strong></a></h2>
 </div>
     
-<p>Stops the schedules or a specific schedule if a valid ScheduleID is provided.</p>
+<p>Stops schedules.</p>
+
+    
+<p>Without Remove, a stopped schedule stays registered and keeps its function, arguments and master object in memory.
+It can be restarted with <a href="##(SCHEDULER).Start">SCHEDULER.Start</a>(). With Remove, the schedules are also released and cannot be restarted.</p>
 
 <div id= "#Functions##Stop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2885,7 +2919,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
    <div class="w3-margin-left">
 <p>SCHEDULER</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -2895,7 +2929,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The ScheduleID of the planned (repeating) schedule.</p>
+<p>(Optional) ScheduleID of the schedule to stop. If nil, all schedules of this SCHEDULER are stopped.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Remove</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, the schedule is also released, like with <a href="##(SCHEDULER).Remove">SCHEDULER.Remove</a>(). With ScheduleID nil, all schedules are released, like with <a href="##(SCHEDULER).Clear">SCHEDULER.Clear</a>(). Default false.</p>
 
           </div>
         </div>
@@ -2913,7 +2960,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULER).MasterObject" ><strong>SCHEDULER.MasterObject</strong></a>
     
-<p>Master object.</p>
+<p>Not used. Each schedule keeps its own master object given to <a href="##(SCHEDULER).New">SCHEDULER.New</a>() or <a href="##(SCHEDULER).Schedule">SCHEDULER.Schedule</a>(), so the SCHEDULER does not keep it after the schedule has ended.</p>
 
 </div>
 
@@ -2924,7 +2971,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(SCHEDULER).Schedules" ><strong>SCHEDULER.Schedules</strong></a>
     
-<p>Table of schedules.</p>
+<p>Not used. The schedules are registered in the <a href="Core.ScheduleDispatcher.html##(SCHEDULEDISPATCHER)">Core.ScheduleDispatcher#SCHEDULEDISPATCHER</a>.</p>
 
 </div>
 
@@ -2935,7 +2982,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(SCHEDULER).ShowTrace" ><strong>SCHEDULER.ShowTrace</strong></a>
     
-<p>Trace info if true.</p>
+<p>If true, each call of a scheduled function is traced. See <a href="##(SCHEDULER).ShowTrace">SCHEDULER.ShowTrace</a>().</p>
 
 </div>
 
@@ -6104,10 +6151,15 @@ The dispatcher checks the limit after each call, so a call that was already sche
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(SCHEDULER).ScheduleStop" ><strong>SCHEDULER:ScheduleStop(SchedulerID)</strong></a></h2>
+<h2><a id="#(SCHEDULER).ScheduleStop" ><strong>SCHEDULER:ScheduleStop(SchedulerID, Remove)</strong></a></h2>
 </div>
     
-<p>Stops the Schedule.</p>
+<p>Stops a schedule of the object, or all schedules of the object.</p>
+
+    
+<p>Without Remove, a stopped schedule stays registered and keeps its function and arguments in memory.
+It can be restarted with <code>self.Scheduler:Start( SchedulerID )</code>.
+With Remove, the schedule is also released. Use this when the schedule is no longer needed.</p>
 
 <div id= "#Functions##ScheduleStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6115,7 +6167,7 @@ The dispatcher checks the limit after each call, so a call that was already sche
    <div class="w3-margin-left">
 <p><a href="Core.Base.html##(BASE)">Core.Base#BASE</a></p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -6125,7 +6177,20 @@ The dispatcher checks the limit after each call, so a call that was already sche
           </div>
           <div class="w3-half">
               
-<p>(Optional) Scheduler ID to be stopped. If nil, all pending schedules are stopped.</p>
+<p>(Optional) Schedule ID returned by <a href="##(BASE).ScheduleOnce">BASE.ScheduleOnce</a>() or <a href="##(BASE).ScheduleRepeat">BASE.ScheduleRepeat</a>(). If nil, all schedules of the object are stopped.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Remove</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If true, the schedule is also released. With SchedulerID nil, all schedules of the object are released. Default false. See <a href="Core.Scheduler.html##(SCHEDULER).Stop">Core.Scheduler#SCHEDULER.Stop</a>().</p>
 
           </div>
         </div>
