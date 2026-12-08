@@ -961,6 +961,17 @@
      <div class="w3-col s12 m6 l4">
        <div class="w3-card-4 w3-white w3-margin-16">
          <div class="w3-display-container w3-text-white w3-text-shadow">
+           <img src= "../Images/OPS_Intel.png" alt="Image">
+           <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Ops.Intel.html">Ops.Intel</a></strong></h2></div>
+         </div>
+         <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
+<p><strong>Ops</strong> - Office of Military Intelligence.</p>
+</p></div>
+       </div>         
+     </div>
+     <div class="w3-col s12 m6 l4">
+       <div class="w3-card-4 w3-white w3-margin-16">
+         <div class="w3-display-container w3-text-white w3-text-shadow">
            <img src= "../Images/OPS_Legion.png" alt="Image">
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Ops.Legion.html">Ops.Legion</a></strong></h2></div>
          </div>
@@ -1691,7 +1702,23 @@ You can find the sound files <a href="https://github.com/FlightControl-Master/MO
 
 <h1>Marks on the F10 Map</h1>
 
-<p>You can place marks on the F10 map via the <a href="##(ATIS).SetMapMarks">ATIS.SetMapMarks</a>() function. These will contain info about the ATIS frequency, the currently active runway and some basic info about the weather (wind, pressure and temperature).</p>
+<p>You can place marks on the F10 map via the <a href="##(ATIS).SetMapMarks">ATIS.SetMapMarks</a>() function. These will contain info about the ATIS frequency, the currently active runway and some basic info about the weather (wind, pressure and temperature).
+The mark is only replaced if its content has changed.</p>
+
+<h1>Weather Updates</h1>
+
+<p>Weather in DCS changes only slowly. Therefore, the weather data (pressure, temperature, wind, fog) is read once and then kept for 15 minutes by default, like a real ATIS
+is only updated with a new weather observation. This also keeps the reported values stable between two broadcasts.
+The time and the information letter are always current. You can change the interval with <a href="##(ATIS).SetWeatherUpdateInterval">ATIS.SetWeatherUpdateInterval</a>(<em>minutes</em>). Use 0 to read the weather for every broadcast.</p>
+
+<pre><code>atisBatumi:SetWeatherUpdateInterval(5) -- update the weather every 5 minutes
+</code></pre>
+
+<h1>Transmit Only With Players</h1>
+
+<p>By default, the ATIS is only broadcast if there are alive players (clients) in the mission, for SRS and for radio (sound file) transmissions.
+Without players, the message is not even created, which saves performance and, for paid TTS providers like Google, costs.
+Use <a href="##(ATIS).SetTransmitOnlyWithPlayers">ATIS.SetTransmitOnlyWithPlayers</a>(false) to broadcast permanently.</p>
 
 <h1>Text-To-Speech</h1>
 
@@ -1702,6 +1729,9 @@ Advantages are that <strong>no sound files</strong> or radio relay units are nec
 
 <p>Unfortunately, it is not possible to determine the duration of the complete transmission. So once the transmission is finished, there might be some radio silence before
 the next iteration begins. You can fine tune the time interval between transmissions with the <a href="##(ATIS).SetQueueUpdateTime">ATIS.SetQueueUpdateTime</a>() function. The default interval is 90 seconds.</p>
+
+<p><strong>Note</strong> that the complete text is sent to the TTS provider for every transmission. With a paid provider like Google, an ATIS with a 90 second interval
+creates roughly 20,000 - 30,000 characters per hour. Keep <a href="##(ATIS).SetTransmitOnlyWithPlayers">ATIS.SetTransmitOnlyWithPlayers</a>() switched on (default) and consider a longer interval via <a href="##(ATIS).SetQueueUpdateTime">ATIS.SetQueueUpdateTime</a>().</p>
 
 <p>An SRS Setup-Guide can be found here: <a href="https://github.com/FlightControl-Master/MOOSE_GUIDES/blob/master/documents/Moose%20TTS%20Setup%20Guide.pdf">Moose TTS Setup Guide</a></p>
 
@@ -2027,6 +2057,12 @@ atis:Start()
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).PlayerSet">ATIS.PlayerSet</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set of clients used to check for alive players if TransmitOnlyWithPlayers is true.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).PmmHg">ATIS.PmmHg</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>If true, give pressure in millimeters of Mercury. Default is inHg for imperial and hectopascal (hPa, which is the same as millibar - mbar) for metric units.</p>
@@ -2251,13 +2287,19 @@ atis:Start()
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).SetTransmitOnlyWithPlayers">ATIS:SetTransmitOnlyWithPlayers(Switch)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>For SRS - Switch to only transmit if there are players on the server.</p>
+<p>Switch to only transmit if there are players on the server.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).SetVOR">ATIS:SetVOR(frequency)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set VOR station.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).SetWeatherUpdateInterval">ATIS:SetWeatherUpdateInterval(Minutes)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set the time interval after which the weather data (pressure, temperature, wind, fog) is read again.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2311,7 +2353,7 @@ atis:Start()
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).TransmitOnlyWithPlayers">ATIS.TransmitOnlyWithPlayers</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>For SRS - If true, only transmit if there are alive Players.</p>
+<p>If true (default), only transmit if there are alive players. Applies to SRS and radio transmissions.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2327,9 +2369,21 @@ atis:Start()
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS)._GetWeather">ATIS:_GetWeather(coord, height)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Get the weather data at the airbase.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS)._InitLocalization">ATIS:_InitLocalization()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Init localization</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS)._ShouldTransmit">ATIS:_ShouldTransmit()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Check if the ATIS should transmit, i.e.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2444,6 +2498,12 @@ atis:Start()
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).markerid">ATIS.markerid</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Numerical ID of the F10 map mark point.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).markertext">ATIS.markertext</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Text of the current F10 mark.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2636,6 +2696,24 @@ atis:Start()
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).vor">ATIS.vor</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>VOR frequency.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).weatherInterval">ATIS.weatherInterval</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Time interval in seconds after which the weather data is read again. Default 900 sec (15 min). 0 = every broadcast.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).weatherSnapshot">ATIS.weatherSnapshot</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Last weather data read (qfe, qnh, T0, wind, temperature, fog).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ATIS).weatherTime">ATIS.weatherTime</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Abs. mission time in seconds when the weather snapshot was taken.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4370,6 +4448,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Core.Set.html##(SET_CLIENT)">Core.Set#SET_CLIENT</a>
+<a id="#(ATIS).PlayerSet" ><strong>ATIS.PlayerSet</strong></a>
+    
+<p>Set of clients used to check for alive players if TransmitOnlyWithPlayers is true.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #boolean
 <a id="#(ATIS).PmmHg" ><strong>ATIS.PmmHg</strong></a>
     
@@ -4439,7 +4528,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(ATIS).TransmitOnlyWithPlayers" ><strong>ATIS.TransmitOnlyWithPlayers</strong></a>
     
-<p>For SRS - If true, only transmit if there are alive Players.</p>
+<p>If true (default), only transmit if there are alive players. Applies to SRS and radio transmissions.</p>
 
 </div>
 
@@ -4583,6 +4672,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(ATIS).markerid" ><strong>ATIS.markerid</strong></a>
     
 <p>Numerical ID of the F10 map mark point.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(ATIS).markertext" ><strong>ATIS.markertext</strong></a>
+    
+<p>Text of the current F10 mark.</p>
 
 </div>
 
@@ -4880,6 +4980,39 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(ATIS).vor" ><strong>ATIS.vor</strong></a>
     
 <p>VOR frequency.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherInterval" ><strong>ATIS.weatherInterval</strong></a>
+    
+<p>Time interval in seconds after which the weather data is read again. Default 900 sec (15 min). 0 = every broadcast.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(ATIS).weatherSnapshot" ><strong>ATIS.weatherSnapshot</strong></a>
+    
+<p>Last weather data read (qfe, qnh, T0, wind, temperature, fog).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherTime" ><strong>ATIS.weatherTime</strong></a>
+    
+<p>Abs. mission time in seconds when the weather snapshot was taken.</p>
 
 </div>
 
@@ -7316,7 +7449,11 @@ Note that the dew point is only an artificial information as DCS does not have a
 <h2><a id="#(ATIS).SetTransmitOnlyWithPlayers" ><strong>ATIS:SetTransmitOnlyWithPlayers(Switch)</strong></a></h2>
 </div>
     
-<p>For SRS - Switch to only transmit if there are players on the server.</p>
+<p>Switch to only transmit if there are players on the server.</p>
+
+    
+<p>This is the default.
+Applies to SRS and radio (sound file) transmissions. Without players, the ATIS message is not created at all.</p>
 
 <div id= "#Functions##SetTransmitOnlyWithPlayers" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7334,7 +7471,7 @@ Note that the dew point is only an artificial information as DCS does not have a
           </div>
           <div class="w3-half">
               
-<p>If true, only send SRS if there are alive Players.</p>
+<p>If true, only transmit if there are alive players. If false, transmit permanently.</p>
 
           </div>
         </div>
@@ -7379,6 +7516,53 @@ Note that the dew point is only an artificial information as DCS does not have a
           <div class="w3-half">
               
 <p>VOR frequency.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(ATIS)">#ATIS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(ATIS).SetWeatherUpdateInterval" ><strong>ATIS:SetWeatherUpdateInterval(Minutes)</strong></a></h2>
+</div>
+    
+<p>Set the time interval after which the weather data (pressure, temperature, wind, fog) is read again.</p>
+
+    
+<p>Between updates, the last weather data is reported. Time and information letter are always current.</p>
+
+<div id= "#Functions##SetWeatherUpdateInterval" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>ATIS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Minutes</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Interval in minutes. Default 15. Use 0 to read the weather for every broadcast.</p>
 
           </div>
         </div>
@@ -7759,6 +7943,66 @@ Note that the dew point is only an artificial information as DCS does not have a
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(ATIS)._GetWeather" ><strong>ATIS:_GetWeather(coord, height)</strong></a></h2>
+</div>
+    
+<p>[Internal] Get the weather data at the airbase.</p>
+
+    
+<p>The data is read from DCS if the snapshot is older than the weather update interval.</p>
+
+<div id= "#Functions##_GetWeather" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>ATIS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>coord</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the airbase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>height</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Elevation of the airbase in meters.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Weather table with fields qfe, qnh (hPa), T0 (temperature at sea level, °C), windFrom (deg true), windSpeed (m/s), temperature (°C), fogvis, fogheight (m).</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(ATIS)._InitLocalization" ><strong>ATIS:_InitLocalization()</strong></a></h2>
 </div>
     
@@ -7778,6 +8022,39 @@ Note that the dew point is only an artificial information as DCS does not have a
       <div class="w3-half">
         
 <p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(ATIS)._ShouldTransmit" ><strong>ATIS:_ShouldTransmit()</strong></a></h2>
+</div>
+    
+<p>[Internal] Check if the ATIS should transmit, i.e.</p>
+
+    
+<p>if TransmitOnlyWithPlayers is off or there are alive players.</p>
+
+<div id= "#Functions##_ShouldTransmit" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>ATIS</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If true, transmit.</p>
 
       </div>
     </div>
@@ -8383,6 +8660,17 @@ Note that the dew point is only an artificial information as DCS does not have a
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Core.Set.html##(SET_CLIENT)">Core.Set#SET_CLIENT</a>
+<a id="#(ATIS).PlayerSet" ><strong>ATIS.PlayerSet</strong></a>
+    
+<p>Set of clients used to check for alive players if TransmitOnlyWithPlayers is true.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #boolean
 <a id="#(ATIS).PmmHg" ><strong>ATIS.PmmHg</strong></a>
     
@@ -8452,7 +8740,7 @@ Note that the dew point is only an artificial information as DCS does not have a
     #boolean
 <a id="#(ATIS).TransmitOnlyWithPlayers" ><strong>ATIS.TransmitOnlyWithPlayers</strong></a>
     
-<p>For SRS - If true, only transmit if there are alive Players.</p>
+<p>If true (default), only transmit if there are alive players. Applies to SRS and radio transmissions.</p>
 
 </div>
 
@@ -8596,6 +8884,17 @@ Note that the dew point is only an artificial information as DCS does not have a
 <a id="#(ATIS).markerid" ><strong>ATIS.markerid</strong></a>
     
 <p>Numerical ID of the F10 map mark point.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(ATIS).markertext" ><strong>ATIS.markertext</strong></a>
+    
+<p>Text of the current F10 mark.</p>
 
 </div>
 
@@ -8893,6 +9192,39 @@ Note that the dew point is only an artificial information as DCS does not have a
 <a id="#(ATIS).vor" ><strong>ATIS.vor</strong></a>
     
 <p>VOR frequency.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherInterval" ><strong>ATIS.weatherInterval</strong></a>
+    
+<p>Time interval in seconds after which the weather data is read again. Default 900 sec (15 min). 0 = every broadcast.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(ATIS).weatherSnapshot" ><strong>ATIS.weatherSnapshot</strong></a>
+    
+<p>Last weather data read (qfe, qnh, T0, wind, temperature, fog).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherTime" ><strong>ATIS.weatherTime</strong></a>
+    
+<p>Abs. mission time in seconds when the weather snapshot was taken.</p>
 
 </div>
 
@@ -10477,6 +10809,17 @@ Note that the dew point is only an artificial information as DCS does not have a
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="Core.Set.html##(SET_CLIENT)">Core.Set#SET_CLIENT</a>
+<a id="#(ATIS).PlayerSet" ><strong>ATIS.PlayerSet</strong></a>
+    
+<p>Set of clients used to check for alive players if TransmitOnlyWithPlayers is true.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #boolean
 <a id="#(ATIS).PmmHg" ><strong>ATIS.PmmHg</strong></a>
     
@@ -10546,7 +10889,7 @@ Note that the dew point is only an artificial information as DCS does not have a
     #boolean
 <a id="#(ATIS).TransmitOnlyWithPlayers" ><strong>ATIS.TransmitOnlyWithPlayers</strong></a>
     
-<p>For SRS - If true, only transmit if there are alive Players.</p>
+<p>If true (default), only transmit if there are alive players. Applies to SRS and radio transmissions.</p>
 
 </div>
 
@@ -10690,6 +11033,17 @@ Note that the dew point is only an artificial information as DCS does not have a
 <a id="#(ATIS).markerid" ><strong>ATIS.markerid</strong></a>
     
 <p>Numerical ID of the F10 map mark point.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(ATIS).markertext" ><strong>ATIS.markertext</strong></a>
+    
+<p>Text of the current F10 mark.</p>
 
 </div>
 
@@ -10987,6 +11341,39 @@ Note that the dew point is only an artificial information as DCS does not have a
 <a id="#(ATIS).vor" ><strong>ATIS.vor</strong></a>
     
 <p>VOR frequency.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherInterval" ><strong>ATIS.weatherInterval</strong></a>
+    
+<p>Time interval in seconds after which the weather data is read again. Default 900 sec (15 min). 0 = every broadcast.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(ATIS).weatherSnapshot" ><strong>ATIS.weatherSnapshot</strong></a>
+    
+<p>Last weather data read (qfe, qnh, T0, wind, temperature, fog).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ATIS).weatherTime" ><strong>ATIS.weatherTime</strong></a>
+    
+<p>Abs. mission time in seconds when the weather snapshot was taken.</p>
 
 </div>
 
