@@ -1745,6 +1745,11 @@ Each range has a separate file, which is named "RANGE-&lt;<em>RangeName</em>>_Bo
     <li><code>StrafeResult</code> when a player finishes a strafing run. See <a href="##(RANGE).OnAfterStrafeResult">RANGE.OnAfterStrafeResult</a></li>
 </ul>
 
+<h1>Stopping the Range</h1>
+
+<p>The range can be stopped with <a href="##(RANGE).Stop">RANGE.Stop</a>(). This removes the event handlers, stops the strafe pit checks and clears the radio queues.
+Player settings and results are kept. The range can be started again with <a href="##(RANGE).Start">RANGE.Start</a>(), players that are already airborne are picked up again.</p>
+
 <h1>Examples</h1>
 
 <h2>Goldwater Range</h2>
@@ -2232,6 +2237,12 @@ The could avoid the lua garbage collection to accidentally/falsely deallocate th
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).Stop">RANGE:Stop()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "Stop".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).StrafePitSmokeColor">RANGE.StrafePitSmokeColor</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Color id used to smoke strafe pit approach boxes.</p>
@@ -2400,9 +2411,21 @@ The could avoid the lua garbage collection to accidentally/falsely deallocate th
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE)._GetPlayerGroup">RANGE:_GetPlayerGroup(player)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Returns the group of a player for SRS subtitles.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE)._GetPlayerUnitAndName">RANGE:_GetPlayerUnitAndName(_unitName, PlayerName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Returns the unit of a player and the player name.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE)._GetResultsPath">RANGE:_GetResultsPath()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Returns the path for the results file, ending with a path separator.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2475,6 +2498,12 @@ The could avoid the lua garbage collection to accidentally/falsely deallocate th
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE)._SmokeStrafeTargets">RANGE:_SmokeStrafeTargets(unitname)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Mark strafing targets with smoke.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE)._StartCheckInZoneTimer">RANGE:_StartCheckInZoneTimer(uid, unitname)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Starts the strafe pit check timer (once per unit ID) for a player unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2748,6 +2777,12 @@ The could avoid the lua garbage collection to accidentally/falsely deallocate th
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).onafterStop">RANGE:onafterStop(From, Event, To)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On after "Stop" event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).onafterStrafeResult">RANGE:onafterStrafeResult(From, Event, To, player, result)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function called after strafing run.</p>
@@ -2865,6 +2900,12 @@ The could avoid the lua garbage collection to accidentally/falsely deallocate th
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).timerCheckZone">RANGE.timerCheckZone</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RANGE).timersCheckZone">RANGE.timersCheckZone</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Strafe pit check timers of the players, indexed by unit ID.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -5389,6 +5430,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(RANGE).timerCheckZone" ><strong>RANGE.timerCheckZone</strong></a>
     
 
+
+    
+<p> Kept for backward compatibility (last started timer).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RANGE).timersCheckZone" ><strong>RANGE.timersCheckZone</strong></a>
+    
+<p>Strafe pit check timers of the players, indexed by unit ID.</p>
 
 </div>
 
@@ -8629,6 +8684,28 @@ If a zone is not explicitly specified, the range zone is determined by its locat
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(RANGE).Stop" ><strong>RANGE:Stop()</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "Stop".</p>
+
+    
+<p>Stops the RANGE and all its event handlers.</p>
+
+<div id= "#Functions##Stop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RANGE</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(RANGE).StrafeResult" ><strong>RANGE:StrafeResult(player, result)</strong></a></h2>
 </div>
     
@@ -9498,6 +9575,53 @@ If a zone is not explicitly specified, the range zone is determined by its locat
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(RANGE)._GetPlayerGroup" ><strong>RANGE:_GetPlayerGroup(player)</strong></a></h2>
+</div>
+    
+<p>Returns the group of a player for SRS subtitles.</p>
+
+    
+<p>Uses the CLIENT if available, otherwise the unit.</p>
+
+<div id= "#Functions##_GetPlayerGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RANGE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RANGE.PlayerData)">#RANGE.PlayerData</a>
+            <strong><strong>player</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Player data.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Group of the player or nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(RANGE)._GetPlayerUnitAndName" ><strong>RANGE:_GetPlayerUnitAndName(_unitName, PlayerName)</strong></a></h2>
 </div>
     
@@ -9562,6 +9686,36 @@ If a zone is not explicitly specified, the range zone is determined by its locat
 <p>If true, group has > 1 player in it</p>
 
         </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RANGE)._GetResultsPath" ><strong>RANGE:_GetResultsPath()</strong></a></h2>
+</div>
+    
+<p>Returns the path for the results file, ending with a path separator.</p>
+
+<div id= "#Functions##_GetResultsPath" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RANGE</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Path. Default is the DCS Logs folder.</p>
+
+      </div>
     </div>
 </div>
 
@@ -10035,6 +10189,52 @@ If a zone is not explicitly specified, the range zone is determined by its locat
 <p>RANGE</p>
 </div>
     <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>unitname</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the player unit.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RANGE)._StartCheckInZoneTimer" ><strong>RANGE:_StartCheckInZoneTimer(uid, unitname)</strong></a></h2>
+</div>
+    
+<p>Starts the strafe pit check timer (once per unit ID) for a player unit.</p>
+
+<div id= "#Functions##_StartCheckInZoneTimer" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RANGE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>uid</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Unit ID.</p>
+
+          </div>
+        </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -11032,6 +11232,69 @@ If a zone is not explicitly specified, the range zone is determined by its locat
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(RANGE).onafterStop" ><strong>RANGE:onafterStop(From, Event, To)</strong></a></h2>
+</div>
+    
+<p>On after "Stop" event.</p>
+
+    
+<p>Removes the event handlers, stops the strafe pit timers and the radio queues.
+Player settings and results are kept, so the range can be started again with <code>Start()</code>.</p>
+
+<div id= "#Functions##onafterStop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RANGE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>To state.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(RANGE).onafterStrafeResult" ><strong>RANGE:onafterStrafeResult(From, Event, To, player, result)</strong></a></h2>
 </div>
     
@@ -11897,6 +12160,20 @@ If a zone is not explicitly specified, the range zone is determined by its locat
 <a id="#(RANGE).timerCheckZone" ><strong>RANGE.timerCheckZone</strong></a>
     
 
+
+    
+<p> Kept for backward compatibility (last started timer).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RANGE).timersCheckZone" ><strong>RANGE.timersCheckZone</strong></a>
+    
+<p>Strafe pit check timers of the players, indexed by unit ID.</p>
 
 </div>
 
@@ -14101,6 +14378,20 @@ If a zone is not explicitly specified, the range zone is determined by its locat
 <a id="#(RANGE).timerCheckZone" ><strong>RANGE.timerCheckZone</strong></a>
     
 
+
+    
+<p> Kept for backward compatibility (last started timer).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RANGE).timersCheckZone" ><strong>RANGE.timersCheckZone</strong></a>
+    
+<p>Strafe pit check timers of the players, indexed by unit ID.</p>
 
 </div>
 
