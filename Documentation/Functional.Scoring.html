@@ -1675,9 +1675,10 @@ For example, this can be done as follows:</p>
 Use the method <a href="##(SCORING).AddZoneScore">SCORING.AddZoneScore</a>() to add a <a href="Core.Zone.html">Core.Zone</a> for additional scoring.
 Use the method <a href="##(SCORING).RemoveZoneScore">SCORING.RemoveZoneScore</a>() to remove a <a href="Core.Zone.html">Core.Zone</a> for additional scoring.
 There are interesting variations that can be achieved with this functionality. For example, if the <a href="Core.Zone.html">Core.Zone</a> is a <a href="Core.Zone.html##(ZONE_UNIT)">Core.Zone#ZONE_UNIT</a>,
-then the zone is a moving zone, and anything destroyed within that <a href="Core.Zone.html">Core.Zone</a> will generate points.
-The other implementation could be to designate a scenery target (a building) in the mission editor surrounded by a <a href="Core.Zone.html">Core.Zone</a>,
-just large enough around that building.</p>
+then the zone is a moving zone, and anything destroyed within that <a href="Core.Zone.html">Core.Zone</a> will generate points.</p>
+
+<p><strong>Note:</strong> Scenery objects (buildings etc.) are not scored. Scenery scoring is disabled, <a href="##(SCORING).AddScoreScenery">SCORING.AddScoreScenery</a>(), <a href="##(SCORING).AddScoreSetScenery">SCORING.AddScoreSetScenery</a>()
+and <a href="##(SCORING).EnableSceneryHitsinZones">SCORING.EnableSceneryHitsinZones</a>() only log a warning.</p>
 
 <h1>Add extra Goal scores upon an event or a condition:</h1>
 
@@ -1690,7 +1691,7 @@ Use the method <a href="##(SCORING).AddGoalScore">SCORING.AddGoalScore</a>() to 
 
 <p>When a player commits too much damage to friendlies, his penalty score will reach a certain level.
 Use the method <a href="##(SCORING).SetFratricide">SCORING.SetFratricide</a>() to define the level when a player gets kicked.
-By default, the fratricide level is the default penalty multiplier * 2 for the penalty score.</p>
+By default, the fratricide level is the default penalty multiplier * 3 for the penalty score.</p>
 
 <h1>Penalty score when a player changes the coalition.</h1>
 
@@ -1700,12 +1701,12 @@ By default, the penalty for changing coalition is the default penalty scale.</p>
 
 <h1>Define output CSV files.</h1>
 
-<p>The CSV file is given the name of the string given in the <a href="##(SCORING).New">SCORING.New</a>{} constructor, followed by the .csv extension.
-The file is incrementally saved in the **<User>\Saved Games\DCS\Logs** folder, and has a time stamp indicating each mission run.
+<p>The CSV file is given the name of the string given in the <a href="##(SCORING).New">SCORING.New</a>() constructor, followed by a time stamp indicating each mission run and the .csv extension.
+The file is incrementally saved in the folder given as SavePath, e.g. the **<User>\Saved Games\DCS\Logs** folder. Without a SavePath, no CSV file is written.
 See the following example:</p>
 
-<pre><code>local ScoringFirstMission = SCORING:New( "FirstMission" )
-local ScoringSecondMission = SCORING:New( "SecondMission" )
+<pre><code>local ScoringFirstMission = SCORING:New( "FirstMission", lfs.writedir() .. [[Logs\]] )
+local ScoringSecondMission = SCORING:New( "SecondMission", lfs.writedir() .. [[Logs\]] )
 </code></pre>
 
 <p>The above documents that 2 Scoring objects are created, ScoringFirstMission and ScoringSecondMission. </p>
@@ -1753,9 +1754,9 @@ Various methods exist to configure:</p>
 <p>Use the following methods to configure when to send messages. By default, all messages are sent.</p>
 
 <ul>
-    <li><a href="##(SCORING).SetMessagesHit">SCORING.SetMessagesHit</a>(): Configure to send messages after a target has been hit.</li>
+    <li><a href="##(SCORING).SetMessagesHit">SCORING.SetMessagesHit</a>(): Configure to send messages after a target has been hit (default off).</li>
     <li><a href="##(SCORING).SetMessagesDestroy">SCORING.SetMessagesDestroy</a>(): Configure to send messages after a target has been destroyed.</li>
-    <li><a href="##(SCORING).SetMessagesAddon">SCORING.SetMessagesAddon</a>(): Configure to send messages for additional score, after a target has been destroyed.</li>
+    <li><a href="##(SCORING).SetMessagesScore">SCORING.SetMessagesScore</a>(): Configure to send messages for additional score, after a target has been destroyed.</li>
     <li><a href="##(SCORING).SetMessagesZone">SCORING.SetMessagesZone</a>(): Configure to send messages for additional score, after a target has been destroyed within a given zone.</li>
 </ul>
 
@@ -1807,7 +1808,7 @@ Various methods exist to configure:</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCORING).AddScoreScenery">SCORING:AddScoreScenery(ScoreScenery, Score)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add a <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> for additional scoring when the <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> is destroyed.</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1819,7 +1820,7 @@ Various methods exist to configure:</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCORING).AddScoreSetScenery">SCORING:AddScoreSetScenery(Set, Score)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Specify a special additional score for a <a href="Core.Set.html##(SET_SCENERY)">Core.Set#SET_SCENERY</a>.</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1871,6 +1872,12 @@ Various methods exist to configure:</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCORING).CSVFile">SCORING.CSVFile</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCORING).CloseCSV">SCORING:CloseCSV()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Close CSV file</p>
@@ -1897,7 +1904,7 @@ Various methods exist to configure:</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SCORING).EnableSceneryHitsinZones">SCORING:EnableSceneryHitsinZones()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Allow Scenery hits in Zones to count (no specific(!) scenery targets).</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3213,7 +3220,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #boolean
 <a id="#(SCORING).penaltyoncoalitionchange" ><strong>SCORING.penaltyoncoalitionchange</strong></a>
     
 
@@ -3454,7 +3461,10 @@ The Score can be both positive and negative.</p>
 <h2><a id="#(SCORING).AddScoreScenery" ><strong>SCORING:AddScoreScenery(ScoreScenery, Score)</strong></a></h2>
 </div>
     
-<p>Add a <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> for additional scoring when the <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> is destroyed.</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
+
+    
+<p>Scenery handling caused DCS to activate many unknown scenery objects and led to problems.</p>
 
 <div id= "#Functions##AddScoreScenery" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3472,7 +3482,7 @@ The Score can be both positive and negative.</p>
           </div>
           <div class="w3-half">
               
-<p>The <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> for which the Score needs to be given.</p>
+<p>The <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> (not used).</p>
 
           </div>
         </div>
@@ -3485,7 +3495,7 @@ The Score can be both positive and negative.</p>
           </div>
           <div class="w3-half">
               
-<p>The Score value.</p>
+<p>The Score value (not used).</p>
 
           </div>
         </div>
@@ -3568,7 +3578,10 @@ The Score can be both positive and negative.</p>
 <h2><a id="#(SCORING).AddScoreSetScenery" ><strong>SCORING:AddScoreSetScenery(Set, Score)</strong></a></h2>
 </div>
     
-<p>Specify a special additional score for a <a href="Core.Set.html##(SET_SCENERY)">Core.Set#SET_SCENERY</a>.</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
+
+    
+<p>See <a href="##(SCORING).AddScoreScenery">SCORING.AddScoreScenery</a>().</p>
 
 <div id= "#Functions##AddScoreSetScenery" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3586,7 +3599,7 @@ The Score can be both positive and negative.</p>
           </div>
           <div class="w3-half">
               
-<p>The <a href="Core.Set.html##(SET_SCENERY)">Core.Set#SET_SCENERY</a> for which each <a href="Wrapper.Scenery.html">Wrapper.Scenery</a> in the SET a Score is given.</p>
+<p>The <a href="Core.Set.html##(SET_SCENERY)">Core.Set#SET_SCENERY</a> (not used).</p>
 
           </div>
         </div>
@@ -3599,7 +3612,7 @@ The Score can be both positive and negative.</p>
           </div>
           <div class="w3-half">
               
-<p>The Score value.</p>
+<p>The Score value (not used).</p>
 
           </div>
         </div>
@@ -4049,10 +4062,10 @@ Note that a zone can be a polygon or a moving zone.</p>
 <h2><a id="#(SCORING).EnableSceneryHitsinZones" ><strong>SCORING:EnableSceneryHitsinZones()</strong></a></h2>
 </div>
     
-<p>Allow Scenery hits in Zones to count (no specific(!) scenery targets).</p>
+<p><strong>DISABLED</strong> - Scenery scoring is switched off, this function does nothing except logging a warning.</p>
 
     
-<p>NOTE - Allowing this can spam your scoring display!</p>
+<p>See <a href="##(SCORING).AddScoreScenery">SCORING.AddScoreScenery</a>().</p>
 
 <div id= "#Functions##EnableSceneryHitsinZones" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4293,7 +4306,7 @@ Note that a zone can be a polygon or a moving zone.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Path where to save the CSV files, defaults to your **<User>\Saved Games\DCS\Logs** folder. See next two options.</p>
+<p>(Optional) Path where to save the CSV files. <strong>The detailed CSV log is only written if a path is given.</strong> The summary file of LoadSave defaults to your **<User>\Saved Games\DCS\Logs** folder. See next two options.</p>
 
           </div>
         </div>
@@ -5498,7 +5511,7 @@ By default, the penalty for changing coalition is the default penalty scale.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) (Default="Scoring: ") The scoring prefix string.</p>
+<p>(Optional) (Default="") The scoring prefix string, e.g. "Scoring: ".</p>
 
           </div>
         </div>
@@ -5528,7 +5541,7 @@ By default, the penalty for changing coalition is the default penalty scale.</p>
 
     
 <p>Use this method to define the level when a player gets kicked.
-By default, the fratricide level is the default penalty multiplier * 2 for the penalty score.</p>
+By default, the fratricide level is the default penalty multiplier * 3 for the penalty score.</p>
 
 <div id= "#Functions##SetFratricide" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -5882,6 +5895,17 @@ The scale magnifies the scores given to the players.</p>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(SCORING)">#SCORING</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -5949,11 +5973,14 @@ The scale magnifies the scores given to the players.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
             <strong><strong>ScoringGroup</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The player group that gets the F10 scoring menu.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -6670,7 +6697,7 @@ The scale magnifies the scores given to the players.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #boolean
 <a id="#(SCORING).penaltyoncoalitionchange" ><strong>SCORING.penaltyoncoalitionchange</strong></a>
     
 
