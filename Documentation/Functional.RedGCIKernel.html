@@ -1518,11 +1518,7 @@
         <td class="style="width:60%;">
 <h1>REDGCI_KERNEL — geometry and radio token functions for RedGCI</h1>
 
-<p>Stateless functions used by <a href="Functional.RedGCI.html##(REDGCI)">Functional.RedGCI#REDGCI</a> and <a href="Functional.RedGCI2v2.html##(REDGCI2v2)">Functional.RedGCI2v2#REDGCI2v2</a>:</p>
-
-<ul>
-    <li>Intercept solution (collision course, lead pursuit fallback), aspect angle and closure rate.</li>
-</ul>
+<p>Stateless functions used by <a href="Functional.RedGCI.html##(REDGCI)">Functional.RedGCI#REDGCI</a> and <a href="Functional.RedGCI2v2.html##(REDGCI2v2)">Functional.RedGCI2v2#REDGCI2v2</a>.</p>
 </td>
       </tr>
     </table>
@@ -1535,23 +1531,53 @@
     
 <h1>REDGCI_KERNEL — geometry and radio token functions for RedGCI</h1>
 
-<p>Stateless functions used by <a href="Functional.RedGCI.html##(REDGCI)">Functional.RedGCI#REDGCI</a> and <a href="Functional.RedGCI2v2.html##(REDGCI2v2)">Functional.RedGCI2v2#REDGCI2v2</a>:</p>
+<p>Stateless functions used by <a href="Functional.RedGCI.html##(REDGCI)">Functional.RedGCI#REDGCI</a> and <a href="Functional.RedGCI2v2.html##(REDGCI2v2)">Functional.RedGCI2v2#REDGCI2v2</a>.</p>
+
+    
+<p>The kernel is a Lua port of
+the former C library (gci_types.h, intercept_fsm.c, ...); the function names in the section headers refer to it.
+It holds no state: every function gets everything it needs as parameters and returns a result.</p>
 
 <ul>
     <li>Intercept solution (collision course, lead pursuit fallback), aspect angle and closure rate.</li>
-</ul>
-
-    
-<ul>
     <li>Weapons free geometry (front or rear quarter, no beam shots).</li>
     <li>2v2 split geometry for the tactics.</li>
     <li>Radio token strings for the intercept and merge state machines, e.g. "VECTOR|hdg=165|alt=4500|rng=40|delay=3.2".</li>
 </ul>
 
-<p>Internally the kernel uses GCI coordinates (x = East, z = North); the *DCS() wrappers convert from and to
-DCS coordinates (x = North, z = East).</p>
-
 <p>For the doctrine, the state flow, the tactics and the player guide see <a href="Functional.RedGCI.html">Functional.RedGCI</a>.</p>
+
+<h2>Coordinate systems</h2>
+
+<p>DCS uses x = North, z = East, y = altitude (all in metres). The kernel works internally in <strong>GCI coordinates</strong>:
+x = East, z = North, y = altitude. This is the usual mathematical orientation (x right, z up on a map), so a bearing
+is simply <code>atan2(east, north)</code>. The *DCS() wrappers (<a href="##(REDGCI_KERNEL).computeInterceptDCS">REDGCI_KERNEL.computeInterceptDCS</a>,
+<a href="##(REDGCI_KERNEL).computeSplitDCS">REDGCI_KERNEL.computeSplitDCS</a>) swap x and z on the way in and out; callers only ever deal with DCS coordinates.</p>
+
+<p>Functions that only use differences of x and z in a symmetric way (<a href="##(REDGCI_KERNEL).closureRate">REDGCI_KERNEL.closureRate</a>) work in both systems.</p>
+
+<h2>Unit data tables</h2>
+
+<p>Fighter and target are passed as plain tables:</p>
+
+<ul>
+    <li>DCS side (from REDGCI:_GetUnitData): <code>{ x, y, z, vx, vy, vz, spd, hdg, fuel }</code> - position (m), velocity (m/s),
+     horizontal speed (m/s), heading (deg), fuel fraction (0..1).</li>
+    <li>GCI side (internal): <code>{ x, y, z, vx, vy, vz, speed }</code> with x/z and vx/vz swapped.</li>
+</ul>
+
+<h2>Units</h2>
+
+<p>Distances and altitudes in metres, speeds in m/s, times in seconds, angles in degrees (0..360, clockwise from North).
+Radio tokens round the range to km and the altitude to 100 m.</p>
+
+<h2>Shared code (UTILS)</h2>
+
+<p>Generic vector helpers are taken from <a href="Utilities.Utils.html##(UTILS)">Utilities.Utils#UTILS</a> instead of own copies:
+UTILS.Clamp (<a href="##(REDGCI_KERNEL).clamp">REDGCI_KERNEL.clamp</a>), UTILS.VecHdg (<a href="##(REDGCI_KERNEL).bearing">REDGCI_KERNEL.bearing</a>), UTILS.VecAngle (<a href="##(REDGCI_KERNEL).aspectAngle">REDGCI_KERNEL.aspectAngle</a>)
+and UTILS.HdgDiff (vector repeat check in <a href="##(REDGCI_KERNEL).buildTransmission">REDGCI_KERNEL.buildTransmission</a>). <a href="Core.Vector.html##(VECTOR)">Core.Vector#VECTOR</a> objects are not used:
+the kernel runs every tick for every GCI and only needs a few scalar operations on x/z, so plain numbers are simpler
+and do not create objects.</p>
 
 
 </div>
@@ -1577,13 +1603,15 @@ DCS coordinates (x = North, z = East).</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL)._solveCollision">REDGCI_KERNEL._solveCollision(f, t)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Collision course: the heading on which the fighter, flying straight at its current speed, meets
+the target flying straight at its current velocity.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL)._solveLead">REDGCI_KERNEL._solveLead(f, t)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Lead pursuit fallback, used when there is no collision course (fighter too slow, or intercept
+further away than MAX_TTI).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1595,85 +1623,305 @@ DCS coordinates (x = North, z = East).</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).aspectAngle">REDGCI_KERNEL.aspectAngle(target, observer)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Aspect angle of the target as seen from the observer (fighter), horizontal plane.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).bearing">REDGCI_KERNEL.bearing(dx, dz)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Bearing of a GCI vector (dx = East, dz = North) in degrees, clockwise from North, in [0, 360).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).buildMergeTransmission">REDGCI_KERNEL.buildMergeTransmission(ctx, prev)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Build the radio call for the current merge phase.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).buildTransmission">REDGCI_KERNEL.buildTransmission(ctx, prev, sol)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Build the radio call for the current intercept state (all states except MERGE, see buildMergeTransmission).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).clamp">REDGCI_KERNEL.clamp(v, lo, hi)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Clamp a value to [lo, hi].</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).closureRate">REDGCI_KERNEL.closureRate(f, t)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Closure rate between fighter and target in m/s, horizontal plane.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).computeIntercept">REDGCI_KERNEL.computeIntercept(fighter, target)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Intercept solution in GCI coordinates.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).computeInterceptDCS">REDGCI_KERNEL.computeInterceptDCS(f, t)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Intercept solution in DCS coordinates (wrapper around computeIntercept).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).computeSplit">REDGCI_KERNEL.computeSplit(f1, f2, tgt, tactic, variation)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>2v2 split geometry: a tactic waypoint and a merge point for each fighter.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).computeSplitDCS">REDGCI_KERNEL.computeSplitDCS(f1, f2, tgt, tactic, variation)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>2v2 split geometry in DCS coordinates (wrapper around computeSplit).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).interceptAltitude">REDGCI_KERNEL.interceptAltitude(t, tti)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Altitude of the intercept point: target altitude extrapolated along its vertical speed.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).mergeTransition">REDGCI_KERNEL.mergeTransition(ctx, prev)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Next phase of the merge (close-in fight) state machine.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).randDelay">REDGCI_KERNEL.randDelay(lo, hi)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Random delay in [lo, hi] seconds, used as controller reaction time before a call.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).vec2len">REDGCI_KERNEL.vec2len(x, z)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Length of a 2D vector (x, z): sqrt(x² + z²).</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL).version">REDGCI_KERNEL.version</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
+</td>
+          </tr>
+        </table>
+        </div>
+
+      <div class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(REDGCI_KERNEL.C)">Type <strong>REDGCI_KERNEL.C</strong></a></h2></div>
+         <div class="w3-card-4 w3-padding w3-margin w3-theme-l1">
+     <strong><a href="##(REDGCI_KERNEL.C)">REDGCI_KERNEL.C</a></strong>
+   </div>
+        <div class="w3-card w3-margin">
+        <table class="w3-table w3-border-bottom w3-border-theme-l2">
+          <tr class="w3-theme-l1">
+            <th class="w3-half w3-left-align w3-container w3-padding-16"word-wrap: break-word">Fields and Methods inherited from REDGCI_KERNEL.C</th>
+            <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ALT_OFFSET_LOOKDOWN">REDGCI_KERNEL.C.ALT_OFFSET_LOOKDOWN</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Altitude offset of the intercept point to the target altitude (0 = co-altitude).</p>
+<pre><code>                               The doctrine offset (shoot-up/look-down) is applied by REDGCI (SetAltOffset).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ASPECT_FRONT_MAX">REDGCI_KERNEL.C.ASPECT_FRONT_MAX</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>   60°. Weapons free in the front quarter up to this aspect (head-on shot).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ASPECT_NOTCH_HYST">REDGCI_KERNEL.C.ASPECT_NOTCH_HYST</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>  5°. Hysteresis for leaving NOTCH: the aspect must be this far outside the beam band</p>
+<pre><code>                               (below 75° or above 105°), so an aspect around 80° does not toggle COMMIT/NOTCH every tick.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ASPECT_NOTCH_MAX">REDGCI_KERNEL.C.ASPECT_NOTCH_MAX</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>   100°.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ASPECT_NOTCH_MIN">REDGCI_KERNEL.C.ASPECT_NOTCH_MIN</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>   80°. Aspect between NOTCH_MIN and NOTCH_MAX = target beaming (in the Doppler notch of the</p>
+<pre><code>                               fighter's radar) → NOTCH, but only from COMMIT/RADAR_CONTACT without lock (in VECTOR the radar is off).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).ASPECT_REAR_ATTACK">REDGCI_KERNEL.C.ASPECT_REAR_ATTACK</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p> 120°. Weapons free in the rear quarter from this aspect. In between (beam) = hold fire.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).DELAY_MAX">REDGCI_KERNEL.C.DELAY_MAX</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>      8 s. Same, maximum.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).DELAY_MERGE_MAX">REDGCI_KERNEL.C.DELAY_MERGE_MAX</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>4 s. Same, maximum.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).DELAY_MERGE_MIN">REDGCI_KERNEL.C.DELAY_MERGE_MIN</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>2 s. Reaction time in the merge (faster calls), minimum.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).DELAY_MIN">REDGCI_KERNEL.C.DELAY_MIN</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>      3 s. Random controller "reaction time" before a call, minimum.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).FUEL_BINGO">REDGCI_KERNEL.C.FUEL_BINGO</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>     0.25. Fuel fraction below which the fighter aborts (ABORT_BINGO).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).IP_ALT_LOOKAHEAD">REDGCI_KERNEL.C.IP_ALT_LOOKAHEAD</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>   60 s. The intercept point altitude extrapolates the target's vertical speed over</p>
+<pre><code>                               the time to intercept, but at most this long (see interceptAltitude).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).MAX_TTI">REDGCI_KERNEL.C.MAX_TTI</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>        600 s. Longest accepted time to intercept for the collision course.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).PURSUIT_COLLISION">REDGCI_KERNEL.C.PURSUIT_COLLISION</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>  Intercept mode: collision course found.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).PURSUIT_LEAD">REDGCI_KERNEL.C.PURSUIT_LEAD</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   Intercept mode: lead (or pure) pursuit fallback.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).PURSUIT_NO_SOLUTION">REDGCI_KERNEL.C.PURSUIT_NO_SOLUTION</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Intercept mode id for "no solution" (not returned by computeIntercept, which always falls back to lead pursuit).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).PURSUIT_PURE">REDGCI_KERNEL.C.PURSUIT_PURE</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   Intercept mode id for pure pursuit (computeIntercept reports PURSUIT_LEAD also for pure pursuit).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).RANGE_COMMIT">REDGCI_KERNEL.C.RANGE_COMMIT</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   30 km. VECTOR → COMMIT ("radar on").
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).RANGE_MERGE">REDGCI_KERNEL.C.RANGE_MERGE</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>    2 km. VISUAL → MERGE.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).RANGE_RADAR_FLOOR">REDGCI_KERNEL.C.RANGE_RADAR_FLOOR</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>  20 km. Reference value for the radar lock range (not used by the kernel logic).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).RANGE_VECTOR_START">REDGCI_KERNEL.C.RANGE_VECTOR_START</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p> 60 km. Nominal start of the VECTOR phase (reference value, not used by the kernel logic).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).RANGE_VISUAL">REDGCI_KERNEL.C.RANGE_VISUAL</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   5 km. COMMIT/RADAR_CONTACT → VISUAL; RWR threat beyond this range → ABORT.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TACTIC_GIRAFFE">REDGCI_KERNEL.C.TACTIC_GIRAFFE</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code> Tactic id: decoy at altitude, killer low and far to the side.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TACTIC_HIGH_LOW">REDGCI_KERNEL.C.TACTIC_HIGH_LOW</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>Tactic id: one low, one high.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TACTIC_PINCER">REDGCI_KERNEL.C.TACTIC_PINCER</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>  Tactic id for computeSplit: split left/right.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TACTIC_STAGGER">REDGCI_KERNEL.C.TACTIC_STAGGER</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code> Tactic id: same track, wingman 8-11 km behind.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TACTIC_TRAIL">REDGCI_KERNEL.C.TACTIC_TRAIL</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   Tactic id: close trail, wingman 3-5 km behind and slightly offset.
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).TICK_INTERVAL">REDGCI_KERNEL.C.TICK_INTERVAL</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>  15 s. Look-ahead for the projected range in the weapons free check
+                               (independent of the GCI tick interval, which defaults to 10 s).
+</code></pre>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(REDGCI_KERNEL.C).WF_RANGE_MAX">REDGCI_KERNEL.C.WF_RANGE_MAX</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<pre><code>   25 km. Weapons free range of the kernel (see computeIntercept).
+</code></pre>
 </td>
           </tr>
         </table>
@@ -1699,7 +1947,7 @@ DCS coordinates (x = North, z = East).</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    #table
+    <a href="##(REDGCI_KERNEL.C)">#REDGCI_KERNEL.C</a>
 <a id="#(REDGCI_KERNEL).C" ><strong>REDGCI_KERNEL.C</strong></a>
     
 
@@ -1727,7 +1975,29 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL)._solveCollision" ><strong>REDGCI_KERNEL._solveCollision(f, t)</strong></a></h2>
 </div>
     
+<p>[Internal] Collision course: the heading on which the fighter, flying straight at its current speed, meets
+the target flying straight at its current velocity.</p>
 
+    
+
+<p>With P = T - F (target relative to fighter), Vt = target velocity and vf = fighter speed, the fighter reaches
+the target's future position T + Vt·t after time t if</p>
+
+<p>   |P + Vt·t| = vf·t</p>
+
+<p>Squaring gives a quadratic equation in t:</p>
+
+<p>   (Vt·Vt - vf²)·t² + 2·(P·Vt)·t + P·P = 0      →   a·t² + b·t + c = 0</p>
+
+<ul>
+    <li>|a| &lt; 1 (fighter and target equally fast): the equation is linear, t = -c / b (no solution if b ≈ 0).</li>
+    <li>otherwise: discriminant b² - 4ac &lt; 0 → no solution (fighter too slow to catch the target);
+     else the smallest positive root is the earliest intercept.</li>
+</ul>
+
+<p>The solution is valid for 0 &lt; t &lt;= MAX_TTI (600 s). The intercept point (IP) is T + Vt·t at the altitude from
+<a href="##(REDGCI_KERNEL).interceptAltitude">REDGCI_KERNEL.interceptAltitude</a> (target altitude plus vertical speed over at most 60 s, minimum 300 m); the
+heading is the bearing from the fighter to the IP. The course itself is solved in 2D (horizontal plane).</p>
 
 <div id= "#Functions##_solveCollision" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1739,23 +2009,64 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter, GCI coordinates (x, z, speed).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>t</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target, GCI coordinates (x, y, z, vx, vy, vz).</p>
+
           </div>
         </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>true if a solution was found.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Heading to the intercept point (deg).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Time to intercept (s).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#table:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Intercept point {x, z, y}, GCI coordinates.</p>
+
+        </div>
+    </div>
 </div>
 
 </div>
@@ -1767,7 +2078,22 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL)._solveLead" ><strong>REDGCI_KERNEL._solveLead(f, t)</strong></a></h2>
 </div>
     
+<p>[Internal] Lead pursuit fallback, used when there is no collision course (fighter too slow, or intercept
+further away than MAX_TTI).</p>
 
+    
+
+<p>In the triangle fighter F, target T, intercept point I the angle at T is the aspect angle A, the side TI is
+vt·t and the side FI is vf·t. The law of sines gives the lead angle L at F (between line of sight and heading):</p>
+
+<p>   sin(L) / (vt·t) = sin(A) / (vf·t)    →    sin(L) = (vt / vf) · sin(A)</p>
+
+<p>The lead is applied towards the side the target is moving to (sign of the 2D cross product of line of sight
+and target velocity). If |L| >= 45° (or the sine would exceed 1, i.e. the fighter is much slower) the kernel
+falls back to pure pursuit (heading = bearing to the target).</p>
+
+<p>The time to intercept is range / closure with a minimum closure of 50 m/s (so an opening target still gives
+a finite value), limited to MAX_TTI.</p>
 
 <div id= "#Functions##_solveLead" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1779,23 +2105,48 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter, GCI coordinates (x, z, vx, vz, speed).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>t</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target, GCI coordinates (x, z, vx, vz, speed).</p>
+
           </div>
         </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Heading (deg).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Time to intercept (s).</p>
+
+        </div>
+    </div>
 </div>
 
 </div>
@@ -1812,6 +2163,8 @@ DCS coordinates (x = North, z = East).</p>
     
 <p>Beam aspect = hold fire
 (poor Pk, target in the Doppler notch / crossing).</p>
+
+<p>Allowed if aspect &lt;= ASPECT_FRONT_MAX (60°) or aspect >= ASPECT_REAR_ATTACK (120°).</p>
 
 <div id= "#Functions##aspectAllowsWF" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1855,7 +2208,23 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).aspectAngle" ><strong>REDGCI_KERNEL.aspectAngle(target, observer)</strong></a></h2>
 </div>
     
+<p>Aspect angle of the target as seen from the observer (fighter), horizontal plane.</p>
 
+    
+
+<p>The aspect angle is the angle between the target's velocity vector and the line of sight from the
+<strong>target to the observer</strong>:</p>
+
+<p>   aspect = acos( (Vt · LOS) / (|Vt| |LOS|) ),  LOS = observer - target</p>
+
+<ul>
+    <li>0° = target flies straight at the observer (nose-on, "hot")</li>
+    <li>90° = target crosses the line of sight (beam) - in the Doppler notch of a pulse-Doppler radar</li>
+    <li>180° = target flies straight away (tail, "cold")</li>
+</ul>
+
+<p>The angle is unsigned (0..180), it does not tell whether the target crosses left or right.
+A target without horizontal speed has no defined aspect; it is treated as nose-on (0°).</p>
 
 <div id= "#Functions##aspectAngle" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1867,23 +2236,40 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>target</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target unit data (x, z, vx, vz). Coordinates of either system.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>observer</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Observer unit data (x, z).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Aspect angle in degrees [0, 180].</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -1895,7 +2281,10 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).bearing" ><strong>REDGCI_KERNEL.bearing(dx, dz)</strong></a></h2>
 </div>
     
+<p>Bearing of a GCI vector (dx = East, dz = North) in degrees, clockwise from North, in [0, 360).</p>
 
+    
+<p>bearing = atan2(dx, dz). In DCS coordinates this is UTILS.VecHdg of {x = dz (North), z = dx (East)}.</p>
 
 <div id= "#Functions##bearing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1907,23 +2296,40 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>dx</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>East component (m).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>dz</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>North component (m).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Bearing in degrees.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -1935,7 +2341,22 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).buildMergeTransmission" ><strong>REDGCI_KERNEL.buildMergeTransmission(ctx, prev)</strong></a></h2>
 </div>
     
+<p>Build the radio call for the current merge phase.</p>
 
+    
+
+<p>| Phase      | Call                                                                      |
+|------------|---------------------------------------------------------------------------|
+| ENTRY      | MERGE_ENTRY once (tick 0), priority 100                                   |
+| OVERSHOOT  | MERGE_OVERSHOOT every 3rd tick                                            |
+| SEPARATION | MERGE_REATTACK on entry and every 3rd tick while fewer than 3 passes, then MERGE_SEPARATION (disengage, REDGCI ends the intercept) |
+| REATTACK   | MERGE_REATTACK on entry and every 3rd tick                                |
+| LOST       | MERGE_LOST on entry and at tick 4                                         |
+| SPLASH     | MERGE_SPLASH, priority 100                                                |</p>
+
+<p>Reaction time DELAY_MERGE_MIN..DELAY_MERGE_MAX (2-4 s). Token values: brg = relative bearing to the target
+(deg), dir_rl = "right"/"left" (target right or left of the nose), alt_rel = "low"/"high"/"" (target more than
+400 m above/below the fighter), rng in km. REDGCI fills the direction words from its own geometry (<em>DeriveDirLR/</em>DeriveDirRL).</p>
 
 <div id= "#Functions##buildMergeTransmission" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1947,23 +2368,40 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>ctx</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Merge context (see mergeTransition), phase already updated.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>prev</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Previous merge context: { phase }.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>{ token_str, delay_sec, weapons_free, silence, priority }</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -1975,7 +2413,26 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).buildTransmission" ><strong>REDGCI_KERNEL.buildTransmission(ctx, prev, sol)</strong></a></h2>
 </div>
     
+<p>Build the radio call for the current intercept state (all states except MERGE, see buildMergeTransmission).</p>
 
+    
+
+<p>The result is a token string <code>KEY|name=value|...|delay=s</code>; REDGCI parses it and fills the localized message
+template KEY (REDGCI.Messages) with the values. Calls are made on state changes; while a state lasts the kernel
+stays silent except for periodic updates:</p>
+
+<p>| State         | On entry                                   | While in state                                                 |
+|---------------|--------------------------------------------|----------------------------------------------------------------|
+| VECTOR        | VECTOR_WITH_TTI (TTI >= 1 min) or VECTOR   | VECTOR again if heading changed >= 5° or altitude >= 500 m versus the last sent vector, and every 6th tick |
+| COMMIT        | COMMIT_FIRST ("radar on"), priority 100; from NOTCH or RADAR_CONTACT (lock lost): COMMIT_NO_LOCK | COMMIT_NO_LOCK at tick 6, COMMIT_NUDGE every tick after tick 8 |
+| RADAR_CONTACT | RADAR_LOCK_WF (WF geometry, priority 100) or RADAR_LOCK_HOLD | RADAR_WF_NOW once the WF geometry is reached (priority 100) |
+| VISUAL        | VISUAL_CONFIRM (always weapons free)       | silent                                                         |
+| NOTCH         | NOTCH_ENTRY ("target maneuvering")         | NOTCH_UPDATE every 3rd tick (NOTCH is only entered from COMMIT or RADAR_CONTACT, radar on, no lock) |
+| ABORT         | ABORT_BINGO (fuel &lt; FUEL_BINGO) or ABORT_THREAT, priority 100 | silent                                      |</p>
+
+<p>Weapons free is only ever given from RADAR_CONTACT/VISUAL on and, once given, stays (prev.weapons_free).
+Every call gets a random controller reaction time DELAY_MIN..DELAY_MAX (3-8 s) as start delay; NOTCH_ENTRY and
+ABORT use a fixed 1.5 s. Values in the token: hdg in degrees, alt rounded to 100 m, rng in km, aspect in degrees.</p>
 
 <div id= "#Functions##buildTransmission" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -1987,33 +2444,55 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>ctx</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Current context: { state, range, aspect_angle, closure_rate, ticks_in_state, fuel_fraction }.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>prev</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Previous context: { state, last_heading, last_alt, weapons_free } - last_heading/last_alt are
+  the values of the last VECTOR call actually sent.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>sol</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Solution: { heading_deg, time_to_intercept, target_alt, range, aspect_angle, weapons_free }.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>{ token_str, delay_sec, weapons_free, wf_called, silence, priority } - wf_called = the call itself
+  contains "weapons free"; silence = nothing to send this tick.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2025,7 +2504,7 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).clamp" ><strong>REDGCI_KERNEL.clamp(v, lo, hi)</strong></a></h2>
 </div>
     
-
+<p>Clamp a value to [lo, hi].</p>
 
 <div id= "#Functions##clamp" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2037,33 +2516,53 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>v</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Value.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>lo</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Lower limit.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>hi</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Upper limit.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Clamped value.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2075,7 +2574,17 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).closureRate" ><strong>REDGCI_KERNEL.closureRate(f, t)</strong></a></h2>
 </div>
     
+<p>Closure rate between fighter and target in m/s, horizontal plane.</p>
 
+    
+<p>Positive = closing, negative = opening.</p>
+
+<p>The relative velocity of the target (Vt - Vf) is projected onto the unit line of sight from the fighter to
+the target (u = (T - F) / |T - F|); closure is the negative of that projection:</p>
+
+<p>   closure = -( (Vt - Vf) · u )</p>
+
+<p>Only differences of x and z are used, so the function works in DCS and GCI coordinates alike.</p>
 
 <div id= "#Functions##closureRate" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2087,23 +2596,40 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter unit data (x, z, vx, vz).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>t</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target unit data (x, z, vx, vz).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Closure rate in m/s (0 if the units are less than 1 m apart).</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2115,7 +2641,22 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).computeIntercept" ><strong>REDGCI_KERNEL.computeIntercept(fighter, target)</strong></a></h2>
 </div>
     
+<p>Intercept solution in GCI coordinates.</p>
 
+    
+
+<ol>
+    <li>Range and aspect angle (see aspectAngle).</li>
+    <li>Weapons free: (range &lt; WF_RANGE_MAX, or closing and the range projected TICK_INTERVAL seconds ahead,
+      range - closure·TICK_INTERVAL, below WF_RANGE_MAX) <strong>and</strong> aspectAllowsWF(aspect).
+      The projection lets the WF call come one tick early instead of one tick late.
+      REDGCI only acts on this flag in RADAR_CONTACT/VISUAL.</li>
+    <li>Collision course (see _solveCollision). If there is none, lead pursuit (see _solveLead) with the
+      intercept point extrapolated along the target velocity: IP = T + Vt·tti.
+      In both cases the IP altitude comes from interceptAltitude (vertical speed over at most 60 s).</li>
+</ol>
+
+<p>Note: a solution is always returned (collision or lead), mode PURSUIT_NO_SOLUTION does not occur.</p>
 
 <div id= "#Functions##computeIntercept" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2127,23 +2668,41 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>fighter</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter, GCI coordinates (x, y, z, vx, vz, speed).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>target</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target, GCI coordinates (x, y, z, vx, vy, vz, speed).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Solution: { heading_deg, time_to_intercept, intercept_point = {x, z, y}, target_alt,
+  solution_found, aspect_angle, range, mode, weapons_free }.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2155,7 +2714,10 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).computeInterceptDCS" ><strong>REDGCI_KERNEL.computeInterceptDCS(f, t)</strong></a></h2>
 </div>
     
+<p>Intercept solution in DCS coordinates (wrapper around computeIntercept).</p>
 
+    
+<p>Swaps x/z (and vx/vz) of fighter and target into GCI coordinates and the intercept point back.</p>
 
 <div id= "#Functions##computeInterceptDCS" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2167,23 +2729,112 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter unit data, DCS coordinates (x, y, z, vx, vy, vz, spd).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>t</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target unit data, DCS coordinates (x, y, z, vx, vy, vz, spd).</p>
+
           </div>
         </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Heading to fly (deg).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Time to intercept (s).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Mode (REDGCI_KERNEL.C.PURSUIT_*).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#boolean:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Weapons free geometry.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Range (m).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Aspect angle (deg).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Intercept point x (DCS North).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Intercept point z (DCS East).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Intercept point altitude (m).</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Target altitude (m).</p>
+
+        </div>
+    </div>
 </div>
 
 </div>
@@ -2195,7 +2846,27 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).computeSplit" ><strong>REDGCI_KERNEL.computeSplit(f1, f2, tgt, tactic, variation)</strong></a></h2>
 </div>
     
+<p>2v2 split geometry: a tactic waypoint and a merge point for each fighter.</p>
 
+    
+
+<p>Reference frame: M = midpoint of the two fighters, A = unit vector from M to the target ("attack axis"),
+P = (-A.z, A.x) = A rotated 90° counter-clockwise, i.e. to the <strong>left</strong> of the attack axis. All points are
+M (or the target T) plus multiples of A (along the axis) and P (across). rng = distance M → target.
+<code>variation</code> (0..1) scales the random part of the distances.</p>
+
+<p>| Tactic   | Waypoint F1                         | Waypoint F2                                 | Merge points                       |
+|----------|-------------------------------------|---------------------------------------------|------------------------------------|
+| PINCER   | M + A·0.45rng + P·spread            | M + A·0.45rng - P·spread                    | 3 km before T, ±0.3·spread across  |
+|          | spread = 12..17 km                  |                                             |                                    |
+| HIGH_LOW | M + A·0.5rng + P·2km, target alt -500 m | M + A·0.5rng - P·2km, target alt +3..4.5 km | 3 km before T, altitudes as waypoints |
+| STAGGER  | M + A·0.85rng                       | same track, 8..11 km behind                 | = waypoints                        |
+| TRAIL    | M + A·0.85rng                       | 3..5 km behind, 500 m to the left           | = waypoints                        |
+| GIRAFFE  | M + A·0.6rng + P·2km (decoy)        | M + A·0.75rng - P·8..12km at 300..600 m MSL | F1 5 km before T, F2 10 km before T|
+| other    | target position                     | target position                             | target position                    |</p>
+
+<p>Altitudes are clamped to at least 300 m (GIRAFFE F2 waypoint: 150 m, flagged absolute_alt = true so REDGCI does
+not apply its altitude offset). REDGCI:_PushWaypoint() additionally keeps 300 m above the terrain.</p>
 
 <div id= "#Functions##computeSplit" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2207,53 +2878,79 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f1</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter 1, GCI coordinates (x, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f2</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter 2, GCI coordinates (x, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>tgt</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target (or target midpoint), GCI coordinates (x, y, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>tactic</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Tactic id (REDGCI_KERNEL.C.TACTIC_*), default PINCER.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>variation</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Random variation 0..1, default 0.5.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Plan: { tactic, wp_f1, wp_f2, merge_f1, merge_f2 }, each point {x, z, y [, absolute_alt]}.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2265,7 +2962,10 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).computeSplitDCS" ><strong>REDGCI_KERNEL.computeSplitDCS(f1, f2, tgt, tactic, variation)</strong></a></h2>
 </div>
     
+<p>2v2 split geometry in DCS coordinates (wrapper around computeSplit).</p>
 
+    
+<p>Swaps x/z into GCI coordinates and all plan points back.</p>
 
 <div id= "#Functions##computeSplitDCS" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2277,53 +2977,144 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f1</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter 1 unit data, DCS coordinates (x, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>f2</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Fighter 2 unit data, DCS coordinates (x, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>tgt</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Target (or target midpoint), DCS coordinates (x, y, z).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>tactic</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Tactic id (REDGCI_KERNEL.C.TACTIC_*).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>variation</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Random variation 0..1.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Plan: { tactic, wp_f1, wp_f2, merge_f1, merge_f2 }, points in DCS coordinates {x, z, y [, absolute_alt]}.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(REDGCI_KERNEL).interceptAltitude" ><strong>REDGCI_KERNEL.interceptAltitude(t, tti)</strong></a></h2>
+</div>
+    
+<p>Altitude of the intercept point: target altitude extrapolated along its vertical speed.</p>
+
+    
+
+<p>   alt = max( y + vy · min(tti, IP_ALT_LOOKAHEAD) + ALT_OFFSET_LOOKDOWN , 300 m )</p>
+
+<p>The look-ahead is limited to IP_ALT_LOOKAHEAD (60 s): a climb or descent rarely lasts longer, and a long
+extrapolation of a short pitch change would send the fighter far too high or low. Once the TTI is below 60 s the
+result is the target altitude at the intercept point. Works in GCI and DCS coordinates (only y and vy are used).</p>
+
+<div id= "#Functions##interceptAltitude" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>REDGCI_KERNEL</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>t</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Target (y, vy).</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>tti</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Time to intercept (s).</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Intercept point altitude (m MSL), at least 300 m.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2335,7 +3126,22 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).mergeTransition" ><strong>REDGCI_KERNEL.mergeTransition(ctx, prev)</strong></a></h2>
 </div>
     
+<p>Next phase of the merge (close-in fight) state machine.</p>
 
+    
+<p>Rules in this order:</p>
+
+<ol>
+    <li>radar_lost                                         → LOST</li>
+    <li>opening faster than 30 m/s and range > 3 km        → SEPARATION (one pass done)</li>
+    <li>target behind the 3/9 line (relative bearing 100..260°) and range &lt; 5 km → OVERSHOOT</li>
+    <li>phase was OVERSHOOT (target back in front, or beyond 5 km) → REATTACK</li>
+    <li>phase was SEPARATION and fewer than 3 passes       → REATTACK</li>
+    <li>otherwise the phase stays.</li>
+</ol>
+
+<p>REDGCI passes radar_lost = false, so LOST does not occur at the moment; SPLASH is set by REDGCI itself
+(target destroyed), not by this function.</p>
 
 <div id= "#Functions##mergeTransition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2347,23 +3153,41 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>ctx</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Merge context: { phase, ticks_in_phase, range, bearing_to_target (relative, 0 = nose),
+  closure_rate, altitude_delta, pass_count, radar_lost }.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #table
             <strong><strong>prev</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Previous merge context: { phase } (not used by the rules, kept for the API).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Phase: "ENTRY", "OVERSHOOT", "SEPARATION", "REATTACK", "LOST" (or the unchanged phase).</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2375,7 +3199,10 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).randDelay" ><strong>REDGCI_KERNEL.randDelay(lo, hi)</strong></a></h2>
 </div>
     
+<p>Random delay in [lo, hi] seconds, used as controller reaction time before a call.</p>
 
+    
+<p>Uses UTILS.LCGRandom, so the sequence is reproducible with the mission's LCG seed.</p>
 
 <div id= "#Functions##randDelay" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2387,23 +3214,40 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>lo</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Minimum (s).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>hi</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Maximum (s).</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Delay (s).</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -2415,7 +3259,10 @@ DCS coordinates (x = North, z = East).</p>
 <h2><a id="#(REDGCI_KERNEL).vec2len" ><strong>REDGCI_KERNEL.vec2len(x, z)</strong></a></h2>
 </div>
     
+<p>Length of a 2D vector (x, z): sqrt(x² + z²).</p>
 
+    
+<p>Same as UTILS.Vec2Norm, kept as plain function on two numbers so the kernel does not create a table per call.</p>
 
 <div id= "#Functions##vec2len" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2427,28 +3274,409 @@ DCS coordinates (x = North, z = East).</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>x</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>First component.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>z</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Second component.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Length.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
 </div>
 
+</div>
+
+        </div>
+      <div onclick="myFunction('#Types##REDGCI_KERNEL.C')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(REDGCI_KERNEL.C)">Type <strong>REDGCI_KERNEL.C</strong></a></h2></div>
+        <div id= "#Types##REDGCI_KERNEL.C" class="w3-container w3-white w3-padding-16" id="module_other_types">
+          <div class="w3-white" id="record_type">
+  
+<p>Kernel constants.</p>
+
+  
+<p>Distances in metres, angles in degrees, times in seconds.</p>
+
+<div class="fields w3-container w3-theme-l2">
+  <h2>Field(s)</h2>
+</div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ALT_OFFSET_LOOKDOWN" ><strong>REDGCI_KERNEL.C.ALT_OFFSET_LOOKDOWN</strong></a>
+    
+<p>Altitude offset of the intercept point to the target altitude (0 = co-altitude).</p>
+<pre><code>                               The doctrine offset (shoot-up/look-down) is applied by REDGCI (SetAltOffset).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ASPECT_FRONT_MAX" ><strong>REDGCI_KERNEL.C.ASPECT_FRONT_MAX</strong></a>
+    
+<p>   60°. Weapons free in the front quarter up to this aspect (head-on shot).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ASPECT_NOTCH_HYST" ><strong>REDGCI_KERNEL.C.ASPECT_NOTCH_HYST</strong></a>
+    
+<p>  5°. Hysteresis for leaving NOTCH: the aspect must be this far outside the beam band</p>
+<pre><code>                               (below 75° or above 105°), so an aspect around 80° does not toggle COMMIT/NOTCH every tick.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ASPECT_NOTCH_MAX" ><strong>REDGCI_KERNEL.C.ASPECT_NOTCH_MAX</strong></a>
+    
+<p>   100°.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ASPECT_NOTCH_MIN" ><strong>REDGCI_KERNEL.C.ASPECT_NOTCH_MIN</strong></a>
+    
+<p>   80°. Aspect between NOTCH_MIN and NOTCH_MAX = target beaming (in the Doppler notch of the</p>
+<pre><code>                               fighter's radar) → NOTCH, but only from COMMIT/RADAR_CONTACT without lock (in VECTOR the radar is off).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).ASPECT_REAR_ATTACK" ><strong>REDGCI_KERNEL.C.ASPECT_REAR_ATTACK</strong></a>
+    
+<p> 120°. Weapons free in the rear quarter from this aspect. In between (beam) = hold fire.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).DELAY_MAX" ><strong>REDGCI_KERNEL.C.DELAY_MAX</strong></a>
+    
+<pre><code>      8 s. Same, maximum.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).DELAY_MERGE_MAX" ><strong>REDGCI_KERNEL.C.DELAY_MERGE_MAX</strong></a>
+    
+<pre><code>4 s. Same, maximum.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).DELAY_MERGE_MIN" ><strong>REDGCI_KERNEL.C.DELAY_MERGE_MIN</strong></a>
+    
+<pre><code>2 s. Reaction time in the merge (faster calls), minimum.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).DELAY_MIN" ><strong>REDGCI_KERNEL.C.DELAY_MIN</strong></a>
+    
+<pre><code>      3 s. Random controller "reaction time" before a call, minimum.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).FUEL_BINGO" ><strong>REDGCI_KERNEL.C.FUEL_BINGO</strong></a>
+    
+<pre><code>     0.25. Fuel fraction below which the fighter aborts (ABORT_BINGO).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).IP_ALT_LOOKAHEAD" ><strong>REDGCI_KERNEL.C.IP_ALT_LOOKAHEAD</strong></a>
+    
+<p>   60 s. The intercept point altitude extrapolates the target's vertical speed over</p>
+<pre><code>                               the time to intercept, but at most this long (see interceptAltitude).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).MAX_TTI" ><strong>REDGCI_KERNEL.C.MAX_TTI</strong></a>
+    
+<pre><code>        600 s. Longest accepted time to intercept for the collision course.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).PURSUIT_COLLISION" ><strong>REDGCI_KERNEL.C.PURSUIT_COLLISION</strong></a>
+    
+<p>  Intercept mode: collision course found.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).PURSUIT_LEAD" ><strong>REDGCI_KERNEL.C.PURSUIT_LEAD</strong></a>
+    
+<pre><code>   Intercept mode: lead (or pure) pursuit fallback.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).PURSUIT_NO_SOLUTION" ><strong>REDGCI_KERNEL.C.PURSUIT_NO_SOLUTION</strong></a>
+    
+<p>Intercept mode id for "no solution" (not returned by computeIntercept, which always falls back to lead pursuit).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).PURSUIT_PURE" ><strong>REDGCI_KERNEL.C.PURSUIT_PURE</strong></a>
+    
+<pre><code>   Intercept mode id for pure pursuit (computeIntercept reports PURSUIT_LEAD also for pure pursuit).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).RANGE_COMMIT" ><strong>REDGCI_KERNEL.C.RANGE_COMMIT</strong></a>
+    
+<pre><code>   30 km. VECTOR → COMMIT ("radar on").
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).RANGE_MERGE" ><strong>REDGCI_KERNEL.C.RANGE_MERGE</strong></a>
+    
+<pre><code>    2 km. VISUAL → MERGE.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).RANGE_RADAR_FLOOR" ><strong>REDGCI_KERNEL.C.RANGE_RADAR_FLOOR</strong></a>
+    
+<p>  20 km. Reference value for the radar lock range (not used by the kernel logic).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).RANGE_VECTOR_START" ><strong>REDGCI_KERNEL.C.RANGE_VECTOR_START</strong></a>
+    
+<p> 60 km. Nominal start of the VECTOR phase (reference value, not used by the kernel logic).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).RANGE_VISUAL" ><strong>REDGCI_KERNEL.C.RANGE_VISUAL</strong></a>
+    
+<pre><code>   5 km. COMMIT/RADAR_CONTACT → VISUAL; RWR threat beyond this range → ABORT.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TACTIC_GIRAFFE" ><strong>REDGCI_KERNEL.C.TACTIC_GIRAFFE</strong></a>
+    
+<pre><code> Tactic id: decoy at altitude, killer low and far to the side.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TACTIC_HIGH_LOW" ><strong>REDGCI_KERNEL.C.TACTIC_HIGH_LOW</strong></a>
+    
+<pre><code>Tactic id: one low, one high.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TACTIC_PINCER" ><strong>REDGCI_KERNEL.C.TACTIC_PINCER</strong></a>
+    
+<pre><code>  Tactic id for computeSplit: split left/right.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TACTIC_STAGGER" ><strong>REDGCI_KERNEL.C.TACTIC_STAGGER</strong></a>
+    
+<pre><code> Tactic id: same track, wingman 8-11 km behind.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TACTIC_TRAIL" ><strong>REDGCI_KERNEL.C.TACTIC_TRAIL</strong></a>
+    
+<pre><code>   Tactic id: close trail, wingman 3-5 km behind and slightly offset.
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).TICK_INTERVAL" ><strong>REDGCI_KERNEL.C.TICK_INTERVAL</strong></a>
+    
+<pre><code>  15 s. Look-ahead for the projected range in the weapons free check
+                               (independent of the GCI tick interval, which defaults to 10 s).
+</code></pre>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(REDGCI_KERNEL.C).WF_RANGE_MAX" ><strong>REDGCI_KERNEL.C.WF_RANGE_MAX</strong></a>
+    
+<pre><code>   25 km. Weapons free range of the kernel (see computeIntercept).
+</code></pre>
+
+</div>
+
+</div>   
+<div class="functions  w3-container w3-theme-l2">
+  <h2>Function(s)</h2>
+</div>  
 </div>
 
         </div>
