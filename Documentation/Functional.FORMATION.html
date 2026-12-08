@@ -1580,38 +1580,45 @@ The purpose of the class is to:</p>
 
 <h2>FORMATION construction</h2>
 
-<p>Create a new SPAWN object with the <a href="##(FORMATION).New">FORMATION.New</a> method:</p>
+<p>Create a new FORMATION object with the <a href="##(FORMATION).New">FORMATION.New</a> method:</p>
 
 <ul>
-    <li><a href="##(FORMATION).New">FORMATION.New</a>(): Creates a new FORMATION object from a <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a> for a <a href="Wrapper.Client.html##(CLIENT)">Wrapper.Client#CLIENT</a> or a <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>, with an optional briefing text.</li>
+    <li><a href="##(FORMATION).New">FORMATION.New</a>(): Creates a new FORMATION object for a set of AI groups following a <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a> (AI or player).</li>
 </ul>
+
+<p>By default, a left line formation is set (<code>FormationLeftLine( 500, 0, 250, 250 )</code>). Start the formation with <a href="##(FORMATION).Start">FORMATION.Start</a>() or <a href="##(FORMATION).__Start">FORMATION.__Start</a>(),
+stop it with <a href="##(FORMATION).Stop">FORMATION.Stop</a>(). The formation is updated every <a href="##(FORMATION).dtFollow">FORMATION.dtFollow</a> seconds, see <a href="##(FORMATION).SetFollowTimeInterval">FORMATION.SetFollowTimeInterval</a>().
+If the leader is dead, the formation updates stop.</p>
 
 <h2>Formation methods</h2>
 
-<p>The following methods can be used to set or change the formation:</p>
+<p>The following methods can be used to set or change the formation. The axis are relative to the leader: X is behind (positive) the leader,
+Y is the height, Z is the side (positive is right). Parameters that are not given keep their last value (or 0) in <a href="##(FORMATION).FormationLine">FORMATION.FormationLine</a>.</p>
 
 <ul>
     <li><a href="##(FORMATION).FormationLine">FORMATION.FormationLine</a>(): Form a line formation (core formation function).</li>
     <li><a href="##(FORMATION).FormationTrail">FORMATION.FormationTrail</a>(): Form a trail formation.</li>
+    <li><a href="##(FORMATION).FormationStack">FORMATION.FormationStack</a>(): Form a stacked trail formation.</li>
     <li><a href="##(FORMATION).FormationLeftLine">FORMATION.FormationLeftLine</a>(): Form a left line formation.</li>
     <li><a href="##(FORMATION).FormationRightLine">FORMATION.FormationRightLine</a>(): Form a right line formation.</li>
     <li><a href="##(FORMATION).FormationRightWing">FORMATION.FormationRightWing</a>(): Form a right wing formation.</li>
     <li><a href="##(FORMATION).FormationLeftWing">FORMATION.FormationLeftWing</a>(): Form a left wing formation.</li>
     <li><a href="##(FORMATION).FormationCenterWing">FORMATION.FormationCenterWing</a>(): Form a center wing formation.</li>
-    <li><a href="##(FORMATION).FormationCenterVic">FORMATION.FormationCenterVic</a>(): Form a Vic formation (same as CenterWing).</li>
-    <li><a href="##(FORMATION).FormationCenterBoxed">FORMATION.FormationCenterBoxed</a>(): Form a center boxed formation.</li>
+    <li><a href="##(FORMATION).FormationVic">FORMATION.FormationVic</a>(): Form a Vic formation (same as CenterWing).</li>
+    <li><a href="##(FORMATION).FormationBox">FORMATION.FormationBox</a>(): Form a box formation.</li>
 </ul>
 
 <h2>Randomization</h2>
 
-<p>Use the method <a href="FORMATION.html##(FORMATION).SetFlightRandomization">FORMATION#FORMATION.SetFlightRandomization</a>() to simulate the formation flying errors that pilots make while in formation. Is a range set in meters.</p>
+<p>Use the method <a href="##(FORMATION).SetFlightRandomization">FORMATION.SetFlightRandomization</a>() to simulate the formation flying errors that pilots make while in formation. Is a range set in meters.</p>
 
 
       <h3><strong>Usage:</strong></h3>
     <pre class="example"><code>local FollowGroupSet = SET_GROUP:New():FilterCategories("plane"):FilterCoalitions("blue"):FilterPrefixes("Follow"):FilterStart()
 local LeaderUnit = UNIT:FindByName( "Leader" )
-local LargeFormation = FORMATION:New( LeaderUnit, FollowGroupSet, "Center Wing Formation", "Briefing" )
-LargeFormation:FormationCenterWing( 500, 50, 0, 250, 250 )
+local LargeFormation = FORMATION:New( LeaderUnit, FollowGroupSet, "Center Wing Formation" )
+-- XStart, XSpace, YStart, YSpace, ZStart, ZSpace
+LargeFormation:FormationCenterWing( 500, 50, 0, 0, 250, 250 )
 LargeFormation:__Start( 1 )
 </code></pre>
 
@@ -1635,7 +1642,7 @@ LargeFormation:__Start( 1 )
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FORMATION).FlightRandomization">FORMATION.FlightRandomization</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Range in meters for the random formation flying errors.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1809,13 +1816,13 @@ LargeFormation:__Start( 1 )
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FORMATION).OptionROE">FORMATION.OptionROE</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Which ROE is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to ROE return fire.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FORMATION).OptionReactionOnThreat">FORMATION.OptionReactionOnThreat</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Which REACTION_ON_THREAT is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to reaction evade fire.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1833,7 +1840,7 @@ LargeFormation:__Start( 1 )
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FORMATION).SmokeDirectionVector">FORMATION.SmokeDirectionVector</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>If true, the calculated destination points are smoked (test only).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1971,7 +1978,7 @@ LargeFormation:__Start( 1 )
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FORMATION).onafterFormationRightWing">FORMATION:onafterFormationRightWing(FollowGroupSet, From, Event, To, XStart, XSpace, YStart, ZStart, ZSpace)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>FormationRightWing Handler OnAfter for FORMATION</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3050,10 +3057,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(FORMATION).FlightRandomization" ><strong>FORMATION.FlightRandomization</strong></a>
     
-
+<p>Range in meters for the random formation flying errors.</p>
 
 </div>
 
@@ -3130,7 +3137,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
 <a id="#(FORMATION).OptionROE" ><strong>FORMATION.OptionROE</strong></a>
     
-<p>Which ROE is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to ROE return fire.</p>
 
 </div>
 
@@ -3141,7 +3148,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(FORMATION).OptionReactionOnThreat" ><strong>FORMATION.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to reaction evade fire.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FORMATION).SmokeDirectionVector" ><strong>FORMATION.SmokeDirectionVector</strong></a>
+    
+<p>If true, the calculated destination points are smoked (test only).</p>
 
 </div>
 
@@ -5460,7 +5478,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The formation flying errors that pilots can make while in formation. Is a range set in meters.</p>
+<p>(Optional) The formation flying errors that pilots can make while in formation. Is a range set in meters. Default 0 (no randomization).</p>
 
           </div>
         </div>
@@ -6905,7 +6923,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The space between groups on the Y-axis in meters for each sequent group.</p>
+<p>Not used. All groups fly at YStart.</p>
 
           </div>
         </div>
@@ -7500,7 +7518,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FORMATION).onafterFormationRightWing" ><strong>FORMATION:onafterFormationRightWing(FollowGroupSet, From, Event, To, XStart, XSpace, YStart, ZStart, ZSpace)</strong></a></h2>
 </div>
     
-
+<p>FormationRightWing Handler OnAfter for FORMATION</p>
 
 <div id= "#Functions##onafterFormationRightWing" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -7512,16 +7530,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
             <strong><strong>FollowGroupSet</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The group AI escorting the FollowUnit.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>From</strong></strong>
             </p>
           </div>
@@ -7532,6 +7554,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Event</strong></strong>
             </p>
           </div>
@@ -7542,6 +7565,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>To</strong></strong>
             </p>
           </div>
@@ -7552,51 +7576,66 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>XStart</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The start position on the X-axis in meters for the first group.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>XSpace</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The space between groups on the X-axis in meters for each sequent group.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>YStart</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The start position on the Y-axis in meters for the first group.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>ZStart</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The start position on the Z-axis in meters for the first group.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>ZSpace</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The space between groups on the Z-axis in meters for each sequent group.</p>
+
           </div>
         </div>
 </div>
@@ -8229,10 +8268,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(FORMATION).FlightRandomization" ><strong>FORMATION.FlightRandomization</strong></a>
     
-
+<p>Range in meters for the random formation flying errors.</p>
 
 </div>
 
@@ -8309,7 +8348,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
 <a id="#(FORMATION).OptionROE" ><strong>FORMATION.OptionROE</strong></a>
     
-<p>Which ROE is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to ROE return fire.</p>
 
 </div>
 
@@ -8320,7 +8359,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(FORMATION).OptionReactionOnThreat" ><strong>FORMATION.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to reaction evade fire.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FORMATION).SmokeDirectionVector" ><strong>FORMATION.SmokeDirectionVector</strong></a>
+    
+<p>If true, the calculated destination points are smoked (test only).</p>
 
 </div>
 
@@ -8501,10 +8551,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(FORMATION).FlightRandomization" ><strong>FORMATION.FlightRandomization</strong></a>
     
-
+<p>Range in meters for the random formation flying errors.</p>
 
 </div>
 
@@ -8581,7 +8631,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
 <a id="#(FORMATION).OptionROE" ><strong>FORMATION.OptionROE</strong></a>
     
-<p>Which ROE is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to ROE return fire.</p>
 
 </div>
 
@@ -8592,7 +8642,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(FORMATION).OptionReactionOnThreat" ><strong>FORMATION.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to reaction evade fire.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FORMATION).SmokeDirectionVector" ><strong>FORMATION.SmokeDirectionVector</strong></a>
+    
+<p>If true, the calculated destination points are smoked (test only).</p>
 
 </div>
 
@@ -10089,10 +10150,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(FORMATION).FlightRandomization" ><strong>FORMATION.FlightRandomization</strong></a>
     
-
+<p>Range in meters for the random formation flying errors.</p>
 
 </div>
 
@@ -10169,7 +10230,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
 <a id="#(FORMATION).OptionROE" ><strong>FORMATION.OptionROE</strong></a>
     
-<p>Which ROE is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to ROE return fire.</p>
 
 </div>
 
@@ -10180,7 +10241,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(FORMATION).OptionReactionOnThreat" ><strong>FORMATION.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the FollowGroup.</p>
+<p>Not used at the moment, the follow groups are always set to reaction evade fire.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FORMATION).SmokeDirectionVector" ><strong>FORMATION.SmokeDirectionVector</strong></a>
+    
+<p>If true, the calculated destination points are smoked (test only).</p>
 
 </div>
 

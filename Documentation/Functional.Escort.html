@@ -1550,7 +1550,7 @@ Ships and Ground troops will have a more limited set, but they can provide suppo
 <p>Escort group navigation functions:</p>
 
 <ul>
-    <li><strong>"Join-Up and Follow at x meters":</strong> The escort group fill follow you at about x meters, and they will follow you.</li>
+    <li><strong>"Join-Up and Follow at x meters":</strong> The escort group will join up and follow you at about x meters.</li>
     <li><strong>"Flare":</strong> Provides menu commands to let the escort group shoot a flare in the air in a color.</li>
     <li><strong>"Smoke":</strong> Provides menu commands to let the escort group smoke the air in a color. Note that smoking is only available for ground and naval troops.</li>
 </ul>
@@ -1560,13 +1560,13 @@ Ships and Ground troops will have a more limited set, but they can provide suppo
 <p>Escort group navigation functions:</p>
 
 <ul>
-    <li><strong>"At current location":</strong> Stops the escort group and they will hover 30 meters above the ground at the position they stopped.</li>
-    <li><strong>"At client location":</strong> Stops the escort group and they will hover 30 meters above the ground at the position they stopped.</li>
+    <li><strong>"Hold at x meter":</strong> Stops the escort group and they will orbit at x meters (baro) at the position they stopped.</li>
+    <li><strong>"Rejoin and hold at x meter":</strong> The escort group flies to the client location and orbits there at x meters (baro).</li>
 </ul>
 
 <h2>Report targets ...:</h2>
 
-<p>Report targets will make the escort group to report any target that it identifies within a 8km range. Any detected target can be attacked using the 4. Attack nearby targets function. (see below).</p>
+<p>Report targets will make the escort group to report any target that it identifies within a 15km range. Any detected target can be attacked using the Attack targets menu (see below).</p>
 
 <ul>
     <li><strong>"Report now":</strong> Will report the current detected targets.</li>
@@ -1579,8 +1579,7 @@ Ships and Ground troops will have a more limited set, but they can provide suppo
 <p>Menu items to pop-up the escort group for target scanning. After scanning, the escort group will resume with the mission or defined task.</p>
 
 <ul>
-    <li><strong>"Scan targets 30 seconds":</strong> Scan 30 seconds for targets.</li>
-    <li><strong>"Scan targets 60 seconds":</strong> Scan 60 seconds for targets.</li>
+    <li><strong>"Scan for y seconds":</strong> Orbit and scan y seconds for targets (see <a href="##(ESCORT).MenuScanForTargets">ESCORT.MenuScanForTargets</a>, the default menu scans 60 seconds).</li>
 </ul>
 
 <h2>Attack targets ...:</h2>
@@ -1612,13 +1611,14 @@ eg. the function allows a player to request support from other Planes escorting 
 <ul>
     <li><strong>"Fight until death":</strong> The escort group will have no reaction to threats.</li>
     <li><strong>"Use flares, chaff and jammers":</strong> The escort group will use passive defense using flares and jammers. No evasive manoeuvres are executed.</li>
-    <li><strong>"Evade enemy fire":</strong> The rescort group will evade enemy fire before firing.</li>
+    <li><strong>"Evade enemy fire":</strong> The escort group will evade enemy fire before firing.</li>
     <li><strong>"Go below radar and evade fire":</strong> The escort group will perform evasive vertical manoeuvres.</li>
 </ul>
 
 <h2>Resume Mission ...:</h2>
 
-<p>Escort groups can have their own mission. This menu item will allow the escort group to resume their Mission from a given waypoint.
+<p>Escort groups can have their own mission. This menu item will allow the escort group to resume their Mission from a given waypoint (mission editor numbering).
+The waypoint list is built from the route of the escort group template and refreshed with every target report.
 Note that this is really fantastic, as you now have the dynamic of taking control of the escort groups, and allowing them to resume their path or mission.</p>
 
 <hr/>
@@ -1654,11 +1654,13 @@ Note that this is really fantastic, as you now have the dynamic of taking contro
 
     
 
-<p>Create a new SPAWN object with the <a href="##(ESCORT).New">ESCORT.New</a> method:</p>
+<p>Create a new ESCORT object with the <a href="##(ESCORT).New">ESCORT.New</a> method:</p>
 
 <ul>
     <li><a href="##(ESCORT).New">ESCORT.New</a>: Creates a new ESCORT object from a <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a> for a <a href="Wrapper.Client.html##(CLIENT)">Wrapper.Client#CLIENT</a>, with an optional briefing text.</li>
 </ul>
+
+<p>Then call <a href="##(ESCORT).Menus">ESCORT.Menus</a>() to create the default menus, or add the menus you need with the Menu... methods.</p>
 
 
       <h3><strong>Usage:</strong></h3>
@@ -1737,7 +1739,7 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).Detection">ESCORT.Detection</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>The detection object of the escort group (DETECTION_UNITS with 15 km by default).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2005,12 +2007,6 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).FunctionalMENU_GROUPDETECTION_BASE">ESCORT.FunctionalMENU_GROUPDETECTION_BASE</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Detection</p>
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).GT1">ESCORT.GT1</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -2077,9 +2073,9 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).MenuScanForTargets">ESCORT:MenuScanForTargets(Height, Seconds, MenuTextFormat)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).MenuScanForTargets">ESCORT:MenuScanForTargets(Unused, Seconds, MenuTextFormat)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Defines a menu slot to let the escort scan for targets at a certain height for a certain time in seconds.</p>
+<p>Defines a menu slot to let the escort scan for targets for a certain time in seconds.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2101,9 +2097,15 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).OptionROE">ESCORT.OptionROE</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Not used at the moment.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).OptionReactionOnThreat">ESCORT.OptionReactionOnThreat</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Which REACTION_ON_THREAT is set to the EscortGroup.</p>
+<p>Not used at the moment.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2116,6 +2118,12 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).ReportTargets">ESCORT.ReportTargets</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>If true, nearby targets are reported.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT).ReportTargetsInterval">ESCORT.ReportTargetsInterval</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Interval in seconds of the automatic target reports.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2137,7 +2145,7 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT)._AssistTarget">ESCORT:_AssistTarget(DetectedItem, EscortGroupAttack)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT)._AssistTarget">ESCORT:_AssistTarget(EscortGroupAttack, DetectedItem)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -2163,7 +2171,7 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT)._HoldPosition">ESCORT:_HoldPosition(OrbitGroup, OrbitHeight, OrbitSeconds)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>[Internal] Let the escort orbit at the position of the OrbitGroup.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2182,6 +2190,12 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT)._ROT">ESCORT:_ROT(EscortROTFunction, EscortROTMessage)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ESCORT)._RefreshResumeMissionMenu">ESCORT:_RefreshResumeMissionMenu()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] (Re-)builds the "Resume mission from" menu with the waypoints of the escort group route (mission editor numbering, without the start point).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2941,10 +2955,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Functional.Detection.html##(DETECTION_BASE)">Functional.Detection#DETECTION_BASE</a>
 <a id="#(ESCORT).Detection" ><strong>ESCORT.Detection</strong></a>
     
-
+<p>The detection object of the escort group (DETECTION_UNITS with 15 km by default).</p>
 
 </div>
 
@@ -3324,6 +3338,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 
 
+    
+<p> Fix: the menu text was hard coded to "Smoke", MenuTextFormat was ignored.</p>
+
 </div>
 
 </div>   
@@ -3466,10 +3483,21 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
+<a id="#(ESCORT).OptionROE" ><strong>ESCORT.OptionROE</strong></a>
+    
+<p>Not used at the moment.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(ESCORT).OptionReactionOnThreat" ><strong>ESCORT.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the EscortGroup.</p>
+<p>Not used at the moment.</p>
 
 </div>
 
@@ -3481,6 +3509,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(ESCORT).ReportTargets" ><strong>ESCORT.ReportTargets</strong></a>
     
 <p>If true, nearby targets are reported.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ESCORT).ReportTargetsInterval" ><strong>ESCORT.ReportTargetsInterval</strong></a>
+    
+<p>Interval in seconds of the automatic target reports.</p>
 
 </div>
 
@@ -3741,7 +3780,7 @@ The flare will be fired from the first unit in the group.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) parameter that sets the height in meters to let the escort orbit at the current location. The default value is 30 meters.</p>
+<p>(Optional) parameter that sets the height in meters (baro) to let the escort orbit at the current location. The default value is 3000 meters.</p>
 
           </div>
         </div>
@@ -3814,7 +3853,7 @@ The flare will be fired from the first unit in the group.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional)  parameter that sets the height in meters to let the escort orbit at the current location. The default value is 30 meters.</p>
+<p>(Optional)  parameter that sets the height in meters (baro) to let the escort orbit at the client location. The default value is 3000 meters.</p>
 
           </div>
         </div>
@@ -3988,13 +4027,14 @@ Note that if a report targets menu is not specified, no targets will be detected
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(ESCORT).MenuScanForTargets" ><strong>ESCORT:MenuScanForTargets(Height, Seconds, MenuTextFormat)</strong></a></h2>
+<h2><a id="#(ESCORT).MenuScanForTargets" ><strong>ESCORT:MenuScanForTargets(Unused, Seconds, MenuTextFormat)</strong></a></h2>
 </div>
     
-<p>Defines a menu slot to let the escort scan for targets at a certain height for a certain time in seconds.</p>
+<p>Defines a menu slot to let the escort scan for targets for a certain time in seconds.</p>
 
     
-<p>This menu will appear under <strong>Scan targets</strong>.</p>
+<p>The escort orbits 20 m (helicopter) or 500 m (plane) above its current position while scanning.
+This menu will appear under <strong>Scan for targets</strong>.</p>
 
 <div id= "#Functions##MenuScanForTargets" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4006,13 +4046,13 @@ Note that if a report targets menu is not specified, no targets will be detected
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="DCS.html##(Distance)">DCS#Distance</a>
-            <strong><strong>Height</strong></strong>
+                #number
+            <strong><strong>Unused</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) parameter that sets the height in meters to let the escort orbit at the current location. The default value is 30 meters.</p>
+<p>Not used any more (was the height, which only appeared in the menu text). Kept for compatibility of the parameter order, pass nil.</p>
 
           </div>
         </div>
@@ -4025,7 +4065,7 @@ Note that if a report targets menu is not specified, no targets will be detected
           </div>
           <div class="w3-half">
               
-<p>(Optional) parameter that lets the escort orbit at the current position for a specified time. (not implemented yet). The default value is 0 seconds, meaning, that the escort will orbit forever until a sequent command is given.</p>
+<p>(Optional) The time in seconds the escort scans for targets. The default value is 30 seconds.</p>
 
           </div>
         </div>
@@ -4038,7 +4078,7 @@ Note that if a report targets menu is not specified, no targets will be detected
           </div>
           <div class="w3-half">
               
-<p>(Optional) parameter that shows the menu option text. The text string is formatted, and should contain one or two %d tokens in the string. The first for the Height, the second for the Time (if given). If no text is given, the default text will be displayed.</p>
+<p>(Optional) parameter that shows the menu option text. The text string is formatted, and should contain one %d token for the seconds. If no text is given, the default text will be displayed.</p>
 
           </div>
         </div>
@@ -4333,7 +4373,7 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(ESCORT)._AssistTarget" ><strong>ESCORT:_AssistTarget(DetectedItem, EscortGroupAttack)</strong></a></h2>
+<h2><a id="#(ESCORT)._AssistTarget" ><strong>ESCORT:_AssistTarget(EscortGroupAttack, DetectedItem)</strong></a></h2>
 </div>
     
 
@@ -4348,18 +4388,21 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Functional.Detection.html##(DETECTION_BASE.DetectedItem)">Functional.Detection#DETECTION_BASE.DetectedItem</a>
-            <strong><strong>DetectedItem</strong></strong>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>EscortGroupAttack</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The other escort group that attacks the target.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-            <strong><strong>EscortGroupAttack</strong></strong>
+                <a href="Functional.Detection.html##(DETECTION_BASE.DetectedItem)">Functional.Detection#DETECTION_BASE.DetectedItem</a>
+            <strong><strong>DetectedItem</strong></strong>
             </p>
           </div>
           <div class="w3-half">
@@ -4476,10 +4519,7 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 <h2><a id="#(ESCORT)._HoldPosition" ><strong>ESCORT:_HoldPosition(OrbitGroup, OrbitHeight, OrbitSeconds)</strong></a></h2>
 </div>
     
-
-
-    
-<p> @param #MENUPARAM MenuParam</p>
+<p>[Internal] Let the escort orbit at the position of the OrbitGroup.</p>
 
 <div id= "#Functions##_HoldPosition" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4491,31 +4531,40 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="Wrapper.Controllable.html##(CONTROLLABLE)">Wrapper.Controllable#CONTROLLABLE</a>
             <strong><strong>OrbitGroup</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The escort group itself or the client to orbit at.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="DCS.html##(Distance)">DCS#Distance</a>
             <strong><strong>OrbitHeight</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Orbit height in meters (baro).</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                <a href="DCS.html##(Time)">DCS#Time</a>
             <strong><strong>OrbitSeconds</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Not implemented.</p>
+
           </div>
         </div>
 </div>
@@ -4637,6 +4686,25 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
               <p></p>
           </div>
         </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(ESCORT)._RefreshResumeMissionMenu" ><strong>ESCORT:_RefreshResumeMissionMenu()</strong></a></h2>
+</div>
+    
+<p>[Internal] (Re-)builds the "Resume mission from" menu with the waypoints of the escort group route (mission editor numbering, without the start point).</p>
+
+<div id= "#Functions##_RefreshResumeMissionMenu" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>ESCORT</p>
+</div>
 </div>
 
 </div>
@@ -4839,10 +4907,10 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    <a href="Functional.Detection.html##(DETECTION_BASE)">Functional.Detection#DETECTION_BASE</a>
 <a id="#(ESCORT).Detection" ><strong>ESCORT.Detection</strong></a>
     
-
+<p>The detection object of the escort group (DETECTION_UNITS with 15 km by default).</p>
 
 </div>
 
@@ -5222,6 +5290,9 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
     
 
 
+    
+<p> Fix: the menu text was hard coded to "Smoke", MenuTextFormat was ignored.</p>
+
 </div>
 
 </div>   
@@ -5364,10 +5435,21 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    <a href="DCS.html##(AI.Option.Air.val.ROE)">DCS#AI.Option.Air.val.ROE</a>
+<a id="#(ESCORT).OptionROE" ><strong>ESCORT.OptionROE</strong></a>
+    
+<p>Not used at the moment.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="DCS.html##(AI.Option.Air.val.REACTION_ON_THREAT)">DCS#AI.Option.Air.val.REACTION_ON_THREAT</a>
 <a id="#(ESCORT).OptionReactionOnThreat" ><strong>ESCORT.OptionReactionOnThreat</strong></a>
     
-<p>Which REACTION_ON_THREAT is set to the EscortGroup.</p>
+<p>Not used at the moment.</p>
 
 </div>
 
@@ -5379,6 +5461,17 @@ EscortPlanes = ESCORT:New( EscortClient, EscortGroup, "Desert", "Welcome to the 
 <a id="#(ESCORT).ReportTargets" ><strong>ESCORT.ReportTargets</strong></a>
     
 <p>If true, nearby targets are reported.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(ESCORT).ReportTargetsInterval" ><strong>ESCORT.ReportTargetsInterval</strong></a>
+    
+<p>Interval in seconds of the automatic target reports.</p>
 
 </div>
 
