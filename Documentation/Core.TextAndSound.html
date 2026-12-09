@@ -283,7 +283,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Core.TextAndSound.html">Core.TextAndSound</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Core</strong> - A Moose GetText system.</p>
+<p><strong>Core</strong> - Localized texts with optional sound files and subtitles.</p>
 </p></div>
        </div>         
      </div>
@@ -1501,7 +1501,7 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
-<p><strong>Core</strong> - A Moose GetText system.</p>
+<p><strong>Core</strong> - Localized texts with optional sound files and subtitles.</p>
 
     
 
@@ -1510,9 +1510,10 @@
 <h2>Main Features:</h2>
 
 <ul>
-    <li>A GetText for Moose</li>
-    <li>Build a set of localized text entries, alongside their sounds and subtitles</li>
-    <li>Aimed at class developers to offer localizable language support</li>
+    <li>Store texts under an ID per locale, similar to GetText.</li>
+    <li>Attach an optional sound file with its length and a subtitle to each text.</li>
+    <li>Fall back to the default locale if a text is missing in the requested locale.</li>
+    <li>Aimed at class developers to offer localizable language support.</li>
 </ul>
 
 <hr/>
@@ -1536,7 +1537,7 @@
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>TEXTANDSOUND</strong></h2></p></td>
         <td class="style="width:60%;">
-
+<p>Stores localized texts, optionally with a sound file and a subtitle, and returns them by ID and locale.</p>
 </td>
       </tr>
     </table>
@@ -1547,6 +1548,29 @@
     <a href="##(TEXTANDSOUND)">#TEXTANDSOUND</a>
 <a id="TEXTANDSOUND" ><strong>TEXTANDSOUND</strong></a>
     
+<p>Stores localized texts, optionally with a sound file and a subtitle, and returns them by ID and locale.</p>
+
+    
+
+<p>Each text is added with <a href="##(TEXTANDSOUND).AddEntry">TEXTANDSOUND.AddEntry</a>() under a locale and an ID. Use the same ID for the
+translations of a text in other locales. <a href="##(TEXTANDSOUND).GetEntry">TEXTANDSOUND.GetEntry</a>() selects the complete entry from the requested
+locale, or from the default locale if the requested entry is missing. The text, sound file, duration and subtitle
+all come from the selected entry. If neither locale contains the ID, it returns <code>nil, nil, 0, nil</code>.
+The calling code uses the returned fields for display or playback.</p>
+
+<p>Locale names are case-insensitive. For example, "DE" and "de" identify the same locale.</p>
+
+<h1>Example</h1>
+
+<pre><code>local Texts = TEXTANDSOUND:New( "MYCLASS", "en" )
+Texts:AddEntry( "en", "HELLO", "Hello pilot!", "hello_en.ogg", 1.5, "Hello pilot!" )
+Texts:AddEntry( "de", "HELLO", "Hallo Pilot!" )
+Texts:AddEntry( "en", "BYE", "Goodbye!" )
+
+local Text, Soundfile, Soundlength, Subtitle = Texts:GetEntry( "HELLO", "DE" )
+-- Returns "Hallo Pilot!", nil, 0, nil from the German entry.
+local Bye = Texts:GetEntry( "BYE", "de" ) -- "Goodbye!" from the default locale.
+</code></pre>
 
 
 </div>
@@ -1567,7 +1591,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).AddEntry">TEXTANDSOUND:AddEntry(Locale, ID, Text, Soundfile, Soundlength, Subtitle)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add an entry</p>
+<p>Add a text with its optional sound.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1579,43 +1603,49 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).FlushToLog">TEXTANDSOUND:FlushToLog()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flush all entries to the log</p>
+<p>Write the text class, default locale and all entries to the DCS log.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).GetDefaultLocale">TEXTANDSOUND:GetDefaultLocale()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the default locale of this object</p>
+<p>Get the default locale of this object.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).GetEntry">TEXTANDSOUND:GetEntry(ID, Locale)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get an entry</p>
+<p>Get the complete entry in the requested locale, with the default locale as a fallback.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).HasLocale">TEXTANDSOUND:HasLocale(Locale)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if a locale exists</p>
+<p>Check whether a locale is registered.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).New">TEXTANDSOUND:New(ClassName, Defaultlocale)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Instantiate a new object</p>
+<p>Create a new object.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).SetDefaultLocale">TEXTANDSOUND:SetDefaultLocale(locale)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set default locale of this object</p>
+<p>Set the default locale of this object.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND)._GetData">TEXTANDSOUND:_GetData(Locale, ID)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Get the data of an entry in one locale.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).entries">TEXTANDSOUND.entries</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Table of entries.</p>
+<p>Entries per locale. Keys are lower-case locales, values are #TEXTANDSOUND.Entry.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1627,13 +1657,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).locale">TEXTANDSOUND.locale</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Default locale of this object.</p>
+<p>Default locale of this object in lower case.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND).textclass">TEXTANDSOUND.textclass</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Name of the class the texts belong to.</p>
+<p>Name of the class the texts belong to, "none" if not given.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2288,31 +2318,31 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Data).ID">TEXTANDSOUND.Data.ID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>ID of this entry for retrieval.</p>
+<p>ID of this text for retrieval.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Data).Soundfile">TEXTANDSOUND.Data.Soundfile</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(optional) Soundfile File name of the corresponding sound file.</p>
+<p>(Optional) File name of the corresponding sound file.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Data).Soundlength">TEXTANDSOUND.Data.Soundlength</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(optional)  Length of the sound file in seconds.</p>
+<p>Length of the sound file in seconds, 0 if not given.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Data).Subtitle">TEXTANDSOUND.Data.Subtitle</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(optional)  Subtitle for the sound file.</p>
+<p>(Optional) Subtitle for the sound file.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Data).Text">TEXTANDSOUND.Data.Text</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Text of this entry.</p>
+<p>Text, "none" if not given.</p>
 </td>
           </tr>
         </table>
@@ -2331,19 +2361,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Entry).Classname">TEXTANDSOUND.Entry.Classname</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Name of the class this entry is for.</p>
+<p>Name of the class the texts belong to.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Entry).Data">TEXTANDSOUND.Entry.Data</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>The list of entries.</p>
+<p>Texts of this locale. Keys are the IDs, values are #TEXTANDSOUND.Data.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TEXTANDSOUND.Entry).Locale">TEXTANDSOUND.Entry.Locale</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Locale of this entry, defaults to "en".</p>
+<p>Locale of the texts in lower case.</p>
 </td>
           </tr>
         </table>
@@ -2358,9 +2388,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       <div onclick="myFunction('#Types##TEXTANDSOUND')" class="w3-container w3-theme-l2 w3-margin-top"><h2><a id="#(TEXTANDSOUND)">Type <strong>TEXTANDSOUND</strong></a></h2></div>
         <div id= "#Types##TEXTANDSOUND" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
-  
-<p>Text and Sound class.</p>
-
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
@@ -2381,7 +2408,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TEXTANDSOUND).entries" ><strong>TEXTANDSOUND.entries</strong></a>
     
-<p>Table of entries.</p>
+<p>Entries per locale. Keys are lower-case locales, values are #TEXTANDSOUND.Entry.</p>
 
 </div>
 
@@ -2403,7 +2430,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(TEXTANDSOUND).locale" ><strong>TEXTANDSOUND.locale</strong></a>
     
-<p>Default locale of this object.</p>
+<p>Default locale of this object in lower case.</p>
 
 </div>
 
@@ -2414,7 +2441,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(TEXTANDSOUND).textclass" ><strong>TEXTANDSOUND.textclass</strong></a>
     
-<p>Name of the class the texts belong to.</p>
+<p>Name of the class the texts belong to, "none" if not given.</p>
 
 </div>
 
@@ -2439,7 +2466,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).AddEntry" ><strong>TEXTANDSOUND:AddEntry(Locale, ID, Text, Soundfile, Soundlength, Subtitle)</strong></a></h2>
 </div>
     
-<p>Add an entry</p>
+<p>Add a text with its optional sound.</p>
+
+    
+<p>An existing entry with the same locale and ID is replaced.</p>
 
 <div id= "#Functions##AddEntry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2457,7 +2487,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Locale to set for this entry, e.g. "de".</p>
+<p>(Optional) Locale for this entry, e.g. "de". Pass nil to use the default locale.</p>
 
           </div>
         </div>
@@ -2470,7 +2500,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Unique(!) ID of this entry under this locale (i.e. use the same ID to get localized text for the entry in another language).</p>
+<p>(Optional) ID of this entry. Use the same ID for its translations. Defaults to "1".</p>
 
           </div>
         </div>
@@ -2483,7 +2513,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Text for this entry.</p>
+<p>(Optional) Text for this entry. Defaults to "none".</p>
 
           </div>
         </div>
@@ -2509,7 +2539,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Length of the sound file in seconds.</p>
+<p>(Optional) Length of the sound file in seconds, defaults to 0.</p>
 
           </div>
         </div>
@@ -2548,7 +2578,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).FlushToLog" ><strong>TEXTANDSOUND:FlushToLog()</strong></a></h2>
 </div>
     
-<p>Flush all entries to the log</p>
+<p>Write the text class, default locale and all entries to the DCS log.</p>
+
+    
+<p>Sound durations are logged in seconds with their fractional part.</p>
 
 <div id= "#Functions##FlushToLog" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2578,7 +2611,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).GetDefaultLocale" ><strong>TEXTANDSOUND:GetDefaultLocale()</strong></a></h2>
 </div>
     
-<p>Get the default locale of this object</p>
+<p>Get the default locale of this object.</p>
 
 <div id= "#Functions##GetDefaultLocale" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2593,7 +2626,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>locale</p>
+<p>Default locale in lower case.</p>
 
       </div>
     </div>
@@ -2608,7 +2641,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).GetEntry" ><strong>TEXTANDSOUND:GetEntry(ID, Locale)</strong></a></h2>
 </div>
     
-<p>Get an entry</p>
+<p>Get the complete entry in the requested locale, with the default locale as a fallback.</p>
 
 <div id= "#Functions##GetEntry" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2626,7 +2659,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The unique ID of the data to be retrieved.</p>
+<p>ID of the entry to retrieve.</p>
 
           </div>
         </div>
@@ -2639,7 +2672,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The locale of the text to be retrieved - defauls to default locale set with <code>New()</code>.</p>
+<p>(Optional) Locale to look up first. Pass nil to use the default locale.</p>
 
           </div>
         </div>
@@ -2650,7 +2683,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Text Text or nil if not found and no fallback.</p>
+<p>Text Text of the selected entry, or nil if no entry was found.</p>
 
         </div>
         <div class="w3-half">
@@ -2658,7 +2691,15 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Soundfile Filename or nil if not found and no fallback.</p>
+<p>Soundfile File name, or nil when omitted from the selected entry or no entry was found.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Soundlength Duration in seconds, or 0 when omitted from the selected entry or no entry was found.</p>
 
         </div>
         <div class="w3-half">
@@ -2666,15 +2707,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Soundlength Length of the sound or 0 if not found and no fallback.</p>
-
-        </div>
-        <div class="w3-half">
-          <p>#string:</p>
-        </div>
-        <div class="w3-half">
-          
-<p>Subtitle Text for subtitle or nil if not found and no fallback.</p>
+<p>Subtitle Subtitle, or nil when omitted from the selected entry or no entry was found.</p>
 
         </div>
     </div>
@@ -2689,7 +2722,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).HasLocale" ><strong>TEXTANDSOUND:HasLocale(Locale)</strong></a></h2>
 </div>
     
-<p>Check if a locale exists</p>
+<p>Check whether a locale is registered.</p>
+
+    
+<p>The initial locale is registered by <a href="##(TEXTANDSOUND).New">TEXTANDSOUND.New</a>(). <a href="##(TEXTANDSOUND).AddEntry">TEXTANDSOUND.AddEntry</a>() registers each additional locale on first use.</p>
 
 <div id= "#Functions##HasLocale" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2701,11 +2737,14 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #string
             <strong><strong>Locale</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Locale to check, e.g. "de".</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -2715,7 +2754,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>outcome</p>
+<p>True if the locale is registered. A nil locale returns false.</p>
 
       </div>
     </div>
@@ -2730,7 +2769,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(TEXTANDSOUND).New" ><strong>TEXTANDSOUND:New(ClassName, Defaultlocale)</strong></a></h2>
 </div>
     
-<p>Instantiate a new object</p>
+<p>Create a new object.</p>
+
+    
+<p>The default locale is registered without texts.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2748,7 +2790,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Name of the class this instance is providing texts for.</p>
+<p>(Optional) Name of the class this object provides texts for. Defaults to "none".</p>
 
           </div>
         </div>
@@ -2761,7 +2803,55 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Default locale of this instance, defaults to "en". </p>
+<p>(Optional) Default locale. Uses the locale from <code>_SETTINGS</code> when omitted, with "en" as the fallback.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(TEXTANDSOUND)">#TEXTANDSOUND</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The new object.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TEXTANDSOUND).SetDefaultLocale" ><strong>TEXTANDSOUND:SetDefaultLocale(locale)</strong></a></h2>
+</div>
+    
+<p>Set the default locale of this object.</p>
+
+    
+<p><a href="##(TEXTANDSOUND).GetEntry">TEXTANDSOUND.GetEntry</a>() uses it if no locale is given and as fallback.
+You can select a locale before adding its first entry. <a href="##(TEXTANDSOUND).AddEntry">TEXTANDSOUND.AddEntry</a>() with a nil locale adds entries to this locale.</p>
+
+<div id= "#Functions##SetDefaultLocale" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TEXTANDSOUND</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>locale</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) New default locale, e.g. "de". Pass nil to select "en".</p>
 
           </div>
         </div>
@@ -2784,37 +2874,52 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(TEXTANDSOUND).SetDefaultLocale" ><strong>TEXTANDSOUND:SetDefaultLocale(locale)</strong></a></h2>
+<h2><a id="#(TEXTANDSOUND)._GetData" ><strong>TEXTANDSOUND:_GetData(Locale, ID)</strong></a></h2>
 </div>
     
-<p>Set default locale of this object</p>
+<p>[Internal] Get the data of an entry in one locale.</p>
 
-<div id= "#Functions##SetDefaultLocale" class="w3-show w3-white">
+<div id= "#Functions##_GetData" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
    <div class="w3-margin-left">
 <p>TEXTANDSOUND</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
                 #string
-            <strong><strong>locale</strong></strong>
+            <strong><strong>Locale</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Lower-case locale.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>ID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The unique ID of the data.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="##(TEXTANDSOUND)">#TEXTANDSOUND</a>:</p>
+        <p><a href="##(TEXTANDSOUND.Data)">#TEXTANDSOUND.Data</a>:</p>
       </div>
       <div class="w3-half">
         
-<p>self </p>
+<p>Data of the entry, or nil if the locale or the entry does not exist.</p>
 
       </div>
     </div>
@@ -2843,7 +2948,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(TEXTANDSOUND).entries" ><strong>TEXTANDSOUND.entries</strong></a>
     
-<p>Table of entries.</p>
+<p>Entries per locale. Keys are lower-case locales, values are #TEXTANDSOUND.Entry.</p>
 
 </div>
 
@@ -2865,7 +2970,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(TEXTANDSOUND).locale" ><strong>TEXTANDSOUND.locale</strong></a>
     
-<p>Default locale of this object.</p>
+<p>Default locale of this object in lower case.</p>
 
 </div>
 
@@ -2876,7 +2981,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(TEXTANDSOUND).textclass" ><strong>TEXTANDSOUND.textclass</strong></a>
     
-<p>Name of the class the texts belong to.</p>
+<p>Name of the class the texts belong to, "none" if not given.</p>
 
 </div>
 
@@ -6949,7 +7054,7 @@ the limit or plain text exceeds it.</p>
         <div id= "#Types##TEXTANDSOUND.Data" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p>Text and Sound data</p>
+<p>One text with its optional sound.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -6960,7 +7065,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Data).ID" ><strong>TEXTANDSOUND.Data.ID</strong></a>
     
-<p>ID of this entry for retrieval.</p>
+<p>ID of this text for retrieval.</p>
 
 </div>
 
@@ -6971,7 +7076,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Data).Soundfile" ><strong>TEXTANDSOUND.Data.Soundfile</strong></a>
     
-<p>(optional) Soundfile File name of the corresponding sound file.</p>
+<p>(Optional) File name of the corresponding sound file.</p>
 
 </div>
 
@@ -6982,7 +7087,7 @@ the limit or plain text exceeds it.</p>
     #number
 <a id="#(TEXTANDSOUND.Data).Soundlength" ><strong>TEXTANDSOUND.Data.Soundlength</strong></a>
     
-<p>(optional)  Length of the sound file in seconds.</p>
+<p>Length of the sound file in seconds, 0 if not given.</p>
 
 </div>
 
@@ -6993,7 +7098,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Data).Subtitle" ><strong>TEXTANDSOUND.Data.Subtitle</strong></a>
     
-<p>(optional)  Subtitle for the sound file.</p>
+<p>(Optional) Subtitle for the sound file.</p>
 
 </div>
 
@@ -7004,7 +7109,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Data).Text" ><strong>TEXTANDSOUND.Data.Text</strong></a>
     
-<p>Text of this entry.</p>
+<p>Text, "none" if not given.</p>
 
 </div>
 
@@ -7019,7 +7124,7 @@ the limit or plain text exceeds it.</p>
         <div id= "#Types##TEXTANDSOUND.Entry" class="w3-container w3-white w3-padding-16" id="module_other_types">
           <div class="w3-white" id="record_type">
   
-<p>Text and Sound entry.</p>
+<p>Texts of one locale.</p>
 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
@@ -7030,7 +7135,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Entry).Classname" ><strong>TEXTANDSOUND.Entry.Classname</strong></a>
     
-<p>Name of the class this entry is for.</p>
+<p>Name of the class the texts belong to.</p>
 
 </div>
 
@@ -7041,7 +7146,7 @@ the limit or plain text exceeds it.</p>
     #table
 <a id="#(TEXTANDSOUND.Entry).Data" ><strong>TEXTANDSOUND.Entry.Data</strong></a>
     
-<p>The list of entries.</p>
+<p>Texts of this locale. Keys are the IDs, values are #TEXTANDSOUND.Data.</p>
 
 </div>
 
@@ -7052,7 +7157,7 @@ the limit or plain text exceeds it.</p>
     #string
 <a id="#(TEXTANDSOUND.Entry).Locale" ><strong>TEXTANDSOUND.Entry.Locale</strong></a>
     
-<p>Locale of this entry, defaults to "en".</p>
+<p>Locale of the texts in lower case.</p>
 
 </div>
 
