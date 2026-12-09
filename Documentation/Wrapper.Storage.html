@@ -1654,38 +1654,38 @@ UTILS.PrintTableToLog(liquids)
 UTILS.PrintTableToLog(weapons)
 </code></pre>
 
-<h1>Weapons Helper Enumerater</h1>
+<h1>Weapon item names</h1>
 
-<p>The currently available weapon items are available in the <code>ENUMS.Storage.weapons</code>, e.g. <code>ENUMS.Storage.weapons.bombs.Mk_82Y</code>.</p>
+<p><code>ENUMS.Storage.weapons</code> lists weapon and equipment names you can use with <code>STORAGE</code>, such as <code>ENUMS.Storage.weapons.bombs.Mk_82Y</code>.</p>
 
 <h1>Persistence</h1>
 
-<p>The contents of the storage can be saved to and read from disk. For this to function, <code>io</code> and <code>lfs</code> need to be desanitized in <code>MissionScripting.lua</code>.</p>
+<p>Disk persistence requires <code>io</code> in the mission scripting environment. An explicit <code>Path</code> works with or without <code>lfs</code>.
+When <code>Path</code> is omitted, the default is the DCS write directory from <code>lfs.writedir()</code>. If <code>lfs</code> is unavailable, files are resolved relative to the DCS working directory.
+Only categories with limited stock are saved and loaded.</p>
 
 <h2>Save once</h2>
 
-<h3>To save once, e.g. this is sufficient:</h3>
+<p>Save the current stock with <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
 
-<pre><code> -- Filenames created are the Filename given amended by "_Liquids", "_Aircraft" and "_Weapons" followed by a ".csv". Only Storage NOT set to unlimited will be saved.
- local Path = "C:\\Users\\UserName\\Saved Games\\DCS\\Missions\\"
+<pre><code> local Path = "C:\\Users\\UserName\\Saved Games\\DCS\\Missions"
  local Filename = "Batumi"
  storage:SaveToFile(Path,Filename)
 </code></pre>
 
 <h3>Autosave</h3>
 
-<pre><code> storage:StartAutoSave(Path,Filename,300,true) -- save every 300 secs/5 mins starting in 5 mins, load the existing storage - if any - first if the last parameter is **not** `false`.
+<pre><code> storage:StartAutoSave(Path,Filename,300,true) -- Load existing files, then save every 300 seconds.
 </code></pre>
 
 <h3>Stop Autosave</h3>
 
-<pre><code> storage:StopAutoSave() -- stop the scheduler.
+<pre><code> storage:StopAutoSave()
 </code></pre>
 
-<h3>Load back with e.g.</h3>
+<h3>Load saved stock</h3>
 
-<pre><code> -- Filenames searched for the Filename given amended by "_Liquids", "_Aircraft" and "_Weapons" followed by a ".csv". Only Storage NOT set to unlimited will be loaded.
- local Path = "C:\\Users\\UserName\\Saved Games\\DCS\\Missions\\"
+<pre><code> local Path = "C:\\Users\\UserName\\Saved Games\\DCS\\Missions"
  local Filename = "Batumi"
  storage:LoadFromFile(Path,Filename)
 </code></pre>
@@ -1836,7 +1836,7 @@ UTILS.PrintTableToLog(weapons)
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE).LoadFromFile">STORAGE:LoadFromFile(Path, Filename)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Load the contents of a STORAGE from files.</p>
+<p>Load limited warehouse categories from CSV files with the suffixes <code>_Liquids.csv</code>, <code>_Aircraft.csv</code> and <code>_Weapons.csv</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1878,7 +1878,7 @@ UTILS.PrintTableToLog(weapons)
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE).SaveToFile">STORAGE:SaveToFile(Path, Filename)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Save the contents of a STORAGE to files in CSV format.</p>
+<p>Save limited warehouse categories to CSV files with the suffixes <code>_Liquids.csv</code>, <code>_Aircraft.csv</code> and <code>_Weapons.csv</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1914,7 +1914,7 @@ UTILS.PrintTableToLog(weapons)
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE).StartAutoSave">STORAGE:StartAutoSave(Path, Filename, Interval, LoadOnce)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Start a STORAGE autosave process.</p>
+<p>Start periodic saves with <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1927,6 +1927,18 @@ UTILS.PrintTableToLog(weapons)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE).Type">STORAGE.Type</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE)._LoadInventoryFile">STORAGE:_LoadInventoryFile(Path, Filename, Title, Inventory, Liquids)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Load one category from a file written by <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(STORAGE)._SaveInventoryFile">STORAGE:_SaveInventoryFile(Path, Filename, Title, Inventory)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Write one category of the inventory to a file: the header line "<Title> (complete):", one line "name=amount" per entry sorted by name, and the end line "End of Storage: N entries".</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3140,7 +3152,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>Returns a full itemized list of everything currently in a warehouse.</p>
 
     
-<p>If a category is set to unlimited then the table will be returned empty.</p>
+<p>Aircraft and weapons are only listed with an amount above 0. An unlimited category of aircraft or weapons is empty.
+DCS can list a single name for items that share a stock. For example, <code>F-16C bl.50</code> can represent the stock also available as <code>F-16C bl.52d</code>.
+If the warehouse is unavailable or the DCS inventory query fails, all three returned tables are empty.</p>
 
 <div id= "#Functions##GetInventory" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3158,7 +3172,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Name of item as #string or type of liquid as #number.</p>
+<p>(Optional) Passed to DCS, but DCS 2.9.33 ignores it and always returns the full inventory.</p>
 
           </div>
         </div>
@@ -3169,7 +3183,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Table of aircraft. Table is emtpy <code>{}</code> if number of aircraft is set to be unlimited.</p>
+<p>Amount per aircraft type name. Empty <code>{}</code> if aircraft are unlimited.</p>
 
         </div>
         <div class="w3-half">
@@ -3177,7 +3191,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Table of liquids. Table is emtpy <code>{}</code> if number of liquids is set to be unlimited.</p>
+<p>Amount in kg per liquid type (#STORAGE.Liquid). Liquids are listed even with 0. If liquids are unlimited, the amounts of the mission editor are listed.</p>
 
         </div>
         <div class="w3-half">
@@ -3185,7 +3199,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         </div>
         <div class="w3-half">
           
-<p>Table of weapons and other equipment. Table is emtpy <code>{}</code> if number of liquids is set to be unlimited.</p>
+<p>Amount per weapon and equipment item name. Empty <code>{}</code> if weapons are unlimited.</p>
 
         </div>
     </div>
@@ -3600,10 +3614,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STORAGE).LoadFromFile" ><strong>STORAGE:LoadFromFile(Path, Filename)</strong></a></h2>
 </div>
     
-<p>Load the contents of a STORAGE from files.</p>
+<p>Load limited warehouse categories from CSV files with the suffixes <code>_Liquids.csv</code>, <code>_Aircraft.csv</code> and <code>_Weapons.csv</code>.</p>
 
     
-<p>Filenames searched for are the Filename given amended by "<em>Liquids", "</em>Aircraft" and "_Weapons" followed by a ".csv". Requires io and lfs to be desanitized to be working.</p>
+<p>A complete file written by <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a> replaces the category stock. Items absent from the file are set to zero.
+To apply a complete file, the loader needs valid data lines, a matching entry count in the closing line and the current DCS inventory for that category.
+A file from an older version is a partial import. Only valid entries in the file are applied.
+Loading requires <code>io</code> in the mission scripting environment.</p>
 
 <div id= "#Functions##LoadFromFile" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3621,7 +3638,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The path to use. Use double backslashes \\ on Windows filesystems.</p>
+<p>(Optional) Directory containing the files. Defaults to <code>lfs.writedir()</code> when available or the DCS working directory otherwise.</p>
 
           </div>
         </div>
@@ -3634,7 +3651,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The name of the file.</p>
+<p>The base name of the files.</p>
 
           </div>
         </div>
@@ -3645,7 +3662,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>self, or <code>false</code> if <code>io</code> is unavailable or no DCS warehouse is available.</p>
 
       </div>
     </div>
@@ -3963,10 +3980,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STORAGE).SaveToFile" ><strong>STORAGE:SaveToFile(Path, Filename)</strong></a></h2>
 </div>
     
-<p>Save the contents of a STORAGE to files in CSV format.</p>
+<p>Save limited warehouse categories to CSV files with the suffixes <code>_Liquids.csv</code>, <code>_Aircraft.csv</code> and <code>_Weapons.csv</code>.</p>
 
     
-<p>Filenames created are the Filename given amended by "<em>Liquids", "</em>Aircraft" and "_Weapons" followed by a ".csv". Requires io and lfs to be desanitized to be working.</p>
+<p>An empty limited category still replaces its previous file. Aircraft and weapons are saved as listed by DCS, including items outside <a href="Utilities.Enums.html##(ENUMS).Storage">Utilities.Enums#ENUMS.Storage</a>.
+Each file is marked <code>(complete)</code> in its header and ends with an entry count. <a href="##(STORAGE).LoadFromFile">STORAGE.LoadFromFile</a> checks these before restoring the complete stock of the category.
+A failed DCS inventory query leaves all existing files in place. If one category is missing from the inventory, its file is kept.
+Saving requires <code>io</code> in the mission scripting environment.</p>
 
 <div id= "#Functions##SaveToFile" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3984,7 +4004,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The path to use. Use double backslashes \\ on Windows filesystems.</p>
+<p>(Optional) Destination directory. Defaults to <code>lfs.writedir()</code> when available or the DCS working directory otherwise.</p>
 
           </div>
         </div>
@@ -3997,7 +4017,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The base name of the files. Existing files will be overwritten.</p>
+<p>The base name of the files. A file is overwritten when its category is saved.</p>
 
           </div>
         </div>
@@ -4008,7 +4028,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>self, or <code>false</code> if <code>io</code> is unavailable, no DCS warehouse is available or the inventory query fails.</p>
 
       </div>
     </div>
@@ -4238,7 +4258,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(STORAGE).StartAutoSave" ><strong>STORAGE:StartAutoSave(Path, Filename, Interval, LoadOnce)</strong></a></h2>
 </div>
     
-<p>Start a STORAGE autosave process.</p>
+<p>Start periodic saves with <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
 
 <div id= "#Functions##StartAutoSave" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4256,7 +4276,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The path to use. Use double backslashes \\ on Windows filesystems.</p>
+<p>(Optional) Directory used for both saving and the initial load. Uses the same default as <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
 
           </div>
         </div>
@@ -4269,7 +4289,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The name of the file.</p>
+<p>The base name of the files.</p>
 
           </div>
         </div>
@@ -4282,7 +4302,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The interval, start after this many seconds and repeat every interval seconds. Defaults to 300.</p>
+<p>(Optional) Delay to the first save and interval between saves in seconds. Defaults to 300.</p>
 
           </div>
         </div>
@@ -4295,7 +4315,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>If LoadOnce is true or nil, we try to load saved storage first.</p>
+<p>(Optional) Attempt to load saved stock before starting the timer. Defaults to <code>true</code>. Pass <code>false</code> to skip the initial load.</p>
 
           </div>
         </div>
@@ -4340,6 +4360,169 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STORAGE)._LoadInventoryFile" ><strong>STORAGE:_LoadInventoryFile(Path, Filename, Title, Inventory, Liquids)</strong></a></h2>
+</div>
+    
+<p>Load one category from a file written by <a href="##(STORAGE).SaveToFile">STORAGE.SaveToFile</a>.</p>
+
+    
+<p>Data lines are "name=amount" with exactly one "=". A weapon name in the form "{a,b,c,d}" is read as wsType table.
+A complete file has the header line "<Title> (complete):" and ends with "End of Storage: N entries". It is validated as a whole and then defines the whole category:
+entries of the given inventory that are not in the file are set to 0.
+A file with the header line "<Title>:" (older versions) is a partial import of the valid data lines.</p>
+
+<div id= "#Functions##_LoadInventoryFile" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STORAGE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path to use.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Filename</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The name of the file.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Title</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Title of the category in the header line, e.g. "Aircraft in Storage".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Inventory</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Current amount per item name or liquid type of this category. If <code>nil</code> (inventory query failed), a complete file is rejected.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Liquids</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>If <code>true</code>, the names are liquid types and read as numbers.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(STORAGE)._SaveInventoryFile" ><strong>STORAGE:_SaveInventoryFile(Path, Filename, Title, Inventory)</strong></a></h2>
+</div>
+    
+<p>Write one category of the inventory to a file: the header line "<Title> (complete):", one line "name=amount" per entry sorted by name, and the end line "End of Storage: N entries".</p>
+
+<div id= "#Functions##_SaveInventoryFile" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>STORAGE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Path</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The path to use.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Filename</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The name of the file.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Title</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Title of the category in the header line, e.g. "Aircraft in Storage".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Inventory</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Amount per item name (aircraft, weapons) or liquid type. If <code>nil</code>, the category is missing in the DCS inventory and no file is written.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
