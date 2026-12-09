@@ -1510,21 +1510,14 @@
 <ul>
     <li>Create an easy way to tap into markers added to the F10 map by users.</li>
     <li>Recognize own tag and list of keywords.</li>
-    <li>Matched keywords are handed down to functions.
-    <h2>Listen for your tag</h2>
-    myMarker = MARKEROPS_BASE:New("tag", {}, false)
-    function myMarker:OnAfterMarkChanged(From, Event, To, Text, Keywords, Coord, idx)</li>
+    <li>Matched keywords are handed down to functions.</li>
 </ul>
-
-<p>   end
-Make sure to use the "MarkChanged" event as "MarkAdded" comes in right after the user places a blank marker and your callback will never be called.</p>
 
 <hr/>
 
 <h3>Author: <strong>Applevangelist</strong></h3>
 
-<p>Date: 5 May 2021
-Last Update: Mar 2023</p>
+<p>Date: 5 May 2021</p>
 
 <hr/>
 <p>-</p>
@@ -1555,7 +1548,46 @@ Last Update: Mar 2023</p>
 
 <h1>The MARKEROPS_BASE Concept</h1>
 
-<p>This class enable scripting text-based actions from markers.</p>
+<p>React to tagged F10 map markers placed by players or scripts.</p>
+
+<p><a href="##(MARKEROPS_BASE).New">MARKEROPS_BASE.New</a>() creates the listener in <code>Stopped</code> and schedules its start after one second.
+While it is running, added, changed and removed markers whose text contains the tag trigger
+<a href="##(MARKEROPS_BASE).MarkAdded">MARKEROPS_BASE.MarkAdded</a>, <a href="##(MARKEROPS_BASE).MarkChanged">MARKEROPS_BASE.MarkChanged</a> and <a href="##(MARKEROPS_BASE).MarkDeleted">MARKEROPS_BASE.MarkDeleted</a>, respectively.
+Implement the corresponding <code>OnAfter</code> callbacks to act on those events.</p>
+
+<h2>Tag and keywords</h2>
+
+<ul>
+    <li>The tag can be anywhere in the marker text. It is searched as plain text, so characters such as <code>-</code>, <code>.</code> or <code>[</code> have no special meaning.</li>
+    <li>The tag is case-sensitive by default. Use <a href="##(MARKEROPS_BASE).SwitchCaseSensitiveOff">MARKEROPS_BASE.SwitchCaseSensitiveOff</a>() to ignore case.</li>
+    <li>Keywords are searched case-insensitively as plain text, too. Each keyword contained in the marker text is handed down in the <code>Keywords</code> table.</li>
+</ul>
+
+<h2>Listen for your tag</h2>
+
+<p>   local myMarker = MARKEROPS_BASE:New("TASK", {"Strike", "Recon"})
+   myMarker:SwitchCaseSensitiveOff()
+   function myMarker:OnAfterMarkChanged(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</p>
+<pre><code> env.info(string.format("Marker %d from %s [%s] %s", MarkerID, PlayerName or "unknown", table.concat(Keywords, ", "), Text))
+</code></pre>
+<p>   end</p>
+
+<p>Edit a marker to read <code>task recon</code> to try the example. For a marker placed blank, the tag becomes available
+when the player enters text and DCS sends the change event. A script can supply the text when creating a marker.
+<a href="https://wiki.hoggitworld.com/view/DCS_event_mark_change">DCS marker change event</a> · <a href="https://wiki.hoggitworld.com/view/DCS_func_markToCoalition">DCS marker creation</a></p>
+
+<h2>Callback data</h2>
+
+<p>All three <code>OnAfter</code> callbacks receive the same marker arguments after <code>From</code>, <code>Event</code> and <code>To</code>.
+<code>PlayerName</code> comes from <code>EventData.IniPlayerName</code> and may be <code>nil</code>, for example when a script creates a marker.
+<code>CoalitionNumber</code> is the marker's coalition filter from <code>EventData.MarkCoalition</code>. DCS uses <code>-1</code> when there is no coalition filter.
+For a group-scoped marker, the group ID is available in <code>EventData.MarkGroupID</code>. <a href="https://wiki.hoggitworld.com/view/DCS_event_mark_added">DCS marker event fields</a></p>
+
+<h2>Stop and restart</h2>
+
+<p><a href="##(MARKEROPS_BASE).Stop">MARKEROPS_BASE.Stop</a>() moves a running listener to <code>Stopped</code> and unsubscribes from marker events.
+<a href="##(MARKEROPS_BASE).Start">MARKEROPS_BASE.Start</a>() moves a stopped listener to <code>Running</code> and subscribes again.
+Use <a href="##(MARKEROPS_BASE).__Start">MARKEROPS_BASE.__Start</a>() and <a href="##(MARKEROPS_BASE).__Stop">MARKEROPS_BASE.__Stop</a>() to schedule those transitions.</p>
 
 
 </div>
@@ -1577,13 +1609,13 @@ Last Update: Mar 2023</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).Casesensitive">MARKEROPS_BASE.Casesensitive</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Enforce case when identifying the Tag, i.e. tag ~= Tag</p>
+<p>Whether tag matching distinguishes uppercase and lowercase letters. Default <code>true</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).ClassName">MARKEROPS_BASE.ClassName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Name of the class.</p>
+<p>Runtime class name. Use <code>MARKEROPS_BASE</code> for string-based instance checks and trace filters.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1593,9 +1625,27 @@ Last Update: Mar 2023</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).MarkAdded">MARKEROPS_BASE:MarkAdded(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "MarkAdded".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).MarkChanged">MARKEROPS_BASE:MarkChanged(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "MarkChanged".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).MarkDeleted">MARKEROPS_BASE:MarkDeleted(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "MarkDeleted".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).New">MARKEROPS_BASE:New(Tagname, Keywords)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Function to instantiate a new #MARKEROPS_BASE object.</p>
+<p>Create a marker listener and schedule it to start after one second.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1611,7 +1661,7 @@ Last Update: Mar 2023</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).OnAfterMarkDeleted">MARKEROPS_BASE:OnAfterMarkDeleted(From, Event, To)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).OnAfterMarkDeleted">MARKEROPS_BASE:OnAfterMarkDeleted(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On after "MarkDeleted" event.</p>
 </td>
@@ -1619,25 +1669,31 @@ Last Update: Mar 2023</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).OnEventMark">MARKEROPS_BASE:OnEventMark(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Handle events.</p>
+<p>(Internal) Handle the marker events and trigger the matching FSM event for markers with the tag.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).Stop">MARKEROPS_BASE.Stop()</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).Start">MARKEROPS_BASE:Start(...)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>"Stop" trigger.</p>
+<p>Start a stopped listener and subscribe to the marker events.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).Stop">MARKEROPS_BASE:Stop(...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Stop a running listener and unsubscribe from the marker events.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).SwitchCaseSensitiveOff">MARKEROPS_BASE:SwitchCaseSensitiveOff()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Switch off case sensitive matching</p>
+<p>Switch off case sensitive matching of the tag.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).SwitchCaseSensitiveOn">MARKEROPS_BASE:SwitchCaseSensitiveOn()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Switch on case sensitive matching</p>
+<p>Switch on case sensitive matching of the tag.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1649,35 +1705,47 @@ Last Update: Mar 2023</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE)._MatchKeywords">MARKEROPS_BASE:_MatchKeywords(Eventtext)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Match keywords table.</p>
+<p>(Internal) Search for keywords as case-insensitive plain text.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE)._MatchTag">MARKEROPS_BASE:_MatchTag(Eventtext)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>(Internal) Match tag.</p>
+<p>(Internal) Search for the tag as plain text using the configured case sensitivity.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).__Start">MARKEROPS_BASE:__Start(Delay, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule the Start event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).__Stop">MARKEROPS_BASE:__Stop(Delay, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule the Stop event.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).debug">MARKEROPS_BASE.debug</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>If <code>true</code>, show a message to all for each added or changed marker with the tag.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).lid">MARKEROPS_BASE.lid</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Class id string for output to DCS log file.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onbeforeMarkAdded">MARKEROPS_BASE:onbeforeMarkAdded(From, Event, To, Text, Keywords, MarkerID, CoalitionNumber, Coord)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onbeforeMarkAdded">MARKEROPS_BASE:onbeforeMarkAdded(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On before "MarkAdded" event.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onbeforeMarkChanged">MARKEROPS_BASE:onbeforeMarkChanged(From, Event, To, Text, Keywords, MarkerID, CoalitionNumber, Coord)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onbeforeMarkChanged">MARKEROPS_BASE:onbeforeMarkChanged(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On before "MarkChanged" event.</p>
 </td>
@@ -1689,9 +1757,15 @@ Last Update: Mar 2023</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onenterRunning">MARKEROPS_BASE:onenterRunning(From, Event, To)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>On enter "Running" state.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MARKEROPS_BASE).onenterStopped">MARKEROPS_BASE:onenterStopped(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>On enter "Stopped" event.</p>
+<p>On enter "Stopped" state.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2704,7 +2778,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).Casesensitive" ><strong>MARKEROPS_BASE.Casesensitive</strong></a>
     
-<p>Enforce case when identifying the Tag, i.e. tag ~= Tag</p>
+<p>Whether tag matching distinguishes uppercase and lowercase letters. Default <code>true</code>.</p>
 
 </div>
 
@@ -2715,7 +2789,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(MARKEROPS_BASE).ClassName" ><strong>MARKEROPS_BASE.ClassName</strong></a>
     
-<p>Name of the class.</p>
+<p>Runtime class name. Use <code>MARKEROPS_BASE</code> for string-based instance checks and trace filters.</p>
 
 </div>
 
@@ -2748,7 +2822,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).debug" ><strong>MARKEROPS_BASE.debug</strong></a>
     
-
+<p>If <code>true</code>, show a message to all for each added or changed marker with the tag.</p>
 
 </div>
 
@@ -2756,13 +2830,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(MARKEROPS_BASE).lid" ><strong>MARKEROPS_BASE.lid</strong></a>
     
-
-
-    
-<p> Set some string id for output to DCS.log file.</p>
+<p>Class id string for output to DCS log file.</p>
 
 </div>
 
@@ -2784,10 +2855,352 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).MarkAdded" ><strong>MARKEROPS_BASE:MarkAdded(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "MarkAdded".</p>
+
+    
+<p>Triggered when a marker with the tag is added to the F10 map.</p>
+
+<div id= "#Functions##MarkAdded" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text on the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Keywords</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Table of the keywords contained in the marker text.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coord</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the player adding the marker. <code>nil</code> when the event supplies no player name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).MarkChanged" ><strong>MARKEROPS_BASE:MarkChanged(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "MarkChanged".</p>
+
+    
+<p>Triggered when a marker with the tag is changed on the F10 map.</p>
+
+<div id= "#Functions##MarkChanged" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text on the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Keywords</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Table of the keywords contained in the marker text.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coord</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the player changing the marker. <code>nil</code> when the event supplies no player name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).MarkDeleted" ><strong>MARKEROPS_BASE:MarkDeleted(Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "MarkDeleted".</p>
+
+    
+<p>Triggered when a marker with the tag is deleted from the F10 map.</p>
+
+<div id= "#Functions##MarkDeleted" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text on the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Keywords</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Table of the keywords contained in the marker text.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coord</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the player deleting the marker. <code>nil</code> when the event supplies no player name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(MARKEROPS_BASE).New" ><strong>MARKEROPS_BASE:New(Tagname, Keywords)</strong></a></h2>
 </div>
     
-<p>Function to instantiate a new #MARKEROPS_BASE object.</p>
+<p>Create a marker listener and schedule it to start after one second.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2805,7 +3218,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Name to identify us from the event text.</p>
+<p>(optional) Text used to identify matching markers. Defaults to "mytag".</p>
 
           </div>
         </div>
@@ -2818,7 +3231,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Table of keywords  recognized from the event text.</p>
+<p>(optional) List of keyword strings to find in matching markers. Defaults to an empty list.</p>
 
           </div>
         </div>
@@ -2829,7 +3242,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>Listener The new marker listener.</p>
 
       </div>
     </div>
@@ -2847,7 +3260,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>On after "MarkAdded" event.</p>
 
     
-<p>Triggered when a Marker is added to the F10 map.</p>
+<p>Triggered when a marker with the tag is added to the F10 map.</p>
 
 <div id= "#Functions##OnAfterMarkAdded" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -2917,7 +3330,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Table of matching keywords found in the Event text.</p>
+<p>Table of the keywords contained in the marker text.</p>
 
           </div>
         </div>
@@ -2943,7 +3356,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Id of this marker.</p>
+<p>ID of the marker.</p>
 
           </div>
         </div>
@@ -2956,7 +3369,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Coalition of the marker creator.</p>
+<p>Marker coalition filter as reported by DCS.</p>
 
           </div>
         </div>
@@ -2969,7 +3382,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Name of the player creating/changing the mark. nil if it cannot be obtained. </p>
+<p>Name of the player adding the marker. <code>nil</code> when the event supplies no player name.</p>
 
           </div>
         </div>
@@ -2982,7 +3395,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>the event data table. </p>
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
 
           </div>
         </div>
@@ -3000,7 +3413,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>On after "MarkChanged" event.</p>
 
     
-<p>Triggered when a Marker is changed on the F10 map.</p>
+<p>Triggered when a marker with the tag is changed on the F10 map.</p>
 
 <div id= "#Functions##OnAfterMarkChanged" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3070,7 +3483,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Table of matching keywords found in the Event text.</p>
+<p>Table of the keywords contained in the marker text.</p>
 
           </div>
         </div>
@@ -3096,7 +3509,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Id of this marker.</p>
+<p>ID of the marker.</p>
 
           </div>
         </div>
@@ -3109,7 +3522,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Coalition of the marker creator.</p>
+<p>Marker coalition filter as reported by DCS.</p>
 
           </div>
         </div>
@@ -3122,7 +3535,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Name of the player creating/changing the mark. nil if it cannot be obtained. </p>
+<p>Name of the player changing the marker. <code>nil</code> when the event supplies no player name.</p>
 
           </div>
         </div>
@@ -3135,7 +3548,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>the event data table</p>
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
 
           </div>
         </div>
@@ -3147,13 +3560,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MARKEROPS_BASE).OnAfterMarkDeleted" ><strong>MARKEROPS_BASE:OnAfterMarkDeleted(From, Event, To)</strong></a></h2>
+<h2><a id="#(MARKEROPS_BASE).OnAfterMarkDeleted" ><strong>MARKEROPS_BASE:OnAfterMarkDeleted(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber, PlayerName, EventData)</strong></a></h2>
 </div>
     
 <p>On after "MarkDeleted" event.</p>
 
     
-<p>Triggered when a Marker is deleted from the F10 map.</p>
+<p>Triggered when a marker with the tag is deleted from the F10 map.</p>
 
 <div id= "#Functions##OnAfterMarkDeleted" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3171,7 +3584,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The From state</p>
+<p>The From state.</p>
 
           </div>
         </div>
@@ -3184,7 +3597,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The Event called</p>
+<p>The Event called.</p>
 
           </div>
         </div>
@@ -3197,7 +3610,98 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The To state</p>
+<p>The To state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text on the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Keywords</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Table of the keywords contained in the marker text.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coord</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>PlayerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the player deleting the marker. <code>nil</code> when the event supplies no player name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>EventData</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The marker event data supplied by the MOOSE event dispatcher.</p>
 
           </div>
         </div>
@@ -3212,7 +3716,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE).OnEventMark" ><strong>MARKEROPS_BASE:OnEventMark(Event)</strong></a></h2>
 </div>
     
-<p>(Internal) Handle events.</p>
+<p>(Internal) Handle the marker events and trigger the matching FSM event for markers with the tag.</p>
 
 <div id= "#Functions##OnEventMark" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3229,9 +3733,22 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The event data.</p>
+
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p><code>true</code> if the event or marker ID is missing, otherwise <code>nil</code>.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -3240,13 +3757,53 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MARKEROPS_BASE).Stop" ><strong>MARKEROPS_BASE.Stop()</strong></a></h2>
+<h2><a id="#(MARKEROPS_BASE).Start" ><strong>MARKEROPS_BASE:Start(...)</strong></a></h2>
 </div>
     
-<p>"Stop" trigger.</p>
+<p>Start a stopped listener and subscribe to the marker events.</p>
 
+<div id= "#Functions##Start" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Optional arguments passed to the transition handlers.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>False if the transition is cancelled, otherwise nil.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).Stop" ><strong>MARKEROPS_BASE:Stop(...)</strong></a></h2>
+</div>
     
-<p>Used to stop the function an unhandle events</p>
+<p>Stop a running listener and unsubscribe from the marker events.</p>
 
 <div id= "#Functions##Stop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3254,6 +3811,30 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
    <div class="w3-margin-left">
 <p>MARKEROPS_BASE</p>
 </div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Optional arguments passed to the transition handlers.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>False if the transition is cancelled, otherwise nil.</p>
+
+      </div>
+    </div>
 </div>
 
 </div>
@@ -3265,7 +3846,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE).SwitchCaseSensitiveOff" ><strong>MARKEROPS_BASE:SwitchCaseSensitiveOff()</strong></a></h2>
 </div>
     
-<p>Switch off case sensitive matching</p>
+<p>Switch off case sensitive matching of the tag.</p>
+
+    
+<p>Keywords are always matched case-insensitively.</p>
 
 <div id= "#Functions##SwitchCaseSensitiveOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3276,6 +3860,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
+        <p><a href="##(MARKEROPS_BASE)">#MARKEROPS_BASE</a>:</p>
       </div>
       <div class="w3-half">
         
@@ -3294,7 +3879,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE).SwitchCaseSensitiveOn" ><strong>MARKEROPS_BASE:SwitchCaseSensitiveOn()</strong></a></h2>
 </div>
     
-<p>Switch on case sensitive matching</p>
+<p>Switch on case sensitive matching of the tag.</p>
+
+    
+<p>This is the default.</p>
 
 <div id= "#Functions##SwitchCaseSensitiveOn" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3305,6 +3893,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
+        <p><a href="##(MARKEROPS_BASE)">#MARKEROPS_BASE</a>:</p>
       </div>
       <div class="w3-half">
         
@@ -3323,7 +3912,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE)._MatchKeywords" ><strong>MARKEROPS_BASE:_MatchKeywords(Eventtext)</strong></a></h2>
 </div>
     
-<p>(Internal) Match keywords table.</p>
+<p>(Internal) Search for keywords as case-insensitive plain text.</p>
 
 <div id= "#Functions##_MatchKeywords" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3352,7 +3941,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>Keywords contained in the event text.</p>
 
       </div>
     </div>
@@ -3367,7 +3956,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE)._MatchTag" ><strong>MARKEROPS_BASE:_MatchTag(Eventtext)</strong></a></h2>
 </div>
     
-<p>(Internal) Match tag.</p>
+<p>(Internal) Search for the tag as plain text using the configured case sensitivity.</p>
 
 <div id= "#Functions##_MatchTag" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3396,7 +3985,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-
+<p>If <code>true</code>, the event text contains the tag.</p>
 
       </div>
     </div>
@@ -3408,13 +3997,103 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MARKEROPS_BASE).onbeforeMarkAdded" ><strong>MARKEROPS_BASE:onbeforeMarkAdded(From, Event, To, Text, Keywords, MarkerID, CoalitionNumber, Coord)</strong></a></h2>
+<h2><a id="#(MARKEROPS_BASE).__Start" ><strong>MARKEROPS_BASE:__Start(Delay, ...)</strong></a></h2>
+</div>
+    
+<p>Schedule the Start event.</p>
+
+<div id= "#Functions##__Start" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds. A negative value allows one pending Start from a negative-delay call.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Optional arguments passed to the transition handlers.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).__Stop" ><strong>MARKEROPS_BASE:__Stop(Delay, ...)</strong></a></h2>
+</div>
+    
+<p>Schedule the Stop event.</p>
+
+<div id= "#Functions##__Stop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Delay</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Delay in seconds. A negative value allows one pending Stop from a negative-delay call.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Optional arguments passed to the transition handlers.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).onbeforeMarkAdded" ><strong>MARKEROPS_BASE:onbeforeMarkAdded(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber)</strong></a></h2>
 </div>
     
 <p>On before "MarkAdded" event.</p>
 
     
-<p>Triggered when a Marker is added to the F10 map.</p>
+<p>Triggered when a marker with the tag is added to the F10 map.</p>
 
 <div id= "#Functions##onbeforeMarkAdded" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3432,7 +4111,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The From state</p>
+<p>The From state.</p>
 
           </div>
         </div>
@@ -3445,7 +4124,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The Event called</p>
+<p>The Event called.</p>
 
           </div>
         </div>
@@ -3458,7 +4137,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The To state</p>
+<p>The To state.</p>
 
           </div>
         </div>
@@ -3471,7 +4150,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The text on the marker</p>
+<p>The text on the marker.</p>
 
           </div>
         </div>
@@ -3484,33 +4163,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Table of matching keywords found in the Event text</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>MarkerID</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>Id of this marker</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>CoalitionNumber</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>Coalition of the marker creator</p>
+<p>Table of the keywords contained in the marker text.</p>
 
           </div>
         </div>
@@ -3527,6 +4180,32 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
           </div>
         </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -3535,13 +4214,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MARKEROPS_BASE).onbeforeMarkChanged" ><strong>MARKEROPS_BASE:onbeforeMarkChanged(From, Event, To, Text, Keywords, MarkerID, CoalitionNumber, Coord)</strong></a></h2>
+<h2><a id="#(MARKEROPS_BASE).onbeforeMarkChanged" ><strong>MARKEROPS_BASE:onbeforeMarkChanged(From, Event, To, Text, Keywords, Coord, MarkerID, CoalitionNumber)</strong></a></h2>
 </div>
     
 <p>On before "MarkChanged" event.</p>
 
     
-<p>Triggered when a Marker is changed on the F10 map.</p>
+<p>Triggered when a marker with the tag is changed on the F10 map.</p>
 
 <div id= "#Functions##onbeforeMarkChanged" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3559,7 +4238,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The From state</p>
+<p>The From state.</p>
 
           </div>
         </div>
@@ -3572,7 +4251,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The Event called</p>
+<p>The Event called.</p>
 
           </div>
         </div>
@@ -3585,7 +4264,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The To state</p>
+<p>The To state.</p>
 
           </div>
         </div>
@@ -3598,7 +4277,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The text on the marker</p>
+<p>The text on the marker.</p>
 
           </div>
         </div>
@@ -3611,33 +4290,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Table of matching keywords found in the Event text</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>MarkerID</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>Id of this marker</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>CoalitionNumber</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>Coalition of the marker creator</p>
+<p>Table of the keywords contained in the marker text.</p>
 
           </div>
         </div>
@@ -3651,6 +4304,32 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <div class="w3-half">
               
 <p>Coordinate of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>MarkerID</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>ID of the marker.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>CoalitionNumber</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Marker coalition filter as reported by DCS.</p>
 
           </div>
         </div>
@@ -3668,7 +4347,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <p>On before "MarkDeleted" event.</p>
 
     
-<p>Triggered when a Marker is removed from the F10 map.</p>
+<p>Triggered when a marker with the tag is deleted from the F10 map.</p>
 
 <div id= "#Functions##onbeforeMarkDeleted" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3686,7 +4365,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The From state</p>
+<p>The From state.</p>
 
           </div>
         </div>
@@ -3699,7 +4378,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The Event called</p>
+<p>The Event called.</p>
 
           </div>
         </div>
@@ -3712,7 +4391,69 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The To state</p>
+<p>The To state.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(MARKEROPS_BASE).onenterRunning" ><strong>MARKEROPS_BASE:onenterRunning(From, Event, To)</strong></a></h2>
+</div>
+    
+<p>On enter "Running" state.</p>
+
+    
+<p>Subscribe to the marker events.</p>
+
+<div id= "#Functions##onenterRunning" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>MARKEROPS_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>From</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The From state.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The Event called.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>To</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The To state.</p>
 
           </div>
         </div>
@@ -3727,10 +4468,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(MARKEROPS_BASE).onenterStopped" ><strong>MARKEROPS_BASE:onenterStopped(From, Event, To)</strong></a></h2>
 </div>
     
-<p>On enter "Stopped" event.</p>
+<p>On enter "Stopped" state.</p>
 
     
-<p>Unsubscribe events.</p>
+<p>Unsubscribe from the marker events.</p>
 
 <div id= "#Functions##onenterStopped" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3748,7 +4489,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The From state</p>
+<p>The From state.</p>
 
           </div>
         </div>
@@ -3761,7 +4502,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The Event called</p>
+<p>The Event called.</p>
 
           </div>
         </div>
@@ -3774,7 +4515,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The To state</p>
+<p>The To state.</p>
 
           </div>
         </div>
@@ -3792,7 +4533,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).Casesensitive" ><strong>MARKEROPS_BASE.Casesensitive</strong></a>
     
-<p>Enforce case when identifying the Tag, i.e. tag ~= Tag</p>
+<p>Whether tag matching distinguishes uppercase and lowercase letters. Default <code>true</code>.</p>
 
 </div>
 
@@ -3803,7 +4544,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(MARKEROPS_BASE).ClassName" ><strong>MARKEROPS_BASE.ClassName</strong></a>
     
-<p>Name of the class.</p>
+<p>Runtime class name. Use <code>MARKEROPS_BASE</code> for string-based instance checks and trace filters.</p>
 
 </div>
 
@@ -3836,7 +4577,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).debug" ><strong>MARKEROPS_BASE.debug</strong></a>
     
-
+<p>If <code>true</code>, show a message to all for each added or changed marker with the tag.</p>
 
 </div>
 
@@ -3844,13 +4585,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(MARKEROPS_BASE).lid" ><strong>MARKEROPS_BASE.lid</strong></a>
     
-
-
-    
-<p> Set some string id for output to DCS.log file.</p>
+<p>Class id string for output to DCS log file.</p>
 
 </div>
 
@@ -5628,7 +6366,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).Casesensitive" ><strong>MARKEROPS_BASE.Casesensitive</strong></a>
     
-<p>Enforce case when identifying the Tag, i.e. tag ~= Tag</p>
+<p>Whether tag matching distinguishes uppercase and lowercase letters. Default <code>true</code>.</p>
 
 </div>
 
@@ -5639,7 +6377,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #string
 <a id="#(MARKEROPS_BASE).ClassName" ><strong>MARKEROPS_BASE.ClassName</strong></a>
     
-<p>Name of the class.</p>
+<p>Runtime class name. Use <code>MARKEROPS_BASE</code> for string-based instance checks and trace filters.</p>
 
 </div>
 
@@ -5672,7 +6410,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #boolean
 <a id="#(MARKEROPS_BASE).debug" ><strong>MARKEROPS_BASE.debug</strong></a>
     
-
+<p>If <code>true</code>, show a message to all for each added or changed marker with the tag.</p>
 
 </div>
 
@@ -5680,13 +6418,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #string
 <a id="#(MARKEROPS_BASE).lid" ><strong>MARKEROPS_BASE.lid</strong></a>
     
-
-
-    
-<p> Set some string id for output to DCS.log file.</p>
+<p>Class id string for output to DCS log file.</p>
 
 </div>
 
