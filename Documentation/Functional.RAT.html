@@ -1789,6 +1789,138 @@ It is possible to restrict the minimum cruise altitude by <a href="##(RAT).SetFL
 
   </div>
   <div class="w3-theme-d2 w3-margin-top ">
+    <table class="w3-table w3-left-align w3-theme-d2" onclick="myFunction('#Globals##RATCHATTER')">
+      <tr>
+        <td class="style="width:40%;"><p><h2>Global <strong>RATCHATTER</strong></h2></p></td>
+        <td class="style="width:60%;">
+<p>Radio chatter of <a href="##(RAT)">#RAT</a> flights.</p>
+</td>
+      </tr>
+    </table>
+  </div>
+  <div id= "#Globals##RATCHATTER" class="w3-container w3-white w3-padding-small">
+    <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="##(RATCHATTER)">#RATCHATTER</a>
+<a id="RATCHATTER" ><strong>RATCHATTER</strong></a>
+    
+<p>Radio chatter of <a href="##(RAT)">#RAT</a> flights.</p>
+
+    
+
+<hr/>
+
+<h1>The RATCHATTER Concept</h1>
+
+<p>Pilots of RAT flights talk to the towers of their departure and destination airbases. The towers answer. Everything is transmitted via SRS (see <a href="Sound.SRS.html##(MSRS)">Sound.SRS#MSRS</a>).
+The calls are triggered by what the flight is doing, e.g. taxiing, taking off, passing a waypoint, holding or landing.</p>
+
+<p>Only flights of <a href="##(RAT)">#RAT</a> objects talk and nothing is transmitted if there are no players close to the airbase (default 10 NM).</p>
+
+<p>One RATCHATTER object should be used for <strong>all</strong> RAT objects. This ensures that calls on the same frequency do not overlap.</p>
+
+<p><strong>Note</strong> that airbases with a <a href="Ops.FlightControl.html##(FLIGHTCONTROL)">Ops.FlightControl#FLIGHTCONTROL</a> stay silent, because the FLIGHTCONTROL does the radio traffic there.</p>
+
+<p><strong>Note</strong> that the flights are set to radio silence, so that DCS radio calls do not interfere with the chatter. Use <a href="##(RAT).RadioON">RAT.RadioON</a> if you do not want this.</p>
+
+<h1>Basic Setup</h1>
+
+<pre><code>-- Radio chatter. Frequencies of the airbases are read from the map.
+local chatter=RATCHATTER:New()
+chatter:SetMapFrequencies()
+
+-- RAT object.
+local yak=RAT:New("RAT_YAK")
+yak:SetRadioChatter(chatter)
+yak:Spawn(3)
+</code></pre>
+
+<p>If you use the RATMANAGER, the chatter can be set for all its RAT objects with <a href="##(RATMANAGER).SetRadioChatter">RATMANAGER.SetRadioChatter</a>.</p>
+
+<p>The SRS settings are taken from the MSRS config file. If you do not use one, pass your own MSRS object via <a href="##(RATCHATTER).New">RATCHATTER.New</a>(<em>Msrs</em>).</p>
+
+<h1>Frequencies</h1>
+
+<p>An airbase can only talk if its frequency is known. There are three ways, the first one found is used:</p>
+
+<ul>
+    <li><a href="##(RATCHATTER).SetAirbaseFrequency">RATCHATTER.SetAirbaseFrequency</a>("Kutaisi", {264, 134}) sets the frequencies of one airbase.</li>
+    <li><a href="##(RATCHATTER).SetMapFrequencies">RATCHATTER.SetMapFrequencies</a>() reads the frequencies of all airbases from the DCS installation. This needs <code>lfs</code> and <code>io</code> to be desanitized.
+    By default, the UHF and VHF frequencies are used. All calls are transmitted on both.</li>
+    <li><a href="##(RATCHATTER).SetDefaultFrequency">RATCHATTER.SetDefaultFrequency</a>(251) is used for all other airbases.</li>
+</ul>
+
+<p>Calls enroute, e.g. at the begin of the cruise, are only made if a frequency is set with <a href="##(RATCHATTER).SetEnrouteFrequency">RATCHATTER.SetEnrouteFrequency</a>.</p>
+
+<h1>Limits</h1>
+
+<ul>
+    <li><a href="##(RATCHATTER).SetMaxFlights">RATCHATTER.SetMaxFlights</a> Max number of flights that talk at the same time.</li>
+    <li><a href="##(RATCHATTER).SetAirbases">RATCHATTER.SetAirbases</a> Only the towers of these airbases are active.</li>
+    <li><a href="##(RATCHATTER).SetPlayerRange">RATCHATTER.SetPlayerRange</a> Only transmit if a player is close to the airbase. Default 10 NM.</li>
+    <li><a href="##(RATCHATTER).SetBudget">RATCHATTER.SetBudget</a> Max number of characters per hour, e.g. if you use a text-to-speech service that is not free.</li>
+    <li><a href="##(RATCHATTER).SetMaxQueue">RATCHATTER.SetMaxQueue</a> Max number of transmissions waiting on a frequency.</li>
+</ul>
+
+<h1>Dialogues</h1>
+
+<p>What is said can be changed with <a href="##(RATCHATTER).SetDialogue">RATCHATTER.SetDialogue</a> for each event. Each line starts with "P:" for the pilot or "T:" for the tower.</p>
+
+<pre><code>chatter:SetDialogue(RATCHATTER.Event.Taxi,
+  "P: $TOWER, $CALLSIGN, request taxi",
+  "T: $CALLSIGN, $TOWER, taxi to $RUNWAY, $WIND",
+  "P: taxi to $RUNWAY, $CALLSIGN")
+
+-- A second variant. One of them is chosen randomly.
+chatter:AddDialogue(RATCHATTER.Event.Taxi, "P: $TOWER, $CALLSIGN, ready to taxi", "T: $CALLSIGN, $TOWER, taxi to $RUNWAY")
+
+-- No calls for this event.
+chatter:SetDialogue(RATCHATTER.Event.Final)
+</code></pre>
+
+<h2>Events</h2>
+
+<ul>
+    <li><strong>Departure airbase</strong>: <code>Taxi</code>, <code>Lineup</code>, <code>Airborne</code> and waypoint <code>Climb</code>.</li>
+    <li><strong>Enroute</strong>: waypoints <code>Cruise</code> and <code>Uturn</code> (return zone).</li>
+    <li><strong>Destination airbase</strong>: waypoints <code>Descent</code> (end of cruise) and <code>DescentHolding</code> (descent to the holding point), <code>Holding</code>, <code>Landing</code> (cleared to land), <code>Final</code> and <code>Vacated</code>.</li>
+</ul>
+
+<p>There is no default dialogue for <code>DescentHolding</code>.</p>
+
+<h2>Placeholders</h2>
+
+<ul>
+    <li><code>$CALLSIGN</code>: Callsign of the flight, e.g. "Uzi one one".</li>
+    <li><code>$FLIGHT</code>: Number and type of aircraft, e.g. "flight of two, F one six C".</li>
+    <li><code>$TYPE</code>: Type of aircraft.</li>
+    <li><code>$TOWER</code>: Name of the tower, e.g. "Kutaisi Tower". See <a href="##(RATCHATTER).SetTowerName">RATCHATTER.SetTowerName</a>.</li>
+    <li><code>$AIRBASE</code>: Name of the airbase.</li>
+    <li><code>$DEPARTURE</code> and <code>$DESTINATION</code>: Names of the departure and destination.</li>
+    <li><code>$RUNWAY</code>: Runway, e.g. "runway two five". Empty for helicopters and ships.</li>
+    <li><code>$WIND</code>: Wind at the airbase, e.g. "wind two four zero at eight knots".</li>
+    <li><code>$ALTIMETER</code>: "altimeter two niner niner two" or "QNH one zero one three". See <a href="##(RATCHATTER).SetMetric">RATCHATTER.SetMetric</a>.</li>
+    <li><code>$ALT</code>: Altitude of the flight, e.g. "flight level one two zero" or "four thousand five hundred feet".</li>
+    <li><code>$DIST</code> and <code>$DIR</code>: Distance and direction from the airbase, e.g. "two five miles" and "north west".</li>
+    <li><code>$NUMBER</code>: Number in the landing sequence.</li>
+</ul>
+
+<h1>Voices</h1>
+
+<p>Each pilot gets a random voice, each tower keeps its voice. Own voices can be set with <a href="##(RATCHATTER).SetPilotVoices">RATCHATTER.SetPilotVoices</a> and <a href="##(RATCHATTER).SetTowerVoices">RATCHATTER.SetTowerVoices</a>.
+By default, voices of Google are used if this is the provider of the MSRS object. For all other providers only gender and culture are set.</p>
+
+<p>The speed of speech is set with <a href="##(RATCHATTER).SetPilotSpeed">RATCHATTER.SetPilotSpeed</a> (default 1.0) and <a href="##(RATCHATTER).SetTowerSpeed">RATCHATTER.SetTowerSpeed</a> (default 1.2).</p>
+
+<h1>Other Radio Traffic</h1>
+
+<p>If your mission already transmits on the frequencies of the airbases, the calls would overlap. Pass the radio queue of your script in this case with <a href="##(RATCHATTER).SetRadioQueue">RATCHATTER.SetRadioQueue</a>.</p>
+
+
+</div>
+
+  </div>
+  <div class="w3-theme-d2 w3-margin-top ">
     <table class="w3-table w3-left-align w3-theme-d2" onclick="myFunction('#Globals##RATMANAGER')">
       <tr>
         <td class="style="width:40%;"><p><h2>Global <strong>RATMANAGER</strong></h2></p></td>
@@ -3425,12 +3557,6 @@ manager:Stop(7200)
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).type">RAT.type</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).uncontrolled">RAT.uncontrolled</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>If true aircraft are spawned in uncontrolled state and will only sit on their parking spots. They can later be activated.</p>
@@ -4702,12 +4828,6 @@ When groups are still alive and have become inactive due to damage and are unabl
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT)._TranslateRotate">RAT:_TranslateRotate(SpawnIndex, SpawnRootX, SpawnRootY, SpawnX, SpawnY, SpawnAngle)</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).speed">RAT.speed</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -6004,9 +6124,297 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <th class="w3-half w3-left-align w3-container w3-padding-16">Description</th>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).AddDialogue">RATCHATTER:AddDialogue(Event, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Add another dialogue for an event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).ClassName">RATCHATTER.ClassName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Name of the class.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).Digits">RATCHATTER.Digits</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Spoken digits.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).Directions">RATCHATTER.Directions</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Spoken directions.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).Event">RATCHATTER.Event</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).EventState">RATCHATTER.EventState</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>State of the flight after an event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).New">RATCHATTER:New(Msrs)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Create a new RATCHATTER object.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetAirbaseFrequency">RATCHATTER:SetAirbaseFrequency(AirbaseName, Frequency, Modulation)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set frequencies of an airbase.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetAirbases">RATCHATTER:SetAirbases(AirbaseNames)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set airbases that take part in the radio traffic.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetBudget">RATCHATTER:SetBudget(Nchars)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set max number of characters that are transmitted per hour.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetDefaultFrequency">RATCHATTER:SetDefaultFrequency(Frequency, Modulation)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set frequencies of all airbases, for which no other frequency is known.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetDialogue">RATCHATTER:SetDialogue(Event, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set dialogue of an event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetEnrouteFrequency">RATCHATTER:SetEnrouteFrequency(Frequency, Modulation)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set frequencies used enroute.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetMapFrequencies">RATCHATTER:SetMapFrequencies(Switch, Bands)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Read the frequencies of the airbases from the DCS installation (file <code>Radio.lua</code> of the map).</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetMaxFlights">RATCHATTER:SetMaxFlights(Nmax)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set max number of flights that talk at the same time.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetMaxQueue">RATCHATTER:SetMaxQueue(Nmax)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set max number of transmissions waiting on a frequency.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetMetric">RATCHATTER:SetMetric(Switch)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Report pressure as QNH in hPa instead of inHg.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetPilotSpeed">RATCHATTER:SetPilotSpeed(Speed)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set speed of speech of the pilots.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetPilotVoices">RATCHATTER:SetPilotVoices(Voices)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set voices of the pilots.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetPlayerRange">RATCHATTER:SetPlayerRange(Range)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set max distance of players.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetPriority">RATCHATTER:SetPriority(Priority)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set priority of the transmissions in the radio queue.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetRadioQueue">RATCHATTER:SetRadioQueue(Frequency, Queue)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Use an already existing radio queue for a frequency.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetTowerName">RATCHATTER:SetTowerName(AirbaseName, TowerName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set the spoken name of a tower.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetTowerSpeed">RATCHATTER:SetTowerSpeed(Speed)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set speed of speech of the towers.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).SetTowerVoices">RATCHATTER:SetTowerVoices(Voices)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set voices of the towers.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).WaypointEvent">RATCHATTER.WaypointEvent</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Events triggered by waypoints.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._AddFlight">RATCHATTER:_AddFlight(rat, ratcraft)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Add a flight after it was spawned.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._Check">RATCHATTER:_Check()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check positions of all flights.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._CountTalking">RATCHATTER:_CountTalking()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Count flights that are talking.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._FlightEvent">RATCHATTER:_FlightEvent(groupname, Event)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Something happened to a flight.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._FlightLanded">RATCHATTER:_FlightLanded(groupname)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Flight landed.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetAltitudeText">RATCHATTER:_GetAltitudeText(alt)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get text for altitude.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetBase">RATCHATTER:_GetBase(rat, name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get data of an airbase.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetCallsign">RATCHATTER:_GetCallsign(group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get callsign of the lead aircraft of a group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetLandingNumber">RATCHATTER:_GetLandingNumber(flight)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get number in the landing sequence of the RAT ATC.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetName">RATCHATTER:_GetName(name)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get spoken name of an airbase or zone.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetPlaceholder">RATCHATTER:_GetPlaceholder(key, flight, base, unit)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get value of a placeholder.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetQueue">RATCHATTER:_GetQueue(frequency)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get radio queue.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetRandomVoice">RATCHATTER:_GetRandomVoice(Voices)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get a random voice.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetRunwayAt">RATCHATTER:_GetRunwayAt(airbase, vec3, margin)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get runway at a given position.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetRunwayFinal">RATCHATTER:_GetRunwayFinal(airbase, vec3, velo)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get runway an aircraft is approaching.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetRunwayOffset">RATCHATTER:_GetRunwayOffset(runway, vec3)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get position relative to the center of a runway.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetText">RATCHATTER:_GetText(text, flight, base, unit)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get text with all placeholders replaced.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetTypeText">RATCHATTER:_GetTypeText(unit)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get text for the type of an aircraft.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._GetWindText">RATCHATTER:_GetWindText(coordinate)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get text for wind.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._IsPlayerListening">RATCHATTER:_IsPlayerListening(vec3)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check if there is a player, who can listen.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._NewFrequency">RATCHATTER:_NewFrequency(Frequency, Modulation)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Create frequency data.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._Spell">RATCHATTER:_Spell(text)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Spell digits, e.g.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER)._Talk">RATCHATTER:_Talk(flight, Event)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Transmit the dialogue of an event.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6169,6 +6577,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).towervoices">RATCHATTER.towervoices</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Voices of the towers.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RATCHATTER).version">RATCHATTER.version</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>RATCHATTER class version.</p>
 </td>
           </tr>
         </table>
@@ -9097,17 +9511,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(RAT).termtype" ><strong>RAT.termtype</strong></a>
     
 <p>Type of terminal to be used when spawning at an airbase.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(RAT).type" ><strong>RAT.type</strong></a>
-    
-
 
 </div>
 
@@ -17160,17 +17563,6 @@ Initializes the ratcraft array and group menu.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(RAT).type" ><strong>RAT.type</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #boolean
 <a id="#(RAT).uncontrolled" ><strong>RAT.uncontrolled</strong></a>
     
@@ -24534,17 +24926,6 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(RAT).type" ><strong>RAT.type</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #boolean
 <a id="#(RAT).uncontrolled" ><strong>RAT.uncontrolled</strong></a>
     
@@ -29783,6 +30164,64 @@ the limit or plain text exceeds it.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(RATCHATTER).Digits" ><strong>RATCHATTER.Digits</strong></a>
+    
+<p>Spoken digits.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).Directions" ><strong>RATCHATTER.Directions</strong></a>
+    
+<p>Spoken directions.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="##(RATCHATTER.Event)">#RATCHATTER.Event</a>
+<a id="#(RATCHATTER).Event" ><strong>RATCHATTER.Event</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).EventState" ><strong>RATCHATTER.EventState</strong></a>
+    
+<p>State of the flight after an event.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).WaypointEvent" ><strong>RATCHATTER.WaypointEvent</strong></a>
+    
+<p>Events triggered by waypoints.</p>
+
+    
+<p>Key is the status of the RAT waypoint.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(RATCHATTER).airbasefilter" ><strong>RATCHATTER.airbasefilter</strong></a>
     
 <p>Only towers of these airbases are active. If <code>nil</code>, all are active.</p>
@@ -30076,9 +30515,2222 @@ the limit or plain text exceeds it.</p>
 </div>
 
 </div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(RATCHATTER).version" ><strong>RATCHATTER.version</strong></a>
+    
+<p>RATCHATTER class version.</p>
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).AddDialogue" ><strong>RATCHATTER:AddDialogue(Event, ...)</strong></a></h2>
+</div>
+    
+<p>Add another dialogue for an event.</p>
+
+    
+<p>A random one is used each time.</p>
+
+<div id= "#Functions##AddDialogue" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The event, see <code>RATCHATTER.Event</code>.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Lines of the dialogue. Each line starts with "P:" for the pilot or "T:" for the tower.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).New" ><strong>RATCHATTER:New(Msrs)</strong></a></h2>
+</div>
+    
+<p>Create a new RATCHATTER object.</p>
+
+<div id= "#Functions##New" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Sound.SRS.html##(MSRS)">Sound.SRS#MSRS</a>
+            <strong><strong>Msrs</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) The MSRS object used for all transmissions. Default is a new MSRS object with the settings of the MSRS config file.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetAirbaseFrequency" ><strong>RATCHATTER:SetAirbaseFrequency(AirbaseName, Frequency, Modulation)</strong></a></h2>
+</div>
+    
+<p>Set frequencies of an airbase.</p>
+
+    
+<p>All calls are transmitted on all frequencies.</p>
+
+<div id= "#Functions##SetAirbaseFrequency" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>AirbaseName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the airbase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Frequency in MHz. Can also be given as <code>#table</code> of frequencies.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Modulation</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Modulation. Default <code>radio.modulation.AM</code>. Can also be given as <code>#table</code> with one value per frequency.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetAirbases" ><strong>RATCHATTER:SetAirbases(AirbaseNames)</strong></a></h2>
+</div>
+    
+<p>Set airbases that take part in the radio traffic.</p>
+
+    
+<p>All others are silent. Default are all airbases.</p>
+
+<div id= "#Functions##SetAirbases" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>AirbaseNames</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Names of the airbases. If <code>nil</code>, all airbases are used.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetBudget" ><strong>RATCHATTER:SetBudget(Nchars)</strong></a></h2>
+</div>
+    
+<p>Set max number of characters that are transmitted per hour.</p>
+
+<div id= "#Functions##SetBudget" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Nchars</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Number of characters. Default <code>nil</code> is no limit.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetDefaultFrequency" ><strong>RATCHATTER:SetDefaultFrequency(Frequency, Modulation)</strong></a></h2>
+</div>
+    
+<p>Set frequencies of all airbases, for which no other frequency is known.</p>
+
+<div id= "#Functions##SetDefaultFrequency" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Frequency in MHz. Can also be given as <code>#table</code> of frequencies.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Modulation</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Modulation. Default <code>radio.modulation.AM</code>. Can also be given as <code>#table</code> with one value per frequency.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetDialogue" ><strong>RATCHATTER:SetDialogue(Event, ...)</strong></a></h2>
+</div>
+    
+<p>Set dialogue of an event.</p>
+
+    
+<p>This replaces all dialogues of this event.</p>
+
+<div id= "#Functions##SetDialogue" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The event, see <code>RATCHATTER.Event</code>.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Lines of the dialogue. Each line starts with "P:" for the pilot or "T:" for the tower. If there are no lines, nothing is said.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetEnrouteFrequency" ><strong>RATCHATTER:SetEnrouteFrequency(Frequency, Modulation)</strong></a></h2>
+</div>
+    
+<p>Set frequencies used enroute.</p>
+
+    
+<p>If not set, flights do not talk enroute.</p>
+
+<div id= "#Functions##SetEnrouteFrequency" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Frequency in MHz. Can also be given as <code>#table</code> of frequencies.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Modulation</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Modulation. Default <code>radio.modulation.AM</code>. Can also be given as <code>#table</code> with one value per frequency.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetMapFrequencies" ><strong>RATCHATTER:SetMapFrequencies(Switch, Bands)</strong></a></h2>
+</div>
+    
+<p>Read the frequencies of the airbases from the DCS installation (file <code>Radio.lua</code> of the map).</p>
+
+    
+<p><strong>Note</strong> that <code>lfs</code> and <code>io</code> need to be desanitized.</p>
+
+<div id= "#Functions##SetMapFrequencies" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Switch</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If <code>false</code>, the frequencies of the map are not used. Default <code>true</code>.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Bands</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Frequency bands. Default <code>{ENUMS.FrequencyBand.UHF, ENUMS.FrequencyBand.VHF_HI}</code>.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetMaxFlights" ><strong>RATCHATTER:SetMaxFlights(Nmax)</strong></a></h2>
+</div>
+    
+<p>Set max number of flights that talk at the same time.</p>
+
+    
+<p>A flight stops talking when it has left its departure airbase or arrived at its destination.</p>
+
+<div id= "#Functions##SetMaxFlights" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Nmax</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Max number of flights. Default <code>nil</code> is no limit.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetMaxQueue" ><strong>RATCHATTER:SetMaxQueue(Nmax)</strong></a></h2>
+</div>
+    
+<p>Set max number of transmissions waiting on a frequency.</p>
+
+    
+<p>If there are more, new calls are skipped.</p>
+
+<div id= "#Functions##SetMaxQueue" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Nmax</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Max number of waiting transmissions. Default 6.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetMetric" ><strong>RATCHATTER:SetMetric(Switch)</strong></a></h2>
+</div>
+    
+<p>Report pressure as QNH in hPa instead of inHg.</p>
+
+<div id= "#Functions##SetMetric" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Switch</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If <code>true</code> or <code>nil</code>, use hPa. If <code>false</code>, use inHg.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetPilotSpeed" ><strong>RATCHATTER:SetPilotSpeed(Speed)</strong></a></h2>
+</div>
+    
+<p>Set speed of speech of the pilots.</p>
+
+    
+<p>Voices with their own speed, see <a href="##(RATCHATTER).SetPilotVoices">RATCHATTER.SetPilotVoices</a>, keep it.</p>
+
+<div id= "#Functions##SetPilotSpeed" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Speed</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Speed. Default 1.0.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetPilotVoices" ><strong>RATCHATTER:SetPilotVoices(Voices)</strong></a></h2>
+</div>
+    
+<p>Set voices of the pilots.</p>
+
+    
+<p>Each flight gets a random one.</p>
+
+<div id= "#Functions##SetPilotVoices" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Voices</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>List of voices, e.g. <code>{ {gender="male", culture="en-US", voice="en-US-Standard-B", speed=1.05}, ...}</code>.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetPlayerRange" ><strong>RATCHATTER:SetPlayerRange(Range)</strong></a></h2>
+</div>
+    
+<p>Set max distance of players.</p>
+
+    
+<p>Calls are only made, if a player is closer than this to the airbase (or to the aircraft if enroute).</p>
+
+<div id= "#Functions##SetPlayerRange" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Range</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Range in NM. Default 10 NM. Use 0 for no limit, i.e. it is sufficient if there is any player.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetPriority" ><strong>RATCHATTER:SetPriority(Priority)</strong></a></h2>
+</div>
+    
+<p>Set priority of the transmissions in the radio queue.</p>
+
+    
+<p>Only relevant if the queue is also used by something else, see <a href="##(RATCHATTER).SetRadioQueue">RATCHATTER.SetRadioQueue</a>.</p>
+
+<div id= "#Functions##SetPriority" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Priority</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Priority from 1 (low) to 100 (high). Default 30, which is lower than the default 50 of MSRSQUEUE.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetRadioQueue" ><strong>RATCHATTER:SetRadioQueue(Frequency, Queue)</strong></a></h2>
+</div>
+    
+<p>Use an already existing radio queue for a frequency.</p>
+
+    
+<p>This avoids that calls overlap with other transmissions of your mission on that frequency.</p>
+
+<div id= "#Functions##SetRadioQueue" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Frequency in MHz. Can also be given as <code>#table</code> of frequencies.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Sound.SRS.html##(MSRSQUEUE)">Sound.SRS#MSRSQUEUE</a>
+            <strong><strong>Queue</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The radio queue.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetTowerName" ><strong>RATCHATTER:SetTowerName(AirbaseName, TowerName)</strong></a></h2>
+</div>
+    
+<p>Set the spoken name of a tower.</p>
+
+    
+<p>Default is "<Airbase Name> Tower".</p>
+
+<div id= "#Functions##SetTowerName" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>AirbaseName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the airbase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>TowerName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Spoken name of the tower, <em>e.g.</em> "Kutaisi Ground".</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetTowerSpeed" ><strong>RATCHATTER:SetTowerSpeed(Speed)</strong></a></h2>
+</div>
+    
+<p>Set speed of speech of the towers.</p>
+
+    
+<p>Voices with their own speed, see <a href="##(RATCHATTER).SetTowerVoices">RATCHATTER.SetTowerVoices</a>, keep it.</p>
+
+<div id= "#Functions##SetTowerSpeed" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Speed</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Speed. Default 1.2.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER).SetTowerVoices" ><strong>RATCHATTER:SetTowerVoices(Voices)</strong></a></h2>
+</div>
+    
+<p>Set voices of the towers.</p>
+
+    
+<p>Each tower gets a random one.</p>
+
+<div id= "#Functions##SetTowerVoices" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Voices</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>List of voices, e.g. <code>{ {gender="male", culture="en-GB", voice="en-GB-Standard-B", speed=1.05}, ...}</code>.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER)">#RATCHATTER</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._AddFlight" ><strong>RATCHATTER:_AddFlight(rat, ratcraft)</strong></a></h2>
+</div>
+    
+<p>Add a flight after it was spawned.</p>
+
+<div id= "#Functions##_AddFlight" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RAT)">#RAT</a>
+            <strong><strong>rat</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The RAT object.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RAT.RatCraft)">#RAT.RatCraft</a>
+            <strong><strong>ratcraft</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The flight.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._Check" ><strong>RATCHATTER:_Check()</strong></a></h2>
+</div>
+    
+<p>Check positions of all flights.</p>
+
+    
+<p>This is used for everything, for which there is no event: taxi, line up, final and runway vacated.</p>
+
+<div id= "#Functions##_Check" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._CountTalking" ><strong>RATCHATTER:_CountTalking()</strong></a></h2>
+</div>
+    
+<p>Count flights that are talking.</p>
+
+<div id= "#Functions##_CountTalking" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Number of flights.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._FlightEvent" ><strong>RATCHATTER:_FlightEvent(groupname, Event)</strong></a></h2>
+</div>
+    
+<p>Something happened to a flight.</p>
+
+<div id= "#Functions##_FlightEvent" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>groupname</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The event, see <code>RATCHATTER.Event</code>.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._FlightLanded" ><strong>RATCHATTER:_FlightLanded(groupname)</strong></a></h2>
+</div>
+    
+<p>Flight landed.</p>
+
+<div id= "#Functions##_FlightLanded" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>groupname</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the group.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetAltitudeText" ><strong>RATCHATTER:_GetAltitudeText(alt)</strong></a></h2>
+</div>
+    
+<p>Get text for altitude.</p>
+
+<div id= "#Functions##_GetAltitudeText" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>alt</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Altitude ASL in meters.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Text.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetBase" ><strong>RATCHATTER:_GetBase(rat, name)</strong></a></h2>
+</div>
+    
+<p>Get data of an airbase.</p>
+
+<div id= "#Functions##_GetBase" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RAT)">#RAT</a>
+            <strong><strong>rat</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The RAT object.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the airbase.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER.Base)">#RATCHATTER.Base</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Airbase data or <code>nil</code> if the airbase is silent.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetCallsign" ><strong>RATCHATTER:_GetCallsign(group)</strong></a></h2>
+</div>
+    
+<p>Get callsign of the lead aircraft of a group.</p>
+
+<div id= "#Functions##_GetCallsign" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Callsign, e.g. "Uzi11" or "104".</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetLandingNumber" ><strong>RATCHATTER:_GetLandingNumber(flight)</strong></a></h2>
+</div>
+    
+<p>Get number in the landing sequence of the RAT ATC.</p>
+
+<div id= "#Functions##_GetLandingNumber" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Flight)">#RATCHATTER.Flight</a>
+            <strong><strong>flight</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The flight.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Number in the landing sequence.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetName" ><strong>RATCHATTER:_GetName(name)</strong></a></h2>
+</div>
+    
+<p>Get spoken name of an airbase or zone.</p>
+
+<div id= "#Functions##_GetName" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Name.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetPlaceholder" ><strong>RATCHATTER:_GetPlaceholder(key, flight, base, unit)</strong></a></h2>
+</div>
+    
+<p>Get value of a placeholder.</p>
+
+<div id= "#Functions##_GetPlaceholder" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>key</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the placeholder.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Flight)">#RATCHATTER.Flight</a>
+            <strong><strong>flight</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The flight.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Base)">#RATCHATTER.Base</a>
+            <strong><strong>base</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The airbase. Can be <code>nil</code>.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+            <strong><strong>unit</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Lead aircraft.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Value or <code>nil</code>.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetQueue" ><strong>RATCHATTER:_GetQueue(frequency)</strong></a></h2>
+</div>
+    
+<p>Get radio queue.</p>
+
+    
+<p>Airbases that share a frequency also share the queue.</p>
+
+<div id= "#Functions##_GetQueue" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Frequency)">#RATCHATTER.Frequency</a>
+            <strong><strong>frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The frequencies.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Sound.SRS.html##(MSRSQUEUE)">Sound.SRS#MSRSQUEUE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The radio queue.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetRandomVoice" ><strong>RATCHATTER:_GetRandomVoice(Voices)</strong></a></h2>
+</div>
+    
+<p>Get a random voice.</p>
+
+<div id= "#Functions##_GetRandomVoice" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Voices</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>List of voices.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER.Voice)">#RATCHATTER.Voice</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The voice.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetRunwayAt" ><strong>RATCHATTER:_GetRunwayAt(airbase, vec3, margin)</strong></a></h2>
+</div>
+    
+<p>Get runway at a given position.</p>
+
+    
+<p>Of both directions of a runway, the one with the longer remaining distance is returned.</p>
+
+<div id= "#Functions##_GetRunwayAt" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Airbase.html##(AIRBASE)">Wrapper.Airbase#AIRBASE</a>
+            <strong><strong>airbase</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The airbase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>vec3</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Position.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>margin</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Additional distance from the edge of the runway in meters.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Wrapper.Airbase.html##(AIRBASE.Runway)">Wrapper.Airbase#AIRBASE.Runway</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The runway or <code>nil</code> if position is not on a runway.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetRunwayFinal" ><strong>RATCHATTER:_GetRunwayFinal(airbase, vec3, velo)</strong></a></h2>
+</div>
+    
+<p>Get runway an aircraft is approaching.</p>
+
+<div id= "#Functions##_GetRunwayFinal" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Airbase.html##(AIRBASE)">Wrapper.Airbase#AIRBASE</a>
+            <strong><strong>airbase</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The airbase.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>vec3</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Position.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>velo</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Velocity.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Wrapper.Airbase.html##(AIRBASE.Runway)">Wrapper.Airbase#AIRBASE.Runway</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The runway or <code>nil</code> if aircraft is not on final.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetRunwayOffset" ><strong>RATCHATTER:_GetRunwayOffset(runway, vec3)</strong></a></h2>
+</div>
+    
+<p>Get position relative to the center of a runway.</p>
+
+<div id= "#Functions##_GetRunwayOffset" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Airbase.html##(AIRBASE.Runway)">Wrapper.Airbase#AIRBASE.Runway</a>
+            <strong><strong>runway</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The runway.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>vec3</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Position.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Distance along the runway direction in meters. Negative values are before the center.</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Distance from the center line in meters.</p>
+
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetText" ><strong>RATCHATTER:_GetText(text, flight, base, unit)</strong></a></h2>
+</div>
+    
+<p>Get text with all placeholders replaced.</p>
+
+<div id= "#Functions##_GetText" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The text.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Flight)">#RATCHATTER.Flight</a>
+            <strong><strong>flight</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The flight.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Base)">#RATCHATTER.Base</a>
+            <strong><strong>base</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The airbase. Can be <code>nil</code>.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+            <strong><strong>unit</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Lead aircraft.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Text.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetTypeText" ><strong>RATCHATTER:_GetTypeText(unit)</strong></a></h2>
+</div>
+    
+<p>Get text for the type of an aircraft.</p>
+
+<div id= "#Functions##_GetTypeText" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+            <strong><strong>unit</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The unit.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Text.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._GetWindText" ><strong>RATCHATTER:_GetWindText(coordinate)</strong></a></h2>
+</div>
+    
+<p>Get text for wind.</p>
+
+<div id= "#Functions##_GetWindText" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coordinate of the airbase.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Text.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._IsPlayerListening" ><strong>RATCHATTER:_IsPlayerListening(vec3)</strong></a></h2>
+</div>
+    
+<p>Check if there is a player, who can listen.</p>
+
+<div id= "#Functions##_IsPlayerListening" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>vec3</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Position of the speaker.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If <code>true</code>, there is a player.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._NewFrequency" ><strong>RATCHATTER:_NewFrequency(Frequency, Modulation)</strong></a></h2>
+</div>
+    
+<p>Create frequency data.</p>
+
+<div id= "#Functions##_NewFrequency" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Frequency</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Frequency in MHz or table of frequencies.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Modulation</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Modulation or table of modulations. Default AM.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RATCHATTER.Frequency)">#RATCHATTER.Frequency</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Frequency data or <code>nil</code> if no frequency is given.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._Spell" ><strong>RATCHATTER:_Spell(text)</strong></a></h2>
+</div>
+    
+<p>Spell digits, e.g.</p>
+
+    
+<p>"Uzi11" ==> "Uzi one one".</p>
+
+<div id= "#Functions##_Spell" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>text</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Text or number.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#string:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Text.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RATCHATTER)._Talk" ><strong>RATCHATTER:_Talk(flight, Event)</strong></a></h2>
+</div>
+    
+<p>Transmit the dialogue of an event.</p>
+
+<div id= "#Functions##_Talk" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RATCHATTER</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="##(RATCHATTER.Flight)">#RATCHATTER.Flight</a>
+            <strong><strong>flight</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The flight.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The event.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
@@ -30097,6 +32749,64 @@ the limit or plain text exceeds it.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(RATCHATTER).Digits" ><strong>RATCHATTER.Digits</strong></a>
+    
+<p>Spoken digits.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).Directions" ><strong>RATCHATTER.Directions</strong></a>
+    
+<p>Spoken directions.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    <a href="##(RATCHATTER.Event)">#RATCHATTER.Event</a>
+<a id="#(RATCHATTER).Event" ><strong>RATCHATTER.Event</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).EventState" ><strong>RATCHATTER.EventState</strong></a>
+    
+<p>State of the flight after an event.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RATCHATTER).WaypointEvent" ><strong>RATCHATTER.WaypointEvent</strong></a>
+    
+<p>Events triggered by waypoints.</p>
+
+    
+<p>Key is the status of the RAT waypoint.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(RATCHATTER).airbasefilter" ><strong>RATCHATTER.airbasefilter</strong></a>
     
 <p>Only towers of these airbases are active. If <code>nil</code>, all are active.</p>
@@ -30386,6 +33096,17 @@ the limit or plain text exceeds it.</p>
 <a id="#(RATCHATTER).towervoices" ><strong>RATCHATTER.towervoices</strong></a>
     
 <p>Voices of the towers.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(RATCHATTER).version" ><strong>RATCHATTER.version</strong></a>
+    
+<p>RATCHATTER class version.</p>
 
 </div>
 
