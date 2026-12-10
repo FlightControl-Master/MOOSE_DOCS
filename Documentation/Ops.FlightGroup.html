@@ -1510,8 +1510,8 @@
 <ul>
     <li>Monitor flight status of elements and/or the entire group</li>
     <li>Monitor fuel and ammo status</li>
-    <li>Conveniently set radio freqencies, TACAN, ROE etc</li>
-    <li>Order helos to land at specifc coordinates</li>
+    <li>Conveniently set radio frequencies, TACAN, ROE etc</li>
+    <li>Order helos to land at specific coordinates</li>
     <li>Dynamically add and remove waypoints</li>
     <li>Sophisticated task queueing system (know when DCS tasks start and end)</li>
     <li>Convenient checks when the group enters or leaves a zone</li>
@@ -1546,9 +1546,7 @@
 
 <h1>The FLIGHTGROUP Concept</h1>
 
-<h1>Events</h1>
-
-<p>This class introduces a lot of additional events that will be handy in many situations.</p>
+<p>A FLIGHTGROUP adds a lot of functionality to a group of airplanes or helicopters.</p>
 </td>
       </tr>
     </table>
@@ -1565,58 +1563,124 @@
 
 <h1>The FLIGHTGROUP Concept</h1>
 
-<h1>Events</h1>
-
-<p>This class introduces a lot of additional events that will be handy in many situations.</p>
+<p>A FLIGHTGROUP adds a lot of functionality to a group of airplanes or helicopters.</p>
 
     
-<p>Certain events like landing, takeoff etc. are triggered for each element and also have a corresponding event when the whole group reaches this state.</p>
+<p>The group can be late activated, uncontrolled or already alive:</p>
 
-<h2>Spawning</h2>
+<pre><code>local flightgroup=FLIGHTGROUP:New("Aerial-1")
+</code></pre>
 
-<h2>Parking</h2>
+<p>The flight then works through its waypoints, tasks, missions (<a href="Ops.Auftrag.html##(AUFTRAG)">Ops.Auftrag#AUFTRAG</a>) and transports (<a href="Ops.OpsTransport.html##(OPSTRANSPORT)">Ops.OpsTransport#OPSTRANSPORT</a>).
+If nothing is left to do, it returns to its destination base, which is the base of the landing waypoint, the base set by <a href="##(FLIGHTGROUP).SetDestinationbase">FLIGHTGROUP.SetDestinationbase</a> or the homebase.</p>
 
-<h2>Taxiing</h2>
+<p>Many functions are inherited from the <a href="Ops.OpsGroup.html##(OPSGROUP)">Ops.OpsGroup#OPSGROUP</a> class.</p>
 
-<h2>Takeoff</h2>
+<h1>Events</h1>
 
-<h2>Airborne</h2>
+<p>This class introduces a lot of additional events that will be handy in many situations.
+Certain events like landing, takeoff etc. are triggered for each element and also have a corresponding event when the whole group reaches this state.</p>
 
-<h2>Landed</h2>
+<p>Each event can be captured by the mission designer with an <code>OnAfter</code> function, for example</p>
 
-<h2>Arrived</h2>
+<pre><code>function flightgroup:OnAfterHolding(From, Event, To)
+  env.info("Flight reached the holding point")
+end
+</code></pre>
 
-<h2>Dead</h2>
+<h2>Status of the flight</h2>
+
+<p>| Event of an element        | Event of the whole flight  | Description                                                             |
+|----------------------------|----------------------------|-------------------------------------------------------------------------|
+| "ElementSpawned"           | "Spawned"                  | Spawned into the mission.                                               |
+| "ElementParking"           | "Parking"                  | Parking at an airbase.                                                  |
+| "ElementEngineOn"          |                            | Engines were started.                                                   |
+| "ElementTaxiing"           | "Taxiing"                  | Taxiing to the runway.                                                  |
+| "ElementTakeoff"           | "Takeoff"                  | Took off.                                                               |
+| "ElementAirborne"          | "Airborne" and "Cruise"    | In the air.                                                             |
+|                            | "RTB" or "LandAtAirbase"   | Ordered to land at an airbase.                                          |
+|                            | "Holding"                  | Reached the holding point and waits for the landing clearance.          |
+|                            | "Landing"                  | Was cleared to land.                                                    |
+| "ElementLanded"            | "Landed"                   | Landed at an airbase.                                                   |
+|                            | "LandedAt"                 | Helicopter landed at a coordinate after it was ordered to by "LandAt".  |
+| "ElementArrived"           | "Arrived"                  | Reached the final parking spot.                                         |
+| "ElementDestroyed"         | "Destroyed"                | Was destroyed.                                                          |
+| "ElementDead"              | "Dead"                     | Is dead, i.e. destroyed or despawned.                                   |</p>
 
 <h2>Fuel</h2>
 
+<p>The "FuelLow" and "FuelCritical" events are triggered if the fuel of at least one element drops below the thresholds set by <a href="##(FLIGHTGROUP).SetFuelLowThreshold">FLIGHTGROUP.SetFuelLowThreshold</a> (default 25%)
+and <a href="##(FLIGHTGROUP).SetFuelCriticalThreshold">FLIGHTGROUP.SetFuelCriticalThreshold</a> (default 10%).</p>
+
+<p>By default, the flight returns to its base in both cases. See <a href="##(FLIGHTGROUP).SetFuelLowRTB">FLIGHTGROUP.SetFuelLowRTB</a> and <a href="##(FLIGHTGROUP).SetFuelCriticalRTB">FLIGHTGROUP.SetFuelCriticalRTB</a>.
+With <a href="##(FLIGHTGROUP).SetFuelLowRefuel">FLIGHTGROUP.SetFuelLowRefuel</a>, the flight first tries to find a tanker within 50 NM.</p>
+
 <h2>Ammo</h2>
+
+<p>Events like "OutOfAmmo", "OutOfMissilesAA" and "OutOfMissilesAG" are triggered if the flight runs out of certain ammunition.
+With <a href="##(FLIGHTGROUP).SetOutOfAAMRTB">FLIGHTGROUP.SetOutOfAAMRTB</a> and <a href="##(FLIGHTGROUP).SetOutOfAGMRTB">FLIGHTGROUP.SetOutOfAGMRTB</a>, the flight returns to its base if it is out of missiles.</p>
 
 <h2>Detected Units</h2>
 
+<p>If detection is turned on via <a href="Ops.OpsGroup.html##(OPSGROUP).SetDetection">Ops.OpsGroup#OPSGROUP.SetDetection</a>, the events "DetectedUnitNew", "DetectedUnitKnown" and "DetectedUnitLost" are triggered.
+Detected targets are attacked automatically if this is enabled by <a href="Ops.OpsGroup.html##(OPSGROUP).SetEngageDetectedOn">Ops.OpsGroup#OPSGROUP.SetEngageDetectedOn</a>.</p>
+
 <h2>Check In Zone</h2>
+
+<p>The events "EnterZone" and "LeaveZone" are triggered for zones added via <a href="Ops.OpsGroup.html##(OPSGROUP).AddCheckZone">Ops.OpsGroup#OPSGROUP.AddCheckZone</a> or <a href="Ops.OpsGroup.html##(OPSGROUP).SetCheckZones">Ops.OpsGroup#OPSGROUP.SetCheckZones</a>.</p>
 
 <h2>Passing Waypoint</h2>
 
+<p>The "PassingWaypoint" event is triggered for each waypoint. Waypoints are added by <a href="##(FLIGHTGROUP).AddWaypoint">FLIGHTGROUP.AddWaypoint</a>.</p>
+
+<h1>Orders</h1>
+
+<p>FSM events are also used to give orders to the flight. Put <code>__</code> in front of the event and pass the delay in seconds as first parameter to trigger it later.</p>
+
+<ul>
+    <li><code>RTB(Airbase)</code>: Return to the given airbase and land. Current missions are cancelled.</li>
+    <li><code>LandAtAirbase(Airbase)</code>: Land at the given airbase.</li>
+    <li><code>Wait(Duration, Altitude, Speed)</code>: Orbit at the current position.</li>
+    <li><code>Refuel(Coordinate)</code>: Fly to the coordinate and refuel at the nearest tanker.</li>
+    <li><code>EngageTarget(Target)</code>: Attack a target. The current mission is paused. Only possible if the flight is cruising.</li>
+    <li><code>LandAt(Coordinate, Duration)</code>: Land at a coordinate (only helicopters).</li>
+</ul>
 
 <h1>Tasking</h1>
 
 <p>The FLIGHTGROUP class significantly simplifies the monitoring of DCS tasks. Two types of tasks can be set</p>
 
-<pre><code>* **Scheduled Tasks**
-* **Waypoint Tasks**
-</code></pre>
+<ul>
+    <li><strong>Scheduled Tasks</strong> are executed at a given time. See <a href="Ops.OpsGroup.html##(OPSGROUP).AddTask">Ops.OpsGroup#OPSGROUP.AddTask</a>.</li>
+    <li><strong>Waypoint Tasks</strong> are executed when the flight passes a given waypoint. See <a href="Ops.OpsGroup.html##(OPSGROUP).AddTaskWaypoint">Ops.OpsGroup#OPSGROUP.AddTaskWaypoint</a>.</li>
+</ul>
 
-<h2>Scheduled Tasks</h2>
-
-<h2>Waypoint Tasks</h2>
+<p>The events "TaskExecute", "TaskDone" and "TaskCancel" are triggered accordingly. For most cases, however, it is easier to assign a mission (<a href="Ops.Auftrag.html##(AUFTRAG)">Ops.Auftrag#AUFTRAG</a>).</p>
 
 <h1>Examples</h1>
 
 <p>Here are some examples to show how things are done.</p>
 
-<h2>1. Spawn</h2>
+<h2>1. Patrol with a late activated group</h2>
 
+<pre><code>-- Create a flight group, use only this group for the mission and activate it.
+local flightgroup=FLIGHTGROUP:New("F-16 Alpha")
+flightgroup:SetFuelLowThreshold(30)
+flightgroup:SetDetection(true)
+flightgroup:SetEngageDetectedOn(30, {"Air"})
+
+local mission=AUFTRAG:NewCAP(ZONE:New("Zone CAP"), 20000, 350)
+flightgroup:AddMission(mission)
+</code></pre>
+
+<h2>2. Helicopter landing in a zone</h2>
+
+<pre><code>local helo=FLIGHTGROUP:New("UH-1H Alpha")
+
+-- In one minute, the helo flies to the zone and lands there for five minutes.
+local Coordinate=ZONE:New("Zone Alpha"):GetCoordinate()
+helo:__LandAt(60, Coordinate, 5*60)
+</code></pre>
 
 
 
@@ -1652,7 +1716,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).AddWaypointLanding">FLIGHTGROUP:AddWaypointLanding(Airbase, Speed, AfterWaypointWithID, Altitude, Updateroute)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Add an LANDING waypoint to the flight plan.</p>
+<p>Add a LANDING waypoint to the flight plan.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1670,7 +1734,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).CanAirToGround">FLIGHTGROUP:CanAirToGround(ExcludeGuns)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if flight can do air-to-ground tasks.</p>
+<p>Check if flight can do air-to-ground (or anti-ship) tasks.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1706,13 +1770,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).GetClosestAirbase">FLIGHTGROUP:GetClosestAirbase()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Search unoccupied parking spots at the airbase for all flight elements.</p>
+<p>Get the airbase closest to the flight.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).GetDestinationFromWaypoints">FLIGHTGROUP:GetDestinationFromWaypoints()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if a unit is and element of the flightgroup.</p>
+<p>Get the destination airbase from the last waypoint if this is a landing waypoint.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1736,7 +1800,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).GetHomebaseFromWaypoints">FLIGHTGROUP:GetHomebaseFromWaypoints()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if a unit is and element of the flightgroup.</p>
+<p>Get the home airbase from the first waypoint if this is a takeoff waypoint.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1772,7 +1836,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).GetPlayerName">FLIGHTGROUP:GetPlayerName()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get player element.</p>
+<p>Get player name.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1802,7 +1866,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).IsCruising">FLIGHTGROUP:IsCruising()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Check if flight is airborne or cruising.</p>
+<p>Check if flight is cruising.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1944,7 +2008,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnAfterDisengage">FLIGHTGROUP:OnAfterDisengage(From, Event, To, TargetUnitSet)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnAfterDisengage">FLIGHTGROUP:OnAfterDisengage(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>FSM Function OnAfterDisengage.</p>
 </td>
@@ -2028,7 +2092,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnAfterLandAt">FLIGHTGROUP:OnAfterLandAt(From, Event, To, TargetUnitSet)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnAfterLandAt">FLIGHTGROUP:OnAfterLandAt(From, Event, To, Coordinate, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>FSM Function OnAfterLandAt.</p>
 </td>
@@ -2162,31 +2226,31 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnEventEngineShutdown">FLIGHTGROUP:OnEventEngineShutdown(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the engine shutdown of a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnEventEngineStartup">FLIGHTGROUP:OnEventEngineStartup(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the engine startup of a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnEventLanding">FLIGHTGROUP:OnEventLanding(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the landing of a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnEventTakeOff">FLIGHTGROUP:OnEventTakeOff(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the takeoff of a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).OnEventUnitLost">FLIGHTGROUP:OnEventUnitLost(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the loss of a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2300,7 +2364,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).SetFuelLowRefuel">FLIGHTGROUP:SetFuelLowRefuel(switch)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set if low fuel threshold is reached, flight tries to refuel at the neares tanker.</p>
+<p>Set if low fuel threshold is reached, flight tries to refuel at the nearest tanker.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2400,6 +2464,12 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).Stop">FLIGHTGROUP:Stop()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Triggers the FSM event "Stop".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).Tholding">FLIGHTGROUP.Tholding</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Abs. mission time stamp when the group reached the holding point.</p>
@@ -2430,7 +2500,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._CheckStuck">FLIGHTGROUP:_CheckStuck(Despawn)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._CheckStuck">FLIGHTGROUP:_CheckStuck()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Check if group got stuck.</p>
 </td>
@@ -2438,13 +2508,13 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._ClearedToLand">FLIGHTGROUP._ClearedToLand(group, flightgroup)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Function called when flight has reached the holding point.</p>
+<p>Function called when flight was cleared to land.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._CreateMenuAtcHelp">FLIGHTGROUP:_CreateMenuAtcHelp(rootmenu)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Create player menu.</p>
+<p>Create ATC help menu.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2457,6 +2527,12 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._FinishedWaiting">FLIGHTGROUP._FinishedWaiting(group, flightgroup)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Function called when flight finished waiting.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._GetAirbaseFromWaypoint">FLIGHTGROUP:_GetAirbaseFromWaypoint(wp)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Get the airbase of a takeoff or landing waypoint.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2498,7 +2574,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._GetTerminal">FLIGHTGROUP:_GetTerminal(_attribute, _category)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p> Get the proper terminal type based on generalized attribute of the group.</p>
+<p>Get the proper terminal type based on generalized attribute of the group.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2526,7 +2602,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._LandAtAirbase">FLIGHTGROUP:_LandAtAirbase(airbase, (, (, (, SpeedTo, SpeedHold, SpeedLand)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._LandAtAirbase">FLIGHTGROUP:_LandAtAirbase(airbase, SpeedTo, SpeedHold, SpeedLand)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Land at an airbase.</p>
 </td>
@@ -2588,7 +2664,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP)._UpdateMenu">FLIGHTGROUP:_UpdateMenu(delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p> Update menu.</p>
+<p>Update menu.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2727,7 +2803,6 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).holdtime">FLIGHTGROUP.holdtime</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Time [s] flight is holding before going on final. Set to nil for indefinitely.</p>
-
 </td>
           </tr>
           <tr class="w3-border">
@@ -2841,7 +2916,7 @@
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onafterCruise">FLIGHTGROUP:onafterCruise(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>On after "Cruising" event.</p>
+<p>On after "Cruise" event.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2851,7 +2926,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onafterDisengage">FLIGHTGROUP:onafterDisengage(From, Event, To, TargetUnitSet)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onafterDisengage">FLIGHTGROUP:onafterDisengage(From, Event, To)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On after "Disengage" event.</p>
 </td>
@@ -2941,7 +3016,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onafterLandAt">FLIGHTGROUP:onafterLandAt(From, Event, To, (, Duration, Coordinate)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onafterLandAt">FLIGHTGROUP:onafterLandAt(From, Event, To, Coordinate, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On after "LandAt" event.</p>
 </td>
@@ -3037,7 +3112,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onbeforeLandAt">FLIGHTGROUP:onbeforeLandAt(From, Event, To, (, Duration, Coordinate)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onbeforeLandAt">FLIGHTGROUP:onbeforeLandAt(From, Event, To, Coordinate, Duration)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On before "LandAt" event.</p>
 </td>
@@ -3049,7 +3124,7 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onbeforeRTB">FLIGHTGROUP:onbeforeRTB(From, Event, To, airbase, SpeedTo, SpeedHold)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).onbeforeRTB">FLIGHTGROUP:onbeforeRTB(From, Event, To, airbase, SpeedTo, SpeedHold, SpeedLand)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>On before "RTB" event.</p>
 </td>
@@ -3166,6 +3241,13 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).version">FLIGHTGROUP.version</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>FLIGHTGROUP class version.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).waitOrdered">FLIGHTGROUP.waitOrdered</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If <code>true</code>, flight was ordered to wait for a certain duration.</p>
+
 </td>
           </tr>
         </table>
@@ -3354,12 +3436,6 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).DestroyUnit">FLIGHTGROUP:DestroyUnit(UnitName, Delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Destroy a unit of the group.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP).EPLRS">FLIGHTGROUP.EPLRS</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
 </td>
           </tr>
           <tr class="w3-border">
@@ -7676,7 +7752,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(FLIGHTGROUP.PlayerData).myvoice">FLIGHTGROUP.PlayerData.myvoice</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
+<p>Transmit the player's radio messages.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -7937,20 +8013,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(FLIGHTGROUP).Twaiting" ><strong>FLIGHTGROUP.Twaiting</strong></a>
-    
-
-
-    
-<p> Set time stamp.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #string
 <a id="#(FLIGHTGROUP).actype" ><strong>FLIGHTGROUP.actype</strong></a>
     
@@ -8024,20 +8086,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     
 <p> Set current airbase.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(FLIGHTGROUP).dTwait" ><strong>FLIGHTGROUP.dTwait</strong></a>
-    
-
-
-    
-<p> Max waiting time in seconds.</p>
 
 </div>
 
@@ -8199,7 +8247,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     
 <p>Time [s] flight is holding before going on final. Set to nil for indefinitely.</p>
 
-
 </div>
 
 </div>   
@@ -8260,20 +8307,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(FLIGHTGROUP).isHoldingAtHoldingPoint" ><strong>FLIGHTGROUP.isHoldingAtHoldingPoint</strong></a>
     
 
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(FLIGHTGROUP).isLateActivated" ><strong>FLIGHTGROUP.isLateActivated</strong></a>
-    
-
-
-    
-<p> No late activation.</p>
 
 </div>
 
@@ -8478,17 +8511,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(FLIGHTGROUP).stuckTimestamp" ><strong>FLIGHTGROUP.stuckTimestamp</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
 <a id="#(FLIGHTGROUP).stuckVec3" ><strong>FLIGHTGROUP.stuckVec3</strong></a>
     
 
@@ -8567,6 +8589,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(FLIGHTGROUP).version" ><strong>FLIGHTGROUP.version</strong></a>
     
 <p>FLIGHTGROUP class version.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FLIGHTGROUP).waitOrdered" ><strong>FLIGHTGROUP.waitOrdered</strong></a>
+    
+<p>If <code>true</code>, flight was ordered to wait for a certain duration.</p>
+
 
 </div>
 
@@ -8696,7 +8730,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Altitude in feet. Default is y-component of Coordinate. Note that these altitudes are wrt to sea level (barometric altitude).</p>
+<p>(Optional) Altitude in feet. Default is y-component of Coordinate. For airplanes, the altitude is above sea level (barometric). For helicopters, it is above ground level.</p>
 
           </div>
         </div>
@@ -8735,7 +8769,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).AddWaypointLanding" ><strong>FLIGHTGROUP:AddWaypointLanding(Airbase, Speed, AfterWaypointWithID, Altitude, Updateroute)</strong></a></h2>
 </div>
     
-<p>Add an LANDING waypoint to the flight plan.</p>
+<p>Add a LANDING waypoint to the flight plan.</p>
 
 <div id= "#Functions##AddWaypointLanding" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8766,7 +8800,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Speed in knots. Default 350 kts.</p>
+<p>(Optional) Speed in knots. Default is cruise speed.</p>
 
           </div>
         </div>
@@ -8849,7 +8883,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>If true, exclude available gun shells.</p>
+<p>(Optional) If <code>true</code>, exclude guns and cannons.</p>
 
           </div>
         </div>
@@ -8860,7 +8894,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p><em>true</em> if has air-to-ground weapons.</p>
+<p><em>true</em> if has air-to-air weapons.</p>
 
       </div>
     </div>
@@ -8875,7 +8909,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).CanAirToGround" ><strong>FLIGHTGROUP:CanAirToGround(ExcludeGuns)</strong></a></h2>
 </div>
     
-<p>Check if flight can do air-to-ground tasks.</p>
+<p>Check if flight can do air-to-ground (or anti-ship) tasks.</p>
 
 <div id= "#Functions##CanAirToGround" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -8893,7 +8927,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>If true, exclude gun</p>
+<p>(Optional) If <code>true</code>, exclude guns and cannons.</p>
 
           </div>
         </div>
@@ -8992,7 +9026,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Closest tanker group #nil.</p>
+<p>Closest airbase or <code>nil</code> if there is no airbase in the given radius.</p>
 
       </div>
     </div>
@@ -9062,7 +9096,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p><a href="Ops.Airwing.html##(AIRWING)">Ops.Airwing#AIRWING</a>:</p>
+        <p><a href="Ops.AirWing.html##(AIRWING)">Ops.AirWing#AIRWING</a>:</p>
       </div>
       <div class="w3-half">
         
@@ -9111,7 +9145,10 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).GetClosestAirbase" ><strong>FLIGHTGROUP:GetClosestAirbase()</strong></a></h2>
 </div>
     
-<p>Search unoccupied parking spots at the airbase for all flight elements.</p>
+<p>Get the airbase closest to the flight.</p>
+
+    
+<p>Airbases of all coalitions are considered.</p>
 
 <div id= "#Functions##GetClosestAirbase" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9126,7 +9163,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Closest airbase</p>
+<p>Closest airbase or <code>nil</code> if the group is not alive.</p>
 
       </div>
     </div>
@@ -9141,7 +9178,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).GetDestinationFromWaypoints" ><strong>FLIGHTGROUP:GetDestinationFromWaypoints()</strong></a></h2>
 </div>
     
-<p>Check if a unit is and element of the flightgroup.</p>
+<p>Get the destination airbase from the last waypoint if this is a landing waypoint.</p>
 
 <div id= "#Functions##GetDestinationFromWaypoints" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9219,7 +9256,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Relative fuel in percent.</p>
+<p>Relative fuel in percent or <code>math.huge</code> if no element is alive.</p>
 
       </div>
     </div>
@@ -9264,7 +9301,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).GetHomebaseFromWaypoints" ><strong>FLIGHTGROUP:GetHomebaseFromWaypoints()</strong></a></h2>
 </div>
     
-<p>Check if a unit is and element of the flightgroup.</p>
+<p>Get the home airbase from the first waypoint if this is a takeoff waypoint.</p>
 
 <div id= "#Functions##GetHomebaseFromWaypoints" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9279,7 +9316,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Final destination airbase or #nil.</p>
+<p>Home airbase or #nil.</p>
 
       </div>
     </div>
@@ -9353,7 +9390,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Table of coordinates and terminal IDs of free parking spots.</p>
+<p>Table of free parking spots or <code>nil</code> if there is not a free spot for each (alive) element.</p>
 
       </div>
     </div>
@@ -9453,7 +9490,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Holding time in seconds or -1 if flight is not holding.</p>
+<p>Parking time in seconds or -1 if flight is not parking.</p>
 
       </div>
     </div>
@@ -9498,7 +9535,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).GetPlayerName" ><strong>FLIGHTGROUP:GetPlayerName()</strong></a></h2>
 </div>
     
-<p>Get player element.</p>
+<p>Get player name.</p>
 
 <div id= "#Functions##GetPlayerName" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9573,7 +9610,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>The squadron name or "None" if the flightgroup does not belon to any squadron.</p>
+<p>The squadron name or "None" if the flightgroup does not belong to any squadron.</p>
 
       </div>
     </div>
@@ -9676,7 +9713,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).IsCruising" ><strong>FLIGHTGROUP:IsCruising()</strong></a></h2>
 </div>
     
-<p>Check if flight is airborne or cruising.</p>
+<p>Check if flight is cruising.</p>
 
 <div id= "#Functions##IsCruising" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -9691,7 +9728,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>If true, flight is airborne.</p>
+<p>If true, flight is cruising.</p>
 
       </div>
     </div>
@@ -9871,7 +9908,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>If true, flight is holding.</p>
+<p>If true, flight is inbound.</p>
 
       </div>
     </div>
@@ -10607,7 +10644,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).OnAfterDisengage" ><strong>FLIGHTGROUP:OnAfterDisengage(From, Event, To, TargetUnitSet)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).OnAfterDisengage" ><strong>FLIGHTGROUP:OnAfterDisengage(From, Event, To)</strong></a></h2>
 </div>
     
 <p>FSM Function OnAfterDisengage.</p>
@@ -10656,17 +10693,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
               
 <p>To state.</p>
 
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                <a href="Core.Set.html##(SET_UNIT)">Core.Set#SET_UNIT</a>
-            <strong><strong>TargetUnitSet</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
           </div>
         </div>
 </div>
@@ -11652,7 +11678,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).OnAfterLandAt" ><strong>FLIGHTGROUP:OnAfterLandAt(From, Event, To, TargetUnitSet)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).OnAfterLandAt" ><strong>FLIGHTGROUP:OnAfterLandAt(From, Event, To, Coordinate, Duration)</strong></a></h2>
 </div>
     
 <p>FSM Function OnAfterLandAt.</p>
@@ -11706,12 +11732,27 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Core.Set.html##(SET_UNIT)">Core.Set#SET_UNIT</a>
-            <strong><strong>TargetUnitSet</strong></strong>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>The coordinate where to land. Default is current position.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Duration</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The duration in seconds to remain on ground. Default <code>nil</code> = forever.</p>
+
           </div>
         </div>
 </div>
@@ -12234,7 +12275,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Speed used for traveling from current position to holding point in knots. Default 75% of max speed.</p>
+<p>Speed used for traveling from current position to holding point in knots. Default is cruise speed.</p>
 
           </div>
         </div>
@@ -12247,7 +12288,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Holding speed in knots. Default 250 kts.</p>
+<p>Holding speed in knots. Default 250 kts for airplanes and 80 kts for helos.</p>
 
           </div>
         </div>
@@ -12260,7 +12301,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Landing speed in knots. Default 170 kts.</p>
+<p>Landing speed in knots. Default 170 kts for airplanes and 40 kts for helos.</p>
 
           </div>
         </div>
@@ -12653,7 +12694,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Waypoint  Max waypoint index to be included in the route. Default is the final waypoint.</p>
+<p>Max waypoint index to be included in the route. Default is the final waypoint.</p>
 
           </div>
         </div>
@@ -12738,7 +12779,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Altitude in feet. Default 10,000 ft for airplanes and 1,000 feet for helos.</p>
+<p>Altitude in feet. Default is the cruise altitude, i.e. 10,000 ft for airplanes and 1,500 feet for helos if not changed.</p>
 
           </div>
         </div>
@@ -12836,7 +12877,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>The duration in seconds to remain on ground. Default 600 sec (10 min).</p>
+<p>The duration in seconds to remain on ground. Default <code>nil</code> = forever.</p>
 
           </div>
         </div>
@@ -13091,7 +13132,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Waypoint  Max waypoint index to be included in the route. Default is the final waypoint.</p>
+<p>Max waypoint index to be included in the route. Default is the final waypoint.</p>
 
           </div>
         </div>
@@ -13102,7 +13143,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
       </div>
       <div class="w3-half">
         
-<p>Transision allowed?</p>
+<p>Transition allowed?</p>
 
       </div>
     </div>
@@ -13187,7 +13228,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           </div>
           <div class="w3-half">
               
-<p>Altitude in feet. Default 10,000 ft for airplanes and 1,000 feet for helos.</p>
+<p>Altitude in feet. Default is the cruise altitude, i.e. 10,000 ft for airplanes and 1,500 feet for helos if not changed.</p>
 
           </div>
         </div>
@@ -13248,7 +13289,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).OnEventEngineShutdown" ><strong>FLIGHTGROUP:OnEventEngineShutdown(EventData)</strong></a></h2>
 </div>
     
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the engine shutdown of a unit.</p>
 
 <div id= "#Functions##OnEventEngineShutdown" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -13281,7 +13322,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).OnEventEngineStartup" ><strong>FLIGHTGROUP:OnEventEngineStartup(EventData)</strong></a></h2>
 </div>
     
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the engine startup of a unit.</p>
 
 <div id= "#Functions##OnEventEngineStartup" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -13314,7 +13355,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).OnEventLanding" ><strong>FLIGHTGROUP:OnEventLanding(EventData)</strong></a></h2>
 </div>
     
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the landing of a unit.</p>
 
 <div id= "#Functions##OnEventLanding" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -13347,7 +13388,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).OnEventTakeOff" ><strong>FLIGHTGROUP:OnEventTakeOff(EventData)</strong></a></h2>
 </div>
     
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the takeoff of a unit.</p>
 
 <div id= "#Functions##OnEventTakeOff" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -13380,7 +13421,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).OnEventUnitLost" ><strong>FLIGHTGROUP:OnEventUnitLost(EventData)</strong></a></h2>
 </div>
     
-<p>Flightgroup event function handling the crash of a unit.</p>
+<p>Flightgroup event function handling the loss of a unit.</p>
 
 <div id= "#Functions##OnEventUnitLost" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -13779,7 +13820,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(FLIGHTGROUP).SetFuelLowRefuel" ><strong>FLIGHTGROUP:SetFuelLowRefuel(switch)</strong></a></h2>
 </div>
     
-<p>Set if low fuel threshold is reached, flight tries to refuel at the neares tanker.</p>
+<p>Set if low fuel threshold is reached, flight tries to refuel at the nearest tanker.</p>
 
 <div id= "#Functions##SetFuelLowRefuel" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -14420,6 +14461,28 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(FLIGHTGROUP).Stop" ><strong>FLIGHTGROUP:Stop()</strong></a></h2>
+</div>
+    
+<p>Triggers the FSM event "Stop".</p>
+
+    
+<p>Stops the FLIGHTGROUP and all its event handlers.</p>
+
+<div id= "#Functions##Stop" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>FLIGHTGROUP</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(FLIGHTGROUP)._CheckElementSpawned" ><strong>FLIGHTGROUP:_CheckElementSpawned(Element)</strong></a></h2>
 </div>
     
@@ -14513,7 +14576,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP)._CheckStuck" ><strong>FLIGHTGROUP:_CheckStuck(Despawn)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP)._CheckStuck" ><strong>FLIGHTGROUP:_CheckStuck()</strong></a></h2>
 </div>
     
 <p>Check if group got stuck.</p>
@@ -14528,20 +14591,6 @@ Here we only check if stuck whilst taxiing.</p>
    <div class="w3-margin-left">
 <p>FLIGHTGROUP</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #boolean
-            <strong><strong>Despawn</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>If <code>true</code>, despawn group if stuck.</p>
-
-          </div>
-        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -14564,7 +14613,7 @@ Here we only check if stuck whilst taxiing.</p>
 <h2><a id="#(FLIGHTGROUP)._ClearedToLand" ><strong>FLIGHTGROUP._ClearedToLand(group, flightgroup)</strong></a></h2>
 </div>
     
-<p>Function called when flight has reached the holding point.</p>
+<p>Function called when flight was cleared to land.</p>
 
 <div id= "#Functions##_ClearedToLand" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -14610,7 +14659,7 @@ Here we only check if stuck whilst taxiing.</p>
 <h2><a id="#(FLIGHTGROUP)._CreateMenuAtcHelp" ><strong>FLIGHTGROUP:_CreateMenuAtcHelp(rootmenu)</strong></a></h2>
 </div>
     
-<p>Create player menu.</p>
+<p>Create ATC help menu.</p>
 
 <div id= "#Functions##_CreateMenuAtcHelp" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -14732,6 +14781,50 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(FLIGHTGROUP)._GetAirbaseFromWaypoint" ><strong>FLIGHTGROUP:_GetAirbaseFromWaypoint(wp)</strong></a></h2>
+</div>
+    
+<p>Get the airbase of a takeoff or landing waypoint.</p>
+
+<div id= "#Functions##_GetAirbaseFromWaypoint" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>FLIGHTGROUP</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>wp</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Waypoint of the mission editor.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="Wrapper.Airbase.html##(AIRBASE)">Wrapper.Airbase#AIRBASE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Airbase, helipad or ship or <code>nil</code>.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(FLIGHTGROUP)._GetAttribute" ><strong>FLIGHTGROUP:_GetAttribute()</strong></a></h2>
 </div>
     
@@ -14746,7 +14839,7 @@ Here we only check if stuck whilst taxiing.</p>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
-        <p>#string:</p>
+        <p><a href="Wrapper.Group.html##(GROUP.Attribute)">Wrapper.Group#GROUP.Attribute</a>:</p>
       </div>
       <div class="w3-half">
         
@@ -15025,7 +15118,7 @@ Here we only check if stuck whilst taxiing.</p>
 <h2><a id="#(FLIGHTGROUP)._GetTerminal" ><strong>FLIGHTGROUP:_GetTerminal(_attribute, _category)</strong></a></h2>
 </div>
     
-<p> Get the proper terminal type based on generalized attribute of the group.</p>
+<p>Get the proper terminal type based on generalized attribute of the group.</p>
 
 <div id= "#Functions##_GetTerminal" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -15037,13 +15130,13 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="##(FLIGHTGROUP.Attribute)">#FLIGHTGROUP.Attribute</a>
+                <a href="Wrapper.Group.html##(GROUP.Attribute)">Wrapper.Group#GROUP.Attribute</a>
             <strong><strong>_attribute</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>Generlized attibute of unit.</p>
+<p>Generalized attribute of the group.</p>
 
           </div>
         </div>
@@ -15271,7 +15364,7 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP)._LandAtAirbase" ><strong>FLIGHTGROUP:_LandAtAirbase(airbase, (, (, (, SpeedTo, SpeedHold, SpeedLand)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP)._LandAtAirbase" ><strong>FLIGHTGROUP:_LandAtAirbase(airbase, SpeedTo, SpeedHold, SpeedLand)</strong></a></h2>
 </div>
     
 <p>Land at an airbase.</p>
@@ -15300,69 +15393,39 @@ Here we only check if stuck whilst taxiing.</p>
           <div class="w3-half">
             <p>
                 #number
-            <strong><strong>(</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>ptional) SpeedTo Speed used for travelling from current position to holding point in knots. Defaults to speedCruise.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>(</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>ptional) SpeedHold Holding speed in knots. Defaults to 250kts.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                #number
-            <strong><strong>(</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              
-<p>ptional) SpeedLand Landing speed in knots. Default 170 kts.</p>
-
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
             <strong><strong>SpeedTo</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Speed used for travelling from current position to holding point in knots. Default is cruise speed.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>SpeedHold</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Holding speed in knots. Default 250 kts for airplanes and 80 kts for helos.</p>
+
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
+                #number
             <strong><strong>SpeedLand</strong></strong>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>(Optional) Landing speed in knots. Default 170 kts for airplanes and 40 kts for helos.</p>
+
           </div>
         </div>
 </div>
@@ -15670,7 +15733,7 @@ Here we only check if stuck whilst taxiing.</p>
 <h2><a id="#(FLIGHTGROUP)._UpdateMenu" ><strong>FLIGHTGROUP:_UpdateMenu(delay)</strong></a></h2>
 </div>
     
-<p> Update menu.</p>
+<p>Update menu.</p>
 
 <div id= "#Functions##_UpdateMenu" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -15688,7 +15751,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds.</p>
+<p>(Optional) Delay in seconds.</p>
 
           </div>
         </div>
@@ -15857,7 +15920,7 @@ Here we only check if stuck whilst taxiing.</p>
 <h2><a id="#(FLIGHTGROUP).onafterCruise" ><strong>FLIGHTGROUP:onafterCruise(From, Event, To)</strong></a></h2>
 </div>
     
-<p>On after "Cruising" event.</p>
+<p>On after "Cruise" event.</p>
 
 <div id= "#Functions##onafterCruise" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -15972,7 +16035,7 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).onafterDisengage" ><strong>FLIGHTGROUP:onafterDisengage(From, Event, To, TargetUnitSet)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).onafterDisengage" ><strong>FLIGHTGROUP:onafterDisengage(From, Event, To)</strong></a></h2>
 </div>
     
 <p>On after "Disengage" event.</p>
@@ -16021,17 +16084,6 @@ Here we only check if stuck whilst taxiing.</p>
               
 <p>To state.</p>
 
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-                <a href="Core.Set.html##(SET_UNIT)">Core.Set#SET_UNIT</a>
-            <strong><strong>TargetUnitSet</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
           </div>
         </div>
 </div>
@@ -17079,7 +17131,7 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).onafterLandAt" ><strong>FLIGHTGROUP:onafterLandAt(From, Event, To, (, Duration, Coordinate)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).onafterLandAt" ><strong>FLIGHTGROUP:onafterLandAt(From, Event, To, Coordinate, Duration)</strong></a></h2>
 </div>
     
 <p>On after "LandAt" event.</p>
@@ -17137,12 +17189,12 @@ Here we only check if stuck whilst taxiing.</p>
           <div class="w3-half">
             <p>
                 <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
-            <strong><strong>(</strong></strong>
+            <strong><strong>Coordinate</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>ptional) Coordinate The coordinate where to land. Default is current position.</p>
+<p>(Optional) The coordinate where to land. Default is current position.</p>
 
           </div>
         </div>
@@ -17157,16 +17209,6 @@ Here we only check if stuck whilst taxiing.</p>
               
 <p>(Optional) The duration in seconds to remain on ground. Default <code>nil</code> = forever.</p>
 
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>Coordinate</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
           </div>
         </div>
 </div>
@@ -17695,7 +17737,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Speed used for traveling from current position to holding point in knots. Default 75% of max speed.</p>
+<p>(Optional) Speed used for traveling from current position to holding point in knots. Default is cruise speed.</p>
 
           </div>
         </div>
@@ -17708,7 +17750,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Holding speed in knots. Default 250 kts.</p>
+<p>(Optional) Holding speed in knots. Default 250 kts for airplanes and 80 kts for helos.</p>
 
           </div>
         </div>
@@ -17721,7 +17763,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Landing speed in knots. Default 170 kts.</p>
+<p>(Optional) Landing speed in knots. Default 170 kts for airplanes and 40 kts for helos.</p>
 
           </div>
         </div>
@@ -17983,7 +18025,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>The airbase the flight landed.</p>
+<p>The airbase the flight took off from.</p>
 
           </div>
         </div>
@@ -18127,7 +18169,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Waypoint  Max waypoint index to be included in the route. Default is the final waypoint.</p>
+<p>(Optional) Max waypoint index to be included in the route. Default is the final waypoint.</p>
 
           </div>
         </div>
@@ -18212,7 +18254,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Altitude in feet. Default 10,000 ft for airplanes and 1,000 feet for helos.</p>
+<p>(Optional) Altitude in feet. Default is the cruise altitude, i.e. 10,000 ft for airplanes and 1,500 feet for helos if not changed.</p>
 
           </div>
         </div>
@@ -18237,7 +18279,7 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).onbeforeLandAt" ><strong>FLIGHTGROUP:onbeforeLandAt(From, Event, To, (, Duration, Coordinate)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).onbeforeLandAt" ><strong>FLIGHTGROUP:onbeforeLandAt(From, Event, To, Coordinate, Duration)</strong></a></h2>
 </div>
     
 <p>On before "LandAt" event.</p>
@@ -18295,12 +18337,12 @@ Here we only check if stuck whilst taxiing.</p>
           <div class="w3-half">
             <p>
                 <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
-            <strong><strong>(</strong></strong>
+            <strong><strong>Coordinate</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>ptional) Coordinate The coordinate where to land. Default is current position.</p>
+<p>(Optional) The coordinate where to land. Default is current position.</p>
 
           </div>
         </div>
@@ -18313,18 +18355,8 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) The duration in seconds to remain on ground. Default 600 sec (10 min).</p>
+<p>(Optional) The duration in seconds to remain on ground. Default <code>nil</code> = forever.</p>
 
-          </div>
-        </div>
-        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
-          <div class="w3-half">
-            <p>
-            <strong><strong>Coordinate</strong></strong>
-            </p>
-          </div>
-          <div class="w3-half">
-              <p></p>
           </div>
         </div>
 </div>
@@ -18407,7 +18439,7 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(FLIGHTGROUP).onbeforeRTB" ><strong>FLIGHTGROUP:onbeforeRTB(From, Event, To, airbase, SpeedTo, SpeedHold)</strong></a></h2>
+<h2><a id="#(FLIGHTGROUP).onbeforeRTB" ><strong>FLIGHTGROUP:onbeforeRTB(From, Event, To, airbase, SpeedTo, SpeedHold, SpeedLand)</strong></a></h2>
 </div>
     
 <p>On before "RTB" event.</p>
@@ -18480,7 +18512,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>Speed used for travelling from current position to holding point in knots.</p>
+<p>(Optional) Speed used for travelling from current position to holding point in knots.</p>
 
           </div>
         </div>
@@ -18493,7 +18525,20 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>Holding speed in knots.</p>
+<p>(Optional) Holding speed in knots.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>SpeedLand</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Landing speed in knots.</p>
 
           </div>
         </div>
@@ -18581,7 +18626,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>Optional)  Waypoint  Max waypoint index to be included in the route. Default is the final waypoint.</p>
+<p>(Optional) Max waypoint index to be included in the route. Default is the final waypoint.</p>
 
           </div>
         </div>
@@ -18592,7 +18637,7 @@ Here we only check if stuck whilst taxiing.</p>
       </div>
       <div class="w3-half">
         
-<p>Transision allowed?</p>
+<p>Transition allowed?</p>
 
       </div>
     </div>
@@ -18677,7 +18722,7 @@ Here we only check if stuck whilst taxiing.</p>
           </div>
           <div class="w3-half">
               
-<p>(Optional) Altitude in feet. Default 10,000 ft for airplanes and 1,000 feet for helos.</p>
+<p>(Optional) Altitude in feet. Default is the cruise altitude, i.e. 10,000 ft for airplanes and 1,500 feet for helos if not changed.</p>
 
           </div>
         </div>
@@ -18837,20 +18882,6 @@ Here we only check if stuck whilst taxiing.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(FLIGHTGROUP).Twaiting" ><strong>FLIGHTGROUP.Twaiting</strong></a>
-    
-
-
-    
-<p> Set time stamp.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #string
 <a id="#(FLIGHTGROUP).actype" ><strong>FLIGHTGROUP.actype</strong></a>
     
@@ -18924,20 +18955,6 @@ Here we only check if stuck whilst taxiing.</p>
 
     
 <p> Set current airbase.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(FLIGHTGROUP).dTwait" ><strong>FLIGHTGROUP.dTwait</strong></a>
-    
-
-
-    
-<p> Max waiting time in seconds.</p>
 
 </div>
 
@@ -19099,7 +19116,6 @@ Here we only check if stuck whilst taxiing.</p>
     
 <p>Time [s] flight is holding before going on final. Set to nil for indefinitely.</p>
 
-
 </div>
 
 </div>   
@@ -19160,20 +19176,6 @@ Here we only check if stuck whilst taxiing.</p>
 <a id="#(FLIGHTGROUP).isHoldingAtHoldingPoint" ><strong>FLIGHTGROUP.isHoldingAtHoldingPoint</strong></a>
     
 
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(FLIGHTGROUP).isLateActivated" ><strong>FLIGHTGROUP.isLateActivated</strong></a>
-    
-
-
-    
-<p> No late activation.</p>
 
 </div>
 
@@ -19378,17 +19380,6 @@ Here we only check if stuck whilst taxiing.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(FLIGHTGROUP).stuckTimestamp" ><strong>FLIGHTGROUP.stuckTimestamp</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
 <a id="#(FLIGHTGROUP).stuckVec3" ><strong>FLIGHTGROUP.stuckVec3</strong></a>
     
 
@@ -19467,6 +19458,18 @@ Here we only check if stuck whilst taxiing.</p>
 <a id="#(FLIGHTGROUP).version" ><strong>FLIGHTGROUP.version</strong></a>
     
 <p>FLIGHTGROUP class version.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FLIGHTGROUP).waitOrdered" ><strong>FLIGHTGROUP.waitOrdered</strong></a>
+    
+<p>If <code>true</code>, flight was ordered to wait for a certain duration.</p>
+
 
 </div>
 
@@ -39905,20 +39908,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(FLIGHTGROUP).Twaiting" ><strong>FLIGHTGROUP.Twaiting</strong></a>
-    
-
-
-    
-<p> Set time stamp.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #string
 <a id="#(FLIGHTGROUP).actype" ><strong>FLIGHTGROUP.actype</strong></a>
     
@@ -39992,20 +39981,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 
     
 <p> Set current airbase.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(FLIGHTGROUP).dTwait" ><strong>FLIGHTGROUP.dTwait</strong></a>
-    
-
-
-    
-<p> Max waiting time in seconds.</p>
 
 </div>
 
@@ -40167,7 +40142,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
     
 <p>Time [s] flight is holding before going on final. Set to nil for indefinitely.</p>
 
-
 </div>
 
 </div>   
@@ -40228,20 +40202,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <a id="#(FLIGHTGROUP).isHoldingAtHoldingPoint" ><strong>FLIGHTGROUP.isHoldingAtHoldingPoint</strong></a>
     
 
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(FLIGHTGROUP).isLateActivated" ><strong>FLIGHTGROUP.isLateActivated</strong></a>
-    
-
-
-    
-<p> No late activation.</p>
 
 </div>
 
@@ -40446,17 +40406,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(FLIGHTGROUP).stuckTimestamp" ><strong>FLIGHTGROUP.stuckTimestamp</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
 <a id="#(FLIGHTGROUP).stuckVec3" ><strong>FLIGHTGROUP.stuckVec3</strong></a>
     
 
@@ -40535,6 +40484,18 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <a id="#(FLIGHTGROUP).version" ><strong>FLIGHTGROUP.version</strong></a>
     
 <p>FLIGHTGROUP class version.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FLIGHTGROUP).waitOrdered" ><strong>FLIGHTGROUP.waitOrdered</strong></a>
+    
+<p>If <code>true</code>, flight was ordered to wait for a certain duration.</p>
+
 
 </div>
 
@@ -42430,20 +42391,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(FLIGHTGROUP).Twaiting" ><strong>FLIGHTGROUP.Twaiting</strong></a>
-    
-
-
-    
-<p> Set time stamp.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #string
 <a id="#(FLIGHTGROUP).actype" ><strong>FLIGHTGROUP.actype</strong></a>
     
@@ -42517,20 +42464,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 
     
 <p> Set current airbase.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
-<a id="#(FLIGHTGROUP).dTwait" ><strong>FLIGHTGROUP.dTwait</strong></a>
-    
-
-
-    
-<p> Max waiting time in seconds.</p>
 
 </div>
 
@@ -42692,7 +42625,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
     
 <p>Time [s] flight is holding before going on final. Set to nil for indefinitely.</p>
 
-
 </div>
 
 </div>   
@@ -42753,20 +42685,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <a id="#(FLIGHTGROUP).isHoldingAtHoldingPoint" ><strong>FLIGHTGROUP.isHoldingAtHoldingPoint</strong></a>
     
 
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #boolean
-<a id="#(FLIGHTGROUP).isLateActivated" ><strong>FLIGHTGROUP.isLateActivated</strong></a>
-    
-
-
-    
-<p> No late activation.</p>
 
 </div>
 
@@ -42971,17 +42889,6 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(FLIGHTGROUP).stuckTimestamp" ><strong>FLIGHTGROUP.stuckTimestamp</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    
 <a id="#(FLIGHTGROUP).stuckVec3" ><strong>FLIGHTGROUP.stuckVec3</strong></a>
     
 
@@ -43060,6 +42967,18 @@ Before, enroute tasks were inserted into the passed combo task (e.g. the mission
 <a id="#(FLIGHTGROUP).version" ><strong>FLIGHTGROUP.version</strong></a>
     
 <p>FLIGHTGROUP class version.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(FLIGHTGROUP).waitOrdered" ><strong>FLIGHTGROUP.waitOrdered</strong></a>
+    
+<p>If <code>true</code>, flight was ordered to wait for a certain duration.</p>
+
 
 </div>
 
@@ -47249,7 +47168,7 @@ the limit or plain text exceeds it.</p>
     #boolean
 <a id="#(FLIGHTGROUP.PlayerData).myvoice" ><strong>FLIGHTGROUP.PlayerData.myvoice</strong></a>
     
-
+<p>Transmit the player's radio messages.</p>
 
 </div>
 
