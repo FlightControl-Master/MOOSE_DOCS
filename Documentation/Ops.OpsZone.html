@@ -1553,6 +1553,54 @@
 
     
 
+<h1>Capture Conditions</h1>
+
+<p>By default, a zone is captured once no units of the owner are left inside and at least one unit of another coalition is present.
+The following functions define what is necessary to capture the zone. All of them have to be fulfilled:</p>
+
+<ul>
+    <li><a href="##(OPSZONE).SetCaptureNunits">OPSZONE.SetCaptureNunits</a>: Number of units in the zone.</li>
+    <li><a href="##(OPSZONE).SetCaptureThreatlevel">OPSZONE.SetCaptureThreatlevel</a>: Total threat level of the units in the zone.</li>
+    <li><a href="##(OPSZONE).SetCaptureTime">OPSZONE.SetCaptureTime</a>: Time the other conditions have to be fulfilled without interruption.</li>
+    <li><a href="##(OPSZONE).SetCaptureGroups">OPSZONE.SetCaptureGroups</a>: At least one of these groups must be in the zone.</li>
+    <li><a href="##(OPSZONE).SetCaptureStatics">OPSZONE.SetCaptureStatics</a>: At least one of these statics must be in the zone.</li>
+    <li><a href="##(OPSZONE).SetCaptureFunction">OPSZONE.SetCaptureFunction</a>: Your own function must return <code>true</code>.</li>
+</ul>
+
+<p>These conditions do not apply to zones of airbases, because DCS decides who owns an airbase.</p>
+
+<h2>Groups</h2>
+
+<p>After the zone is cleared, blue has to bring in a group with "Engineers" in its name. Red can capture the zone without one.</p>
+
+<pre><code>local opszone=OPSZONE:New(ZONE:FindByName("Alpha"), coalition.side.RED)
+opszone:SetCaptureGroups("Engineers", coalition.side.BLUE)
+opszone:Start()
+</code></pre>
+
+<h2>Statics</h2>
+
+<p>Both sides have to build an outpost, <em>i.e.</em> a static object with "Outpost" in its name.</p>
+
+<pre><code>opszone:SetCaptureStatics("Outpost")
+</code></pre>
+
+<p>Note that by default a static object counts like a unit, so it also holds the zone for its owner until it is destroyed. If you do not want this, use</p>
+
+<pre><code>opszone:SetObjectCategories(Object.Category.UNIT)
+</code></pre>
+
+<h2>Own Function</h2>
+
+<p>The function gets the OPSZONE and the coalition that is about to capture it. It is called at each status update while all other conditions are fulfilled.</p>
+
+<pre><code>-- The zone "Bravo" can only be captured by the owner of the zone "Alpha".
+local function NeedAlpha(OpsZone, Coalition)
+  return OPSZONE:FindByName("Alpha"):GetOwner()==Coalition
+end
+
+opszone:SetCaptureFunction(NeedAlpha)
+</code></pre>
 
 
 </div>
@@ -1860,9 +1908,27 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureFunction">OPSZONE:SetCaptureFunction(Function, ...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set a function that decides if the zone can be captured.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureGroups">OPSZONE:SetCaptureGroups(Groups, Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set groups, of which at least one must be inside the zone to capture it.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureNunits">OPSZONE:SetCaptureNunits(Nunits)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set how many units must be present in a zone to capture it.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureStatics">OPSZONE:SetCaptureStatics(Statics, Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set static objects, of which at least one must be inside the zone to capture it.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2028,6 +2094,12 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._CheckCaptureConditions">OPSZONE:_CheckCaptureConditions(Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check if the groups, statics and the user function allow a coalition to capture the zone.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._CleanMissionTable">OPSZONE:_CleanMissionTable()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Clean mission table from missions that are over.</p>
@@ -2055,6 +2127,12 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._GetZoneColor">OPSZONE:_GetZoneColor()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Get RGB color of zone depending on current owner.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._SetCaptureSet">OPSZONE:_SetCaptureSet(Sets, Objects, SetClass, Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set the group or static set of a capture condition.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2121,6 +2199,36 @@
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).airbaseName">OPSZONE.airbaseName</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Name of the airbase that is monitored.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureCoalition">OPSZONE.captureCoalition</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Coalition that is currently capturing the zone, i.e. for which the capture time is running.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureFunc">OPSZONE.captureFunc</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>User function that has to return <code>true</code> so that the zone can be captured.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureFuncArgs">OPSZONE.captureFuncArgs</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Arguments passed to the user function.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureGroups">OPSZONE.captureGroups</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Sets of groups (<code>Core.Set#SET_GROUP</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureStatics">OPSZONE.captureStatics</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Sets of statics (<code>Core.Set#SET_STATIC</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3599,6 +3707,61 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(OPSZONE).airbaseName" ><strong>OPSZONE.airbaseName</strong></a>
     
 <p>Name of the airbase that is monitored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(OPSZONE).captureCoalition" ><strong>OPSZONE.captureCoalition</strong></a>
+    
+<p>Coalition that is currently capturing the zone, i.e. for which the capture time is running.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #function
+<a id="#(OPSZONE).captureFunc" ><strong>OPSZONE.captureFunc</strong></a>
+    
+<p>User function that has to return <code>true</code> so that the zone can be captured.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureFuncArgs" ><strong>OPSZONE.captureFuncArgs</strong></a>
+    
+<p>Arguments passed to the user function.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureGroups" ><strong>OPSZONE.captureGroups</strong></a>
+    
+<p>Sets of groups (<code>Core.Set#SET_GROUP</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
+    
+<p>Sets of statics (<code>Core.Set#SET_STATIC</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
 
 </div>
 
@@ -5291,6 +5454,138 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(OPSZONE).SetCaptureFunction" ><strong>OPSZONE:SetCaptureFunction(Function, ...)</strong></a></h2>
+</div>
+    
+<p>Set a function that decides if the zone can be captured.</p>
+
+    
+<p>It is called at each status update while all other capture conditions are fulfilled.
+The zone is not captured as long as the function does not return <code>true</code>.</p>
+
+<div id= "#Functions##SetCaptureFunction" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #function
+            <strong><strong>Function</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The function with arguments <code>(OpsZone, Coalition, ...)</code>, where Coalition is the one that is about to capture the zone. Use <code>nil</code> to remove the condition.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Further arguments passed to the function.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(OPSZONE)">#OPSZONE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>-- The zone can only be captured if the user flag "Fuel" is set to the number of the coalition.
+myopszone:SetCaptureFunction(function(OpsZone, Coalition) return USERFLAG:New("Fuel"):Get()==Coalition end)</code></pre>
+
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(OPSZONE).SetCaptureGroups" ><strong>OPSZONE:SetCaptureGroups(Groups, Coalition)</strong></a></h2>
+</div>
+    
+<p>Set groups, of which at least one must be inside the zone to capture it.</p>
+
+    
+<p>The group has to be alive and belong to the coalition that captures the zone.
+All other capture conditions still apply.</p>
+
+<div id= "#Functions##SetCaptureGroups" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Set.html##(SET_GROUP)">Core.Set#SET_GROUP</a>
+            <strong><strong>Groups</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Set of groups. Can also be a <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>, or a #string or #table of strings, which have to be contained in the group names. Use <code>nil</code> to remove the condition.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Coalition this condition applies to. Default is all coalitions.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(OPSZONE)">#OPSZONE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>-- Blue needs a group with "Engineers" in its name.
+myopszone:SetCaptureGroups("Engineers", coalition.side.BLUE)
+-- If you have many zones, it is better that they share one set.
+local engineers=SET_GROUP:New():FilterPrefixes("Engineers"):FilterStart()
+myopszone:SetCaptureGroups(engineers)</code></pre>
+
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(OPSZONE).SetCaptureNunits" ><strong>OPSZONE:SetCaptureNunits(Nunits)</strong></a></h2>
 </div>
     
@@ -5330,6 +5625,71 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(OPSZONE).SetCaptureStatics" ><strong>OPSZONE:SetCaptureStatics(Statics, Coalition)</strong></a></h2>
+</div>
+    
+<p>Set static objects, of which at least one must be inside the zone to capture it.</p>
+
+    
+<p>The static has to exist and belong to the coalition that captures the zone.
+All other capture conditions still apply.</p>
+
+<div id= "#Functions##SetCaptureStatics" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Set.html##(SET_STATIC)">Core.Set#SET_STATIC</a>
+            <strong><strong>Statics</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Set of statics. Can also be a <a href="Wrapper.Static.html##(STATIC)">Wrapper.Static#STATIC</a>, or a #string or #table of strings, which have to be contained in the names of the statics. Use <code>nil</code> to remove the condition.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Coalition this condition applies to. Default is all coalitions.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(OPSZONE)">#OPSZONE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>-- Both sides need a static with "Outpost" in its name.
+myopszone:SetCaptureStatics("Outpost")</code></pre>
+
 </div>
 
 </div>
@@ -6010,6 +6370,50 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(OPSZONE)._CheckCaptureConditions" ><strong>OPSZONE:_CheckCaptureConditions(Coalition)</strong></a></h2>
+</div>
+    
+<p>Check if the groups, statics and the user function allow a coalition to capture the zone.</p>
+
+<div id= "#Functions##_CheckCaptureConditions" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coalition that is about to capture the zone.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If <code>true</code>, the zone can be captured.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(OPSZONE)._CleanMissionTable" ><strong>OPSZONE:_CleanMissionTable()</strong></a></h2>
 </div>
     
@@ -6187,6 +6591,89 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
       <div class="w3-half">
         
 <p>RGB color.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(OPSZONE)._SetCaptureSet" ><strong>OPSZONE:_SetCaptureSet(Sets, Objects, SetClass, Coalition)</strong></a></h2>
+</div>
+    
+<p>Set the group or static set of a capture condition.</p>
+
+<div id= "#Functions##_SetCaptureSet" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Sets</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Current sets. Key is the coalition.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>Objects</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Set, group, static, or string(s) that have to be contained in the name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a>
+            <strong><strong>SetClass</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Class of the set, <em>i.e.</em> SET_GROUP or SET_STATIC.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coalition or <code>nil</code> for all coalitions.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Updated sets.</p>
 
       </div>
     </div>
@@ -7416,6 +7903,61 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
 <a id="#(OPSZONE).airbaseName" ><strong>OPSZONE.airbaseName</strong></a>
     
 <p>Name of the airbase that is monitored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(OPSZONE).captureCoalition" ><strong>OPSZONE.captureCoalition</strong></a>
+    
+<p>Coalition that is currently capturing the zone, i.e. for which the capture time is running.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #function
+<a id="#(OPSZONE).captureFunc" ><strong>OPSZONE.captureFunc</strong></a>
+    
+<p>User function that has to return <code>true</code> so that the zone can be captured.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureFuncArgs" ><strong>OPSZONE.captureFuncArgs</strong></a>
+    
+<p>Arguments passed to the user function.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureGroups" ><strong>OPSZONE.captureGroups</strong></a>
+    
+<p>Sets of groups (<code>Core.Set#SET_GROUP</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
+    
+<p>Sets of statics (<code>Core.Set#SET_STATIC</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
 
 </div>
 
@@ -9648,6 +10190,61 @@ myopszone = OPSZONE:New(ZONE_AIRBASE:New("Batumi",6000),coalition.side.BLUE) -- 
 <a id="#(OPSZONE).airbaseName" ><strong>OPSZONE.airbaseName</strong></a>
     
 <p>Name of the airbase that is monitored.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(OPSZONE).captureCoalition" ><strong>OPSZONE.captureCoalition</strong></a>
+    
+<p>Coalition that is currently capturing the zone, i.e. for which the capture time is running.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #function
+<a id="#(OPSZONE).captureFunc" ><strong>OPSZONE.captureFunc</strong></a>
+    
+<p>User function that has to return <code>true</code> so that the zone can be captured.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureFuncArgs" ><strong>OPSZONE.captureFuncArgs</strong></a>
+    
+<p>Arguments passed to the user function.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureGroups" ><strong>OPSZONE.captureGroups</strong></a>
+    
+<p>Sets of groups (<code>Core.Set#SET_GROUP</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
+    
+<p>Sets of statics (<code>Core.Set#SET_STATIC</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
 
 </div>
 
