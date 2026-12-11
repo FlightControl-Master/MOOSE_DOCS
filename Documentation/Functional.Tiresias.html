@@ -1581,6 +1581,7 @@
     <code>HeloSwitchRange</code> (10 NM) of a helicopter or <code>PlaneSwitchRange</code> (25 NM) of an airplane are made visible and their AI is switched on.</li>
     <li>Groups that are no longer near any flight are switched off again in the next cycle. Groups that stay near a flight stay on
     (they are not toggled every cycle, so they keep their tasks).</li>
+    <li>Groups spawned later are set up 2 seconds after they were spawned, so there is time to create an OpsGroup for them.</li>
     <li>Groups spawned near a flight start switched off and come on with the next status cycle (up to <code>Interval</code> seconds).</li>
     <li>Mixed groups with SAM and AAA units (e.g. SA-6 with Shilka escort) are handled as SAM (invisible only, AI stays on).</li>
     <li>Stopping TIRESIAS restores all managed groups (visible, AI on, full AAA engagement range).</li>
@@ -1693,12 +1694,6 @@
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).OpsGroupSet">TIRESIAS.OpsGroupSet</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>OpsGroups, added to the exceptions automatically.</p>
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS).PlaneSwitchRange">TIRESIAS.PlaneSwitchRange</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -1747,6 +1742,18 @@
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._CheckOpsGroup">TIRESIAS:_CheckOpsGroup(Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Add the group to the exceptions, if there is an OpsGroup for it.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._CheckOpsGroups">TIRESIAS:_CheckOpsGroups()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Add all ground OpsGroups to the exceptions.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._EventHandler">TIRESIAS:_EventHandler(EventData)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Event handler function</p>
@@ -1781,6 +1788,12 @@
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[INTERNAL] Init Groups: initialize new ground groups (switched off) and switch off managed groups that are no longer near any flight,
 i.e.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(TIRESIAS)._InitNewGroup">TIRESIAS:_InitNewGroup(Group, Type)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[INTERNAL] Initialize a group that was spawned after the start.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3028,17 +3041,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
-<a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
-    
-<p>OpsGroups, added to the exceptions automatically.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #number
 <a id="#(TIRESIAS).PlaneSwitchRange" ><strong>TIRESIAS.PlaneSwitchRange</strong></a>
     
@@ -3381,6 +3383,78 @@ and switching `SwitchAAA` from false to true later only takes effect after they 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._CheckOpsGroup" ><strong>TIRESIAS:_CheckOpsGroup(Group)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Add the group to the exceptions, if there is an OpsGroup for it.</p>
+
+<div id= "#Functions##_CheckOpsGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If <code>true</code>, the group is an OpsGroup.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._CheckOpsGroups" ><strong>TIRESIAS:_CheckOpsGroups()</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Add all ground OpsGroups to the exceptions.</p>
+
+<div id= "#Functions##_CheckOpsGroups" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(TIRESIAS)">#TIRESIAS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(TIRESIAS)._EventHandler" ><strong>TIRESIAS:_EventHandler(EventData)</strong></a></h2>
 </div>
     
@@ -3609,6 +3683,61 @@ i.e.</p>
    <div class="w3-margin-left">
 <p>TIRESIAS</p>
 </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(TIRESIAS)">#TIRESIAS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(TIRESIAS)._InitNewGroup" ><strong>TIRESIAS:_InitNewGroup(Group, Type)</strong></a></h2>
+</div>
+    
+<p>[INTERNAL] Initialize a group that was spawned after the start.</p>
+
+<div id= "#Functions##_InitNewGroup" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>TIRESIAS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Type</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>"Vehicle", "AAA" or "SAM".</p>
+
+          </div>
+        </div>
     <h2><strong>Return value:</strong></h2>
     <div class="w3-row w3-border-bottom w3-margin-left">
       <div class="w3-half">
@@ -4304,17 +4433,6 @@ Groups without TIRESIAS data or exceptions are not touched.</p>
 <a id="#(TIRESIAS).Interval" ><strong>TIRESIAS.Interval</strong></a>
     
 <p>Status interval in seconds.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
-<a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
-    
-<p>OpsGroups, added to the exceptions automatically.</p>
 
 </div>
 
@@ -6269,17 +6387,6 @@ Groups without TIRESIAS data or exceptions are not touched.</p>
 <a id="#(TIRESIAS).Interval" ><strong>TIRESIAS.Interval</strong></a>
     
 <p>Status interval in seconds.</p>
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    <a href="Core.Set.html##(SET_OPSGROUP)">Core.Set#SET_OPSGROUP</a>
-<a id="#(TIRESIAS).OpsGroupSet" ><strong>TIRESIAS.OpsGroupSet</strong></a>
-    
-<p>OpsGroups, added to the exceptions automatically.</p>
 
 </div>
 
