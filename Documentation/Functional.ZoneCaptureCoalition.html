@@ -1580,8 +1580,8 @@ Otherwise no monitoring will be active and the zone will stay in the current sta
 
 <ul>
     <li>Create a <a href="Core.Zone.html">Core.Zone</a> object from one of the ZONE_ classes. <br/>
-    The functional ZONE_ classses are those derived from a ZONE_RADIUS.
-    In order to use a ZONE_POLYGON, hand over the <strong>GROUP name</strong> of a late activated group forming a polygon with it's waypoints.</li>
+    Circular zones and polygon zones, e.g. quad zones of the mission editor, can be used. The capture zone is a copy and does not move with the given zone.
+    Alternatively, hand over the <strong>GROUP name</strong> of a late activated group forming a polygon with its waypoints.</li>
     <li>Set the state of the zone. Most of the time, Guarded would be the initial state.</li>
     <li>Start the zone capturing <strong>monitoring process</strong>. <br/>
     This will check the presence of friendly and/or enemy units within the zone and will transition the state of the zone when the tactical situation changed.
@@ -1640,7 +1640,8 @@ So use the <code>local</code> keyword in lua with thought! Most of the time, you
 <h2>2.2 ZONE_CAPTURE_COALITION Events</h2>
 
 <ul>
-    <li><strong>Capture</strong>: The Zone has been captured by an other coalition.</li>
+    <li><strong>Capture</strong>: The Zone has been captured by an other coalition. Note that <a href="##(ZONE_CAPTURE_COALITION).OnAfterCapture">ZONE_CAPTURE_COALITION.OnAfterCapture</a>() is called before the owner changes.
+    Use <a href="##(ZONE_CAPTURE_COALITION).OnEnterCaptured">ZONE_CAPTURE_COALITION.OnEnterCaptured</a>() if you need the new owner.</li>
     <li><strong>Attack</strong>: The Zone is currently intruded by an other coalition. There are units of the owning coalition and an other coalition in the Zone.</li>
     <li><strong>Guard</strong>: The Zone is guarded by the owning coalition. There is no other unit of an other coalition in the Zone.</li>
     <li><strong>Empty</strong>: The Zone is empty. There is not valid unit in the Zone.</li>
@@ -1762,6 +1763,11 @@ Within the mission, a trigger zone is created with the name <strong>CaptureZone<
 Do accomodate this, it is very simple, as explained above.
 We use <strong>Event Handlers</strong> to tailor the logic.</p>
 
+<p>The smoke of the zone is off by default. We switch it on, so the colors set below are shown.</p>
+
+<pre><code> ZoneCaptureCoalition:SetSmokeZone( true )
+</code></pre>
+
 <p>Here we place an Event Handler at the Guarded event. So when the <strong>Guarded</strong> event is triggered, then this method is called!
 With the variables <strong>From</strong>, <strong>Event</strong>, <strong>To</strong>. Each of these variables containing a string.</p>
 
@@ -1794,7 +1800,7 @@ Note the methods <code>ZoneCaptureCoalition:GetZoneName()</code>.</p>
 Next is the Event Handler when the <strong>Empty</strong> state transition is triggered.
 Now we smoke the ZoneCaptureCoalition with a green color, using <code>self:Smoke( SMOKECOLOR.Green )</code>.</p>
 
-<pre><code> -- @param Functional.Protect#ZONE_CAPTURE_COALITION self
+<pre><code> -- @param Functional.ZoneCaptureCoalition#ZONE_CAPTURE_COALITION self
  function ZoneCaptureCoalition:OnEnterEmpty()
    self:Smoke( SMOKECOLOR.Green )
    MESSAGE:New(string.format( "%s is unprotected, and can be captured!", ZoneCaptureCoalition:GetZoneName() ),15,MESSAGE.Type.Information):ToCoalition(coalition.side.BLUE)
@@ -1805,7 +1811,7 @@ Now we smoke the ZoneCaptureCoalition with a green color, using <code>self:Smoke
 <p>The next Event Handlers speak for itself.
 When the zone is Attacked, we smoke the zone white and send some messages to each coalition.     </p>
 
-<pre><code> -- @param Functional.Protect#ZONE_CAPTURE_COALITION self
+<pre><code> -- @param Functional.ZoneCaptureCoalition#ZONE_CAPTURE_COALITION self
  function ZoneCaptureCoalition:OnEnterAttacked()
    ZoneCaptureCoalition:Smoke( SMOKECOLOR.White )
    local Coalition = self:GetCoalition()
@@ -1823,7 +1829,7 @@ When the zone is Attacked, we smoke the zone white and send some messages to eac
 <p>When the zone is Captured, we send some victory or loss messages to the correct coalition.
 And we add some score.</p>
 
-<pre><code> -- @param Functional.Protect#ZONE_CAPTURE_COALITION self
+<pre><code> -- @param Functional.ZoneCaptureCoalition#ZONE_CAPTURE_COALITION self
  function ZoneCaptureCoalition:OnEnterCaptured()
    local Coalition = self:GetCoalition()
    self:E({Coalition = Coalition})
@@ -2081,6 +2087,12 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION)._RemoveMarks">ZONE_CAPTURE_COALITION:_RemoveMarks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>(Internal) Remove the marks of the zone from the F10 map.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION).__Attack">ZONE_CAPTURE_COALITION:__Attack(Delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Attack Asynchronous Trigger for ZONE_CAPTURE_COALITION</p>
@@ -2185,6 +2197,12 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION).ScanData">ZONE_CAPTURE_COALITION.ScanData</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION).SetCoalition">ZONE_CAPTURE_COALITION:SetCoalition(Coalition)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set the owning coalition of the zone.</p>
@@ -2193,13 +2211,13 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION).SetObjectCategories">ZONE_CAPTURE_COALITION:SetObjectCategories(ObjectCategories)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set the owning coalition of the zone.</p>
+<p>Set the object categories that are able to capture and hold the zone.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(ZONE_CAPTURE_COALITION).SetUnitCategories">ZONE_CAPTURE_COALITION:SetUnitCategories(UnitCategories)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Set the owning coalition of the zone.</p>
+<p>Set the unit categories that are able to capture and hold the zone.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2326,13 +2344,13 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(ZONE_CAPTURE_COALITION).ScheduleStatusZone" ><strong>ZONE_CAPTURE_COALITION.ScheduleStatusZone</strong></a>
+    #boolean
+<a id="#(ZONE_CAPTURE_COALITION).SmokeRestart" ><strong>ZONE_CAPTURE_COALITION.SmokeRestart</strong></a>
     
 
 
     
-<p> Start Status scheduler.</p>
+<p> Start() restarts the smoke updates.</p>
 
 </div>
 
@@ -2344,6 +2362,9 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
 <a id="#(ZONE_CAPTURE_COALITION).SmokeScheduler" ><strong>ZONE_CAPTURE_COALITION.SmokeScheduler</strong></a>
     
 
+
+    
+<p> Fix: without a call of Start() before, the intervals were nil and the smoke was only created once.</p>
 
 </div>
 
@@ -2660,7 +2681,7 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
       </div>
       <div class="w3-half">
         
-
+<p>self or <code>nil</code> if there is no zone.</p>
 
       </div>
     </div>
@@ -2668,8 +2689,9 @@ We start the monitoring after 5 seconds, and will repeat every 30 seconds a chec
     <pre class="example"><code>
  AttackZone = ZONE:New( "AttackZone" )
 
- ZoneCaptureCoalition = ZONE_CAPTURE_COALITION:New( AttackZone, coalition.side.RED, {UNITS ) -- Create a new ZONE_CAPTURE_COALITION object of zone AttackZone with ownership RED coalition.
+ ZoneCaptureCoalition = ZONE_CAPTURE_COALITION:New( AttackZone, coalition.side.RED, {Unit.Category.GROUND_UNIT} ) -- Create a new ZONE_CAPTURE_COALITION object of zone AttackZone with ownership RED coalition.
  ZoneCaptureCoalition:__Guard( 1 ) -- Start the Guarding of the AttackZone.
+ ZoneCaptureCoalition:Start( 5, 30 ) -- Start the monitoring.
  </code></pre>
 
 </div>
@@ -3310,7 +3332,7 @@ Therefore, the mission designer will need to use the <code>:Start()</code> metho
           </div>
           <div class="w3-half">
               
-<p>(optional) Specifies the start time interval in seconds when the zone state will be checked for the first time.</p>
+<p>(optional) Specifies the start time interval in seconds when the zone state will be checked for the first time. Default 1 sec.</p>
 
           </div>
         </div>
@@ -3323,7 +3345,7 @@ Therefore, the mission designer will need to use the <code>:Start()</code> metho
           </div>
           <div class="w3-half">
               
-<p>(optional) Specifies the repeat time interval in seconds when the zone state will be checked repeatedly.</p>
+<p>(optional) Specifies the repeat time interval in seconds when the zone state will be checked repeatedly. Default 15 sec.</p>
 
           </div>
         </div>
@@ -3344,7 +3366,7 @@ Therefore, the mission designer will need to use the <code>:Start()</code> metho
 CaptureZone = ZONE:New( "CaptureZone" )
 ZoneCaptureCoalition = ZONE_CAPTURE_COALITION:New( CaptureZone, coalition.side.RED )
 
--- This starts the monitoring process within 15 seconds, repeating every 15 seconds.
+-- This starts the monitoring process within 1 second, repeating every 15 seconds.
 ZoneCaptureCoalition:Start() 
      
 -- This starts the monitoring process immediately, but repeats every 30 seconds.
@@ -3401,14 +3423,14 @@ In this case, it is advised to stop the monitoring process, not to consume unnec
 CaptureZone = ZONE:New( "CaptureZone" )
 ZoneCaptureCoalition = ZONE_CAPTURE_COALITION:New( CaptureZone, coalition.side.RED )
 
--- This starts the monitoring process within 15 seconds, repeating every 15 seconds.
+-- This starts the monitoring process within 1 second, repeating every 15 seconds.
 ZoneCaptureCoalition:Start() 
 
 -- When the zone capturing is of no relevance anymore, stop the monitoring!
 ZoneCaptureCoalition:Stop()
 </code></pre></li>
       <li><pre class="example"><code>-- For example, one could stop the monitoring when the zone was captured!
--- @param Functional.Protect#ZONE_CAPTURE_COALITION self
+-- @param Functional.ZoneCaptureCoalition#ZONE_CAPTURE_COALITION self
 function ZoneCaptureCoalition:OnEnterCaptured()
   local Coalition = self:GetCoalition()
   self:E({Coalition = Coalition})
@@ -3427,6 +3449,25 @@ end
 </code></pre></li>
     </ul>
 
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(ZONE_CAPTURE_COALITION)._RemoveMarks" ><strong>ZONE_CAPTURE_COALITION:_RemoveMarks()</strong></a></h2>
+</div>
+    
+<p>(Internal) Remove the marks of the zone from the F10 map.</p>
+
+<div id= "#Functions##_RemoveMarks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>ZONE_CAPTURE_COALITION</p>
+</div>
 </div>
 
 </div>
@@ -3745,13 +3786,13 @@ end
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(ZONE_CAPTURE_COALITION).ScheduleStatusZone" ><strong>ZONE_CAPTURE_COALITION.ScheduleStatusZone</strong></a>
+    #boolean
+<a id="#(ZONE_CAPTURE_COALITION).SmokeRestart" ><strong>ZONE_CAPTURE_COALITION.SmokeRestart</strong></a>
     
 
 
     
-<p> Start Status scheduler.</p>
+<p> Start() restarts the smoke updates.</p>
 
 </div>
 
@@ -3763,6 +3804,9 @@ end
 <a id="#(ZONE_CAPTURE_COALITION).SmokeScheduler" ><strong>ZONE_CAPTURE_COALITION.SmokeScheduler</strong></a>
     
 
+
+    
+<p> Fix: without a call of Start() before, the intervals were nil and the smoke was only created once.</p>
 
 </div>
 
@@ -3935,7 +3979,7 @@ end
       </div>
       <div class="w3-half">
         
-
+<p>self or <code>nil</code> if there is no zone.</p>
 
       </div>
     </div>
@@ -3994,7 +4038,7 @@ end
 <h2><a id="#(ZONE_CAPTURE_COALITION).SetObjectCategories" ><strong>ZONE_CAPTURE_COALITION:SetObjectCategories(ObjectCategories)</strong></a></h2>
 </div>
     
-<p>Set the owning coalition of the zone.</p>
+<p>Set the object categories that are able to capture and hold the zone.</p>
 
 <div id= "#Functions##SetObjectCategories" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -4012,7 +4056,7 @@ end
           </div>
           <div class="w3-half">
               
-<p>(Optional) Table of unit categories. See <a href="https://wiki.hoggitworld.com/view/DCS_Class_Object">DCS Class Object</a>. Default {Object.Category.UNIT, Object.Category.STATIC}, i.e. all UNITS and STATICS.</p>
+<p>(Optional) Table of object categories. See <a href="https://wiki.hoggitworld.com/view/DCS_Class_Object">DCS Class Object</a>. Default {Object.Category.UNIT, Object.Category.STATIC}, i.e. all UNITS and STATICS.</p>
 
           </div>
         </div>
@@ -4038,7 +4082,7 @@ end
 <h2><a id="#(ZONE_CAPTURE_COALITION).SetUnitCategories" ><strong>ZONE_CAPTURE_COALITION:SetUnitCategories(UnitCategories)</strong></a></h2>
 </div>
     
-<p>Set the owning coalition of the zone.</p>
+<p>Set the unit categories that are able to capture and hold the zone.</p>
 
 <div id= "#Functions##SetUnitCategories" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
