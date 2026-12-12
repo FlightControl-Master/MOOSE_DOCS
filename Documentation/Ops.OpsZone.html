@@ -1595,9 +1595,9 @@ opszone:Start()
 <h2>Superiority</h2>
 
 <p>Three riflemen should not hold a zone against a company of tanks. The attackers capture the zone, once their total threat level is three times that of the owner's units inside.
-Units with threat level 0 (<em>e.g.</em> trucks or fortifications) no longer hold a zone on their own.</p>
+Units with threat level 0 (<em>e.g.</em> trucks or fortifications) no longer hold a zone on their own. With the second parameter <code>true</code>, the defenders that are left flee (despawn) after the capture.</p>
 
-<pre><code>opszone:SetCaptureSuperiority(3)
+<pre><code>opszone:SetCaptureSuperiority(3, true)
 </code></pre>
 
 <h2>Own Function</h2>
@@ -1942,7 +1942,7 @@ opszone:SetCaptureFunction(NeedAlpha)
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE:SetCaptureSuperiority(Ratio)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE:SetCaptureSuperiority(Ratio, Retreat)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set that attackers can capture the zone while units of the owner are still inside, if they are clearly superior.</p>
 </td>
@@ -2245,6 +2245,12 @@ opszone:SetCaptureFunction(NeedAlpha)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureGroups">OPSZONE.captureGroups</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Sets of groups (<code>Core.Set#SET_GROUP</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureRetreat">OPSZONE.captureRetreat</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>If <code>true</code>, units of the previous owner that are still inside the zone after a capture retreat (despawn).</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3786,6 +3792,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(OPSZONE).captureRetreat" ><strong>OPSZONE.captureRetreat</strong></a>
+    
+<p>If <code>true</code>, units of the previous owner that are still inside the zone after a capture retreat (despawn).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
     
@@ -3856,9 +3873,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
-
-    
-<p> Contested.</p>
 
 </div>
 
@@ -5740,7 +5754,7 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(OPSZONE).SetCaptureSuperiority" ><strong>OPSZONE:SetCaptureSuperiority(Ratio)</strong></a></h2>
+<h2><a id="#(OPSZONE).SetCaptureSuperiority" ><strong>OPSZONE:SetCaptureSuperiority(Ratio, Retreat)</strong></a></h2>
 </div>
     
 <p>Set that attackers can capture the zone while units of the owner are still inside, if they are clearly superior.</p>
@@ -5755,7 +5769,7 @@ Units with threat level 0 (<em>e.g.</em> trucks or fortifications) cannot hold a
    <div class="w3-margin-left">
 <p>OPSZONE</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -5766,6 +5780,19 @@ Units with threat level 0 (<em>e.g.</em> trucks or fortifications) cannot hold a
           <div class="w3-half">
               
 <p>(Optional) Ratio of the total threat levels. Default 2. Use <code>false</code> to switch it off again (default): the owner holds the zone as long as one of its units is inside.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #boolean
+            <strong><strong>Retreat</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) If <code>true</code>, the units of the previous owner that are left in the zone retreat after the capture, <em>i.e.</em> they are despawned with a remove event (no dead event, no kill). Default <code>false</code>: they stay and fight on.</p>
 
           </div>
         </div>
@@ -5782,7 +5809,8 @@ Units with threat level 0 (<em>e.g.</em> trucks or fortifications) cannot hold a
     </div>
       <h2><strong>Usage:</strong></h2>
     <pre class="example"><code>-- Four modern tanks (threat level 5 each) take the zone from two APCs and three riflemen (2+2+1+1+1), but not from a Shilka and two tanks (6+4+4).
-myopszone:SetCaptureSuperiority(2)</code></pre>
+-- The remaining defenders flee.
+myopszone:SetCaptureSuperiority(2, true)</code></pre>
 
 </div>
 
@@ -8092,6 +8120,17 @@ myopszone:SetCaptureSuperiority(2)</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(OPSZONE).captureRetreat" ><strong>OPSZONE.captureRetreat</strong></a>
+    
+<p>If <code>true</code>, units of the previous owner that are still inside the zone after a capture retreat (despawn).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
     
@@ -8162,9 +8201,6 @@ myopszone:SetCaptureSuperiority(2)</code></pre>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
-
-    
-<p> Contested.</p>
 
 </div>
 
@@ -10393,6 +10429,17 @@ myopszone:SetCaptureSuperiority(2)</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(OPSZONE).captureRetreat" ><strong>OPSZONE.captureRetreat</strong></a>
+    
+<p>If <code>true</code>, units of the previous owner that are still inside the zone after a capture retreat (despawn).</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).captureStatics" ><strong>OPSZONE.captureStatics</strong></a>
     
@@ -10463,9 +10510,6 @@ myopszone:SetCaptureSuperiority(2)</code></pre>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
-
-    
-<p> Contested.</p>
 
 </div>
 
