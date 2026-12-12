@@ -1970,25 +1970,21 @@ The following iterator methods are currently available within the SET_GROUP:</p>
 </ul>
 
 
-<h2>SET_GROUP trigger events on the GROUP objects.</h2>
+<h2>Tracking group removals</h2>
 
-<p>The SET is derived from the FSM class, which provides extra capabilities to track the contents of the GROUP objects in the SET_GROUP.</p>
+<p>After <a href="##(SET_GROUP).FilterStart">SET_GROUP.FilterStart</a>(), the set handles <code>UnitLost</code>, <code>Dead</code>, <code>Crash</code> and <code>RemoveUnit</code>.
+A loss event removes a group only when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code>. Inactive units count.
+If the unit still exists during the event, the set schedules a check with a delay of 0.01 seconds.
+Multiple events for the same member share the pending check. <a href="##(SET_GROUP).FilterStop">SET_GROUP.FilterStop</a>() cancels it.
+A silent removal such as <code>group:Destroy(false)</code> sends no event to trigger this check.</p>
 
-<h3>When a GROUP object crashes or is dead, the SET_GROUP will trigger a <strong>Dead</strong> event.</h3>
+<p>Use <code>OnAfterRemoved</code> to observe changes in set membership. A group can also leave the set for other reasons,
+such as a player leaving a single-unit group.</p>
 
-<p>You can handle the event using the OnBefore and OnAfter event handlers.
-The event handlers need to have the parameters From, Event, To, GroupObject.
-The GroupObject is the GROUP object that is dead and within the SET_GROUP, and is passed as a parameter to the event handler.
-See the following example:</p>
+<pre><code>   local SetHelicopter = SET_GROUP:New():FilterPrefixes("Helicopter"):FilterStart()
 
-<pre><code>   -- Create the SetCarrier SET_GROUP collection.
-
-   local SetHelicopter = SET_GROUP:New():FilterPrefixes("Helicopter"):FilterStart()
-
-   -- Put a Dead event handler on SetCarrier, to ensure that when a carrier is destroyed, that all internal parameters are reset.
-
-   function SetHelicopter:OnAfterDead(From, Event, To, GroupObject)
-     --self:F({ GroupObject = GroupObject:GetName() })
+   function SetHelicopter:OnAfterRemoved(From, Event, To, GroupName, GroupObject)
+     self:I("Group removed from the set: " .. GroupName)
    end
 </code></pre>
 
@@ -2078,8 +2074,8 @@ Filter criteria are defined by:</p>
 <p>Once the filter criteria have been set for the SET_OPSGROUP, you can start filtering using:</p>
 
 <ul>
-    <li><a href="##(SET_OPSGROUP).FilterStart">SET_OPSGROUP.FilterStart</a>() starts the filtering of the groups within the SET_OPSGROUP and adds or removes GROUP objects <strong>dynamically</strong>.</li>
-    <li><a href="##(SET_OPSGROUP).FilterOnce">SET_OPSGROUP.FilterOnce</a>() filters the groups <strong>once</strong>.</li>
+    <li><a href="##(SET_OPSGROUP).FilterStart">SET_OPSGROUP.FilterStart</a>() filters GROUP objects and keeps the corresponding OPSGROUP members up to date.</li>
+    <li><a href="##(SET_BASE).FilterOnce">SET_BASE.FilterOnce</a>() applies the filters once without starting event handling.</li>
 </ul>
 
 
@@ -2093,25 +2089,20 @@ The following iterator methods are currently available within the SET_OPSGROUP:<
     <li><a href="##(SET_OPSGROUP).ForEachGroup">SET_OPSGROUP.ForEachGroup</a>() calls a function for each OPS group in the set.</li>
 </ul>
 
-<h2>SET_OPSGROUP trigger events on the GROUP objects.</h2>
+<h2>Tracking OPS group removals</h2>
 
-<p>The SET is derived from the FSM class, which provides extra capabilities to track the contents of the GROUP objects in the SET_OPSGROUP.</p>
+<p>After <a href="##(SET_OPSGROUP).FilterStart">SET_OPSGROUP.FilterStart</a>(), the set handles <code>UnitLost</code>, <code>Dead</code>, <code>Crash</code> and <code>RemoveUnit</code>.
+The OPSGROUP stays in the set while <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() finds an existing unit, including an inactive one.
+If the unit still exists during the event, the set schedules a check with a delay of 0.01 seconds.
+Multiple events for the same member share the pending check. <a href="##(SET_OPSGROUP).FilterStop">SET_OPSGROUP.FilterStop</a>() cancels it.
+Calling <code>opsGroup:GetGroup():Destroy(false)</code> on the underlying GROUP sends no removal event.</p>
 
-<h3>When a GROUP object crashes or is dead, the SET_OPSGROUP will trigger a <strong>Dead</strong> event.</h3>
+<p>The <code>OnAfterRemoved</code> callback receives the OPSGROUP that was in the set.</p>
 
-<p>You can handle the event using the OnBefore and OnAfter event handlers.
-The event handlers need to have the parameters From, Event, To, GroupObject.
-The GroupObject is the GROUP object that is dead and within the SET_OPSGROUP, and is passed as a parameter to the event handler.
-See the following example:</p>
+<pre><code>   local SetHelicopter = SET_OPSGROUP:New():FilterPrefixes("Helicopter"):FilterStart()
 
-<pre><code>   -- Create the SetCarrier SET_OPSGROUP collection.
-
-   local SetHelicopter = SET_OPSGROUP:New():FilterPrefixes("Helicopter"):FilterStart()
-
-   -- Put a Dead event handler on SetCarrier, to ensure that when a carrier is destroyed, that all internal parameters are reset.
-
-   function SetHelicopter:OnAfterDead(From, Event, To, GroupObject)
-     --self:F({ GroupObject = GroupObject:GetName() })
+   function SetHelicopter:OnAfterRemoved(From, Event, To, GroupName, OpsGroup)
+     self:I("OPS group removed from the set: " .. GroupName)
    end
 </code></pre>
 
@@ -2388,7 +2379,7 @@ These methods take a single STATIC name or an array of STATIC names to be added 
 
 <h2>SET_STATIC filter criteria</h2>
 
-<p>You can set filter criteria to define the set of units within the SET_STATIC.
+<p>You can set filter criteria to select static objects for the SET_STATIC.
 Filter criteria are defined by:</p>
 
 <ul>
@@ -2401,11 +2392,13 @@ Filter criteria are defined by:</p>
     <li><a href="##(SET_STATIC).FilterFunction">SET_STATIC.FilterFunction</a>() builds the SET_STATIC with a custom condition.</li>
 </ul>
 
-<p>Once the filter criteria have been set for the SET_STATIC, you can start filtering using:</p>
+<p>Use <a href="##(SET_STATIC).FilterOnce">SET_STATIC.FilterOnce</a>() for a snapshot or <a href="##(SET_STATIC).FilterStart">SET_STATIC.FilterStart</a>() for ongoing updates.</p>
 
-<ul>
-    <li><a href="##(SET_STATIC).FilterStart">SET_STATIC.FilterStart</a>() starts the filtering of the statics within the SET_STATIC.</li>
-</ul>
+<h2>Tracking static object removals</h2>
+
+<p>With filtering active, the first <code>UnitLost</code>, <code>Dead</code>, <code>Crash</code> or <code>RemoveUnit</code> event for the current static removes it immediately.
+If another static spawns under the same name, a late event for the old DCS object leaves the replacement in the set.
+Use <code>OnAfterRemoved(From, Event, To, StaticName, StaticObject)</code> to access the removed STATIC.</p>
 
 <h2>SET_STATIC iterators</h2>
 
@@ -3077,7 +3070,13 @@ The following iterator methods are currently available within the SET_ZONE_GOAL:
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE).OnAfterRemoved">SET_AIRBASE:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE).PendingGroupChecks">SET_AIRBASE.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3117,6 +3116,18 @@ The following iterator methods are currently available within the SET_ZONE_GOAL:
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE)._CancelGroupChecks">SET_AIRBASE:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE)._CheckGroupLoss">SET_AIRBASE:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE)._EvalFilterFunctions">SET_AIRBASE:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -3131,7 +3142,7 @@ The following iterator methods are currently available within the SET_ZONE_GOAL:
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_AIRBASE)._EventOnDeadOrCrash">SET_AIRBASE:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4438,7 +4449,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE).OnAfterRemoved">SET_BASE:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE).PendingGroupChecks">SET_BASE.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4478,6 +4495,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE)._CancelGroupChecks">SET_BASE:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE)._CheckGroupLoss">SET_BASE:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE)._EvalFilterFunctions">SET_BASE:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -4492,7 +4521,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_BASE)._EventOnDeadOrCrash">SET_BASE:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6074,7 +6103,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT).OnAfterRemoved">SET_CLIENT:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT).PendingGroupChecks">SET_CLIENT.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6114,6 +6149,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT)._CancelGroupChecks">SET_CLIENT:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT)._CheckGroupLoss">SET_CLIENT:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT)._EvalFilterFunctions">SET_CLIENT:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -6128,7 +6175,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_CLIENT)._EventOnDeadOrCrash">SET_CLIENT:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -7642,7 +7689,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO).OnAfterRemoved">SET_DYNAMICCARGO:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO).PendingGroupChecks">SET_DYNAMICCARGO.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -7682,6 +7735,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO)._CancelGroupChecks">SET_DYNAMICCARGO:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO)._CheckGroupLoss">SET_DYNAMICCARGO:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO)._EvalFilterFunctions">SET_DYNAMICCARGO:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -7696,7 +7761,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_DYNAMICCARGO)._EventOnDeadOrCrash">SET_DYNAMICCARGO:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -8935,13 +9000,13 @@ provides an easy to use shortcut...</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).FilterStart">SET_GROUP:FilterStart()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Starts the filtering.</p>
+<p>Adds matching groups from the database and starts tracking births, unit losses and player departures.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).FilterStop">SET_GROUP:FilterStop()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the filtering.</p>
+<p>Stops event handling and zone checks for this filter, keeping the current set members.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -8959,7 +9024,7 @@ provides an easy to use shortcut...</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).FindGroup">SET_GROUP:FindGroup(GroupName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Finds a Group based on the Group Name.</p>
+<p>Looks up a group in this set by name.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -9049,7 +9114,7 @@ provides an easy to use shortcut...</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).New">SET_GROUP:New()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new SET_GROUP object, building a set of groups belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of groups.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -9058,6 +9123,12 @@ provides an easy to use shortcut...</p>
 <p>Iterate the SET_GROUP and return true if no <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a> of the <a href="##(SET_GROUP)">#SET_GROUP</a> is in <a href="Core.Zone.html">Core.Zone</a>
 This could also be achieved with <code>not SET_GROUP:AnyPartlyInZone(Zone)</code>, but it's easier for the
 mission designer to add a dedicated method</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).PendingGroupChecks">SET_GROUP.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -9093,7 +9164,13 @@ mission designer to add a dedicated method</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._EventOnDeadOrCrash">SET_GROUP:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive groups set.</p>
+<p>Checks the stored GROUP even if the native group is no longer available in the event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._EventOnPlayerLeaveUnit">SET_GROUP:_EventOnPlayerLeaveUnit(Event)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a single-unit group when its player leaves, even if the unit still exists.</p>
 </td>
           </tr>
         </table>
@@ -9371,7 +9448,13 @@ mission designer to add a dedicated method</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).OnAfterRemoved">SET_GROUP:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP).PendingGroupChecks">SET_GROUP.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -9411,6 +9494,18 @@ mission designer to add a dedicated method</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._CancelGroupChecks">SET_GROUP:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._CheckGroupLoss">SET_GROUP:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._EvalFilterFunctions">SET_GROUP:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -9425,7 +9520,7 @@ mission designer to add a dedicated method</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_GROUP)._EventOnDeadOrCrash">SET_GROUP:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -10565,13 +10660,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).FilterStart">SET_OPSGROUP:FilterStart()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Starts the filtering.</p>
+<p>Adds matching OPS groups and starts tracking births and unit losses.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).FilterStop">SET_OPSGROUP:FilterStop()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the filtering.</p>
+<p>Stops filtering and cancels pending loss checks, keeping the current set members.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -10625,7 +10720,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).New">SET_OPSGROUP:New()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new SET_OPSGROUP object, building a set of groups belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of OPS groups.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).PendingGroupChecks">SET_OPSGROUP.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -10643,7 +10744,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP)._EventOnDeadOrCrash">SET_OPSGROUP:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive groups set.</p>
+<p>Checks the underlying GROUP of the OPSGROUP stored in this set.</p>
 </td>
           </tr>
         </table>
@@ -10921,7 +11022,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).OnAfterRemoved">SET_OPSGROUP:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP).PendingGroupChecks">SET_OPSGROUP.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -10961,6 +11068,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP)._CancelGroupChecks">SET_OPSGROUP:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP)._CheckGroupLoss">SET_OPSGROUP:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP)._EvalFilterFunctions">SET_OPSGROUP:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -10975,7 +11094,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSGROUP)._EventOnDeadOrCrash">SET_OPSGROUP:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -12417,7 +12536,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE).OnAfterRemoved">SET_OPSZONE:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE).PendingGroupChecks">SET_OPSZONE.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -12457,6 +12582,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE)._CancelGroupChecks">SET_OPSZONE:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE)._CheckGroupLoss">SET_OPSZONE:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE)._EvalFilterFunctions">SET_OPSZONE:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -12471,7 +12608,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_OPSZONE)._EventOnDeadOrCrash">SET_OPSZONE:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -13883,7 +14020,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER).OnAfterRemoved">SET_PLAYER:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER).PendingGroupChecks">SET_PLAYER.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -13923,6 +14066,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER)._CancelGroupChecks">SET_PLAYER:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER)._CheckGroupLoss">SET_PLAYER:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER)._EvalFilterFunctions">SET_PLAYER:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -13937,7 +14092,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_PLAYER)._EventOnDeadOrCrash">SET_PLAYER:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -15361,7 +15516,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY).OnAfterRemoved">SET_SCENERY:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY).PendingGroupChecks">SET_SCENERY.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -15401,6 +15562,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY)._CancelGroupChecks">SET_SCENERY:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY)._CheckGroupLoss">SET_SCENERY:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY)._EvalFilterFunctions">SET_SCENERY:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -15415,7 +15588,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_SCENERY)._EventOnDeadOrCrash">SET_SCENERY:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16483,7 +16656,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).CountAlive">SET_STATIC:CountAlive()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Iterate the SET_STATIC and count how many STATICSs are alive.</p>
+<p>Counts the static objects in this set that are still alive.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16531,13 +16704,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).FilterStart">SET_STATIC:FilterStart()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Starts the filtering.</p>
+<p>Adds matching statics and tracks <code>Birth</code>, <code>UnitLost</code>, <code>Dead</code>, <code>Crash</code> and <code>RemoveUnit</code>.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).FilterStop">SET_STATIC:FilterStop()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Stops the filtering.</p>
+<p>Stops tracking static object events and keeps the current set members.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16555,13 +16728,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).FindInDatabase">SET_STATIC:FindInDatabase(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the Database to check on any event that Object exists in the Database.</p>
+<p>Looks up the event initiator in this set, even if it has already left the database.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).FindStatic">SET_STATIC:FindStatic(StaticName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Finds a Static based on the Static Name.</p>
+<p>Looks up a static object in this set by name.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16603,7 +16776,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).GetFirst">SET_STATIC:GetFirst()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Get the first unit from the set.</p>
+<p>Gets the first static object in the set.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16657,13 +16830,19 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).New">SET_STATIC:New()</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Creates a new SET_STATIC object, building a set of units belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of static objects.</p>
 </td>
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).RemoveStaticsByName">SET_STATIC:RemoveStaticsByName(RemoveStaticNames)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Remove STATIC(s) from SET_STATIC.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC)._EventOnDeadOrCrash">SET_STATIC:_EventOnDeadOrCrash(Event)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes the static unless a different DCS object has taken its name.</p>
 </td>
           </tr>
         </table>
@@ -16941,7 +17120,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).OnAfterRemoved">SET_STATIC:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC).PendingGroupChecks">SET_STATIC.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -16981,6 +17166,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC)._CancelGroupChecks">SET_STATIC:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC)._CheckGroupLoss">SET_STATIC:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC)._EvalFilterFunctions">SET_STATIC:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -16995,7 +17192,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_STATIC)._EventOnDeadOrCrash">SET_STATIC:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -18625,7 +18822,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT).OnAfterRemoved">SET_UNIT:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT).PendingGroupChecks">SET_UNIT.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -18665,6 +18868,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT)._CancelGroupChecks">SET_UNIT:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT)._CheckGroupLoss">SET_UNIT:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT)._EvalFilterFunctions">SET_UNIT:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -18679,7 +18894,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_UNIT)._EventOnDeadOrCrash">SET_UNIT:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -20211,7 +20426,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE).OnAfterRemoved">SET_ZONE:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE).PendingGroupChecks">SET_ZONE.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -20251,6 +20472,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE)._CancelGroupChecks">SET_ZONE:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE)._CheckGroupLoss">SET_ZONE:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE)._EvalFilterFunctions">SET_ZONE:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -20265,7 +20498,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE)._EventOnDeadOrCrash">SET_ZONE:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -21677,7 +21910,13 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL).OnAfterRemoved">SET_ZONE_GOAL:OnAfterRemoved(From, Event, To, ObjectName, Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL).PendingGroupChecks">SET_ZONE_GOAL.PendingGroupChecks</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -21717,6 +21956,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL)._CancelGroupChecks">SET_ZONE_GOAL:_CancelGroupChecks()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL)._CheckGroupLoss">SET_ZONE_GOAL:_CheckGroupLoss(Event, Name, Group)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL)._EvalFilterFunctions">SET_ZONE_GOAL:_EvalFilterFunctions(Object)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Tests the object against all custom filter conditions.</p>
@@ -21731,7 +21982,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(SET_ZONE_GOAL)._EventOnDeadOrCrash">SET_ZONE_GOAL:_EventOnDeadOrCrash(Event)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -25279,7 +25530,10 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
 <h2><a id="#(SET_AIRBASE).OnAfterRemoved" ><strong>SET_AIRBASE:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -25330,7 +25584,7 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -25342,7 +25596,7 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -25514,6 +25768,89 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_AIRBASE)._CancelGroupChecks" ><strong>SET_AIRBASE:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_AIRBASE)._CheckGroupLoss" ><strong>SET_AIRBASE:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_AIRBASE)._EvalFilterFunctions" ><strong>SET_AIRBASE:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -25592,7 +25929,10 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
 <h2><a id="#(SET_AIRBASE)._EventOnDeadOrCrash" ><strong>SET_AIRBASE:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -25609,7 +25949,9 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -31748,6 +32090,17 @@ the limit or plain text exceeds it.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #table
+<a id="#(SET_BASE).PendingGroupChecks" ><strong>SET_BASE.PendingGroupChecks</strong></a>
+    
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
 <a id="#(SET_BASE).Set" ><strong>SET_BASE.Set</strong></a>
     
 <p>Table of objects.</p>
@@ -33502,7 +33855,10 @@ the limit or plain text exceeds it.</p>
 <h2><a id="#(SET_BASE).OnAfterRemoved" ><strong>SET_BASE:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -33553,7 +33909,7 @@ the limit or plain text exceeds it.</p>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -33565,7 +33921,7 @@ the limit or plain text exceeds it.</p>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -33737,6 +34093,89 @@ the limit or plain text exceeds it.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_BASE)._CancelGroupChecks" ><strong>SET_BASE:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SET_BASE</p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_BASE)._CheckGroupLoss" ><strong>SET_BASE:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SET_BASE</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_BASE)._EvalFilterFunctions" ><strong>SET_BASE:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -33815,7 +34254,10 @@ the limit or plain text exceeds it.</p>
 <h2><a id="#(SET_BASE)._EventOnDeadOrCrash" ><strong>SET_BASE:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -33832,7 +34274,9 @@ the limit or plain text exceeds it.</p>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -34145,6 +34589,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <a id="#(SET_BASE).List" ><strong>SET_BASE.List</strong></a>
     
 <p>Unused table.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_BASE).PendingGroupChecks" ><strong>SET_BASE.PendingGroupChecks</strong></a>
+    
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 
 </div>
 
@@ -35992,6 +36447,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <a id="#(SET_BASE).List" ><strong>SET_BASE.List</strong></a>
     
 <p>Unused table.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_BASE).PendingGroupChecks" ><strong>SET_BASE.PendingGroupChecks</strong></a>
+    
+<p>Schedule IDs keyed by set member, used only by SET_GROUP and SET_OPSGROUP.</p>
 
 </div>
 
@@ -43522,7 +43988,10 @@ DBObject = SET_CLIENT:New()</code></pre>
 <h2><a id="#(SET_CLIENT).OnAfterRemoved" ><strong>SET_CLIENT:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -43573,7 +44042,7 @@ DBObject = SET_CLIENT:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -43585,7 +44054,7 @@ DBObject = SET_CLIENT:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -43757,6 +44226,89 @@ DBObject = SET_CLIENT:New()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_CLIENT)._CancelGroupChecks" ><strong>SET_CLIENT:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_CLIENT)._CheckGroupLoss" ><strong>SET_CLIENT:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_CLIENT)._EvalFilterFunctions" ><strong>SET_CLIENT:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -43835,7 +44387,10 @@ DBObject = SET_CLIENT:New()</code></pre>
 <h2><a id="#(SET_CLIENT)._EventOnDeadOrCrash" ><strong>SET_CLIENT:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -43852,7 +44407,9 @@ DBObject = SET_CLIENT:New()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -52949,7 +53506,10 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
 <h2><a id="#(SET_DYNAMICCARGO).OnAfterRemoved" ><strong>SET_DYNAMICCARGO:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -53000,7 +53560,7 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -53012,7 +53572,7 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -53184,6 +53744,89 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_DYNAMICCARGO)._CancelGroupChecks" ><strong>SET_DYNAMICCARGO:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_DYNAMICCARGO)._CheckGroupLoss" ><strong>SET_DYNAMICCARGO:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_DYNAMICCARGO)._EvalFilterFunctions" ><strong>SET_DYNAMICCARGO:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -53262,7 +53905,10 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
 <h2><a id="#(SET_DYNAMICCARGO)._EventOnDeadOrCrash" ><strong>SET_DYNAMICCARGO:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -53279,7 +53925,9 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -59577,6 +60225,17 @@ the limit or plain text exceeds it.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #table
+<a id="#(SET_GROUP).PendingGroupChecks" ><strong>SET_GROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     <a href="Core.Timer.html##(TIMER)">Core.Timer#TIMER</a>
 <a id="#(SET_GROUP).ZoneTimer" ><strong>SET_GROUP.ZoneTimer</strong></a>
     
@@ -60796,7 +61455,10 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_GROUP).FilterStart" ><strong>SET_GROUP:FilterStart()</strong></a></h2>
 </div>
     
-<p>Starts the filtering.</p>
+<p>Adds matching groups from the database and starts tracking births, unit losses and player departures.</p>
+
+    
+<p>If a zone filter is configured, the set also checks zone membership periodically.</p>
 
 <div id= "#Functions##FilterStart" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -60826,7 +61488,10 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_GROUP).FilterStop" ><strong>SET_GROUP:FilterStop()</strong></a></h2>
 </div>
     
-<p>Stops the filtering.</p>
+<p>Stops event handling and zone checks for this filter, keeping the current set members.</p>
+
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
 
 <div id= "#Functions##FilterStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -60958,7 +61623,7 @@ to warrant a check of below 10 seconds.</p>
 <h2><a id="#(SET_GROUP).FindGroup" ><strong>SET_GROUP:FindGroup(GroupName)</strong></a></h2>
 </div>
     
-<p>Finds a Group based on the Group Name.</p>
+<p>Looks up a group in this set by name.</p>
 
 <div id= "#Functions##FindGroup" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -60975,7 +61640,9 @@ to warrant a check of below 10 seconds.</p>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Name of the group.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -60985,7 +61652,7 @@ to warrant a check of below 10 seconds.</p>
       </div>
       <div class="w3-half">
         
-<p>The found Group.</p>
+<p>The stored GROUP, or <code>nil</code> if it is absent from the set.</p>
 
       </div>
     </div>
@@ -61753,7 +62420,11 @@ to warrant a check of below 10 seconds.</p>
 <h2><a id="#(SET_GROUP).New" ><strong>SET_GROUP:New()</strong></a></h2>
 </div>
     
-<p>Creates a new SET_GROUP object, building a set of groups belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of groups.</p>
+
+    
+<p>Configure the filters, then call <a href="##(SET_GROUP).FilterOnce">SET_GROUP.FilterOnce</a>() for a snapshot or <a href="##(SET_GROUP).FilterStart">SET_GROUP.FilterStart</a>() for ongoing updates.
+By default, inactive groups are eligible for inclusion.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -61768,13 +62439,12 @@ to warrant a check of below 10 seconds.</p>
       </div>
       <div class="w3-half">
         
-
+<p>The new set.</p>
 
       </div>
     </div>
       <h2><strong>Usage:</strong></h2>
-    <pre class="example"><code>-- Define a new SET_GROUP Object. This DBObject will contain a reference to all alive GROUPS.
-DBObject = SET_GROUP:New()</code></pre>
+    <pre class="example"><code>local activeGroups = SET_GROUP:New():FilterActive():FilterStart()</code></pre>
 
 </div>
 
@@ -61945,10 +62615,7 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
 <h2><a id="#(SET_GROUP)._EventOnDeadOrCrash" ><strong>SET_GROUP:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive groups set.</p>
-
-    
-<p>Note: The GROUP object in the SET_GROUP collection will only be removed if the last unit is destroyed of the GROUP.</p>
+<p>Checks the stored GROUP even if the native group is no longer available in the event.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -61965,7 +62632,42 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_GROUP)._EventOnPlayerLeaveUnit" ><strong>SET_GROUP:_EventOnPlayerLeaveUnit(Event)</strong></a></h2>
+</div>
+    
+<p>Removes a single-unit group when its player leaves, even if the unit still exists.</p>
+
+<div id= "#Functions##_EventOnPlayerLeaveUnit" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SET_GROUP</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>PlayerLeaveUnit event.</p>
+
           </div>
         </div>
 </div>
@@ -61976,6 +62678,17 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_GROUP).PendingGroupChecks" ><strong>SET_GROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -63723,7 +64436,10 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
 <h2><a id="#(SET_GROUP).OnAfterRemoved" ><strong>SET_GROUP:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -63774,7 +64490,7 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -63786,7 +64502,7 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -63958,6 +64674,89 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_GROUP)._CancelGroupChecks" ><strong>SET_GROUP:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_GROUP)._CheckGroupLoss" ><strong>SET_GROUP:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_GROUP)._EvalFilterFunctions" ><strong>SET_GROUP:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -64036,7 +64835,10 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
 <h2><a id="#(SET_GROUP)._EventOnDeadOrCrash" ><strong>SET_GROUP:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -64053,7 +64855,9 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -64312,6 +65116,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_GROUP).PendingGroupChecks" ><strong>SET_GROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -66090,6 +66905,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_GROUP).PendingGroupChecks" ><strong>SET_GROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
@@ -70171,6 +70997,17 @@ the limit or plain text exceeds it.</p>
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_OPSGROUP).PendingGroupChecks" ><strong>SET_OPSGROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -70898,7 +71735,7 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP).FilterStart" ><strong>SET_OPSGROUP:FilterStart()</strong></a></h2>
 </div>
     
-<p>Starts the filtering.</p>
+<p>Adds matching OPS groups and starts tracking births and unit losses.</p>
 
 <div id= "#Functions##FilterStart" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -70928,7 +71765,7 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP).FilterStop" ><strong>SET_OPSGROUP:FilterStop()</strong></a></h2>
 </div>
     
-<p>Stops the filtering.</p>
+<p>Stops filtering and cancels pending loss checks, keeping the current set members.</p>
 
 <div id= "#Functions##FilterStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -71319,7 +72156,10 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP).New" ><strong>SET_OPSGROUP:New()</strong></a></h2>
 </div>
     
-<p>Creates a new SET_OPSGROUP object, building a set of groups belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of OPS groups.</p>
+
+    
+<p>Inactive groups are eligible for inclusion by default.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -71334,7 +72174,7 @@ GroupSet:FilterActive(false):FilterOnce()
       </div>
       <div class="w3-half">
         
-<p>self</p>
+<p>The new set.</p>
 
       </div>
     </div>
@@ -71426,10 +72266,7 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP)._EventOnDeadOrCrash" ><strong>SET_OPSGROUP:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive groups set.</p>
-
-    
-<p>Note: The GROUP object in the SET_OPSGROUP collection will only be removed if the last unit is destroyed of the GROUP.</p>
+<p>Checks the underlying GROUP of the OPSGROUP stored in this set.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -71446,7 +72283,9 @@ GroupSet:FilterActive(false):FilterOnce()
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
           </div>
         </div>
 </div>
@@ -71457,6 +72296,17 @@ GroupSet:FilterActive(false):FilterOnce()
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_OPSGROUP).PendingGroupChecks" ><strong>SET_OPSGROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -73182,7 +74032,10 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP).OnAfterRemoved" ><strong>SET_OPSGROUP:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -73233,7 +74086,7 @@ GroupSet:FilterActive(false):FilterOnce()
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -73245,7 +74098,7 @@ GroupSet:FilterActive(false):FilterOnce()
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -73417,6 +74270,89 @@ GroupSet:FilterActive(false):FilterOnce()
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_OPSGROUP)._CancelGroupChecks" ><strong>SET_OPSGROUP:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_OPSGROUP)._CheckGroupLoss" ><strong>SET_OPSGROUP:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_OPSGROUP)._EvalFilterFunctions" ><strong>SET_OPSGROUP:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -73495,7 +74431,10 @@ GroupSet:FilterActive(false):FilterOnce()
 <h2><a id="#(SET_OPSGROUP)._EventOnDeadOrCrash" ><strong>SET_OPSGROUP:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -73512,7 +74451,9 @@ GroupSet:FilterActive(false):FilterOnce()
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -73771,6 +74712,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_OPSGROUP).PendingGroupChecks" ><strong>SET_OPSGROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -75527,6 +76479,17 @@ The SET_BASE can hold objects of both sets, e.g. a SET_OPSGROUP:Add() rejects a 
 <div class="fields w3-container w3-theme-l2">
   <h2>Field(s)</h2>
 </div>
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(SET_OPSGROUP).PendingGroupChecks" ><strong>SET_OPSGROUP.PendingGroupChecks</strong></a>
+    
+
+
+</div>
+
+</div>   
 <div class="functions  w3-container w3-theme-l2">
   <h2>Function(s)</h2>
 </div>  
@@ -82256,7 +83219,10 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
 <h2><a id="#(SET_OPSZONE).OnAfterRemoved" ><strong>SET_OPSZONE:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -82307,7 +83273,7 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -82319,7 +83285,7 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -82491,6 +83457,89 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_OPSZONE)._CancelGroupChecks" ><strong>SET_OPSZONE:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_OPSZONE)._CheckGroupLoss" ><strong>SET_OPSZONE:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_OPSZONE)._EvalFilterFunctions" ><strong>SET_OPSZONE:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -82569,7 +83618,10 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
 <h2><a id="#(SET_OPSZONE)._EventOnDeadOrCrash" ><strong>SET_OPSZONE:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -82586,7 +83638,9 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -91151,7 +92205,10 @@ DBObject = SET_PLAYER:New()</code></pre>
 <h2><a id="#(SET_PLAYER).OnAfterRemoved" ><strong>SET_PLAYER:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -91202,7 +92259,7 @@ DBObject = SET_PLAYER:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -91214,7 +92271,7 @@ DBObject = SET_PLAYER:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -91386,6 +92443,89 @@ DBObject = SET_PLAYER:New()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_PLAYER)._CancelGroupChecks" ><strong>SET_PLAYER:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_PLAYER)._CheckGroupLoss" ><strong>SET_PLAYER:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_PLAYER)._EvalFilterFunctions" ><strong>SET_PLAYER:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -91464,7 +92604,10 @@ DBObject = SET_PLAYER:New()</code></pre>
 <h2><a id="#(SET_PLAYER)._EventOnDeadOrCrash" ><strong>SET_PLAYER:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -91481,7 +92624,9 @@ DBObject = SET_PLAYER:New()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -100068,7 +101213,10 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
 <h2><a id="#(SET_SCENERY).OnAfterRemoved" ><strong>SET_SCENERY:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -100119,7 +101267,7 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -100131,7 +101279,7 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -100303,6 +101451,89 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_SCENERY)._CancelGroupChecks" ><strong>SET_SCENERY:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_SCENERY)._CheckGroupLoss" ><strong>SET_SCENERY:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_SCENERY)._EvalFilterFunctions" ><strong>SET_SCENERY:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -100381,7 +101612,10 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
 <h2><a id="#(SET_SCENERY)._EventOnDeadOrCrash" ><strong>SET_SCENERY:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -100398,7 +101632,9 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -106652,7 +107888,7 @@ the limit or plain text exceeds it.</p>
 <h2><a id="#(SET_STATIC).CountAlive" ><strong>SET_STATIC:CountAlive()</strong></a></h2>
 </div>
     
-<p>Iterate the SET_STATIC and count how many STATICSs are alive.</p>
+<p>Counts the static objects in this set that are still alive.</p>
 
 <div id= "#Functions##CountAlive" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -106667,7 +107903,7 @@ the limit or plain text exceeds it.</p>
       </div>
       <div class="w3-half">
         
-<p>The number of UNITs alive.</p>
+<p>The number of members for which <code>IsAlive()</code> returns <code>true</code>.</p>
 
       </div>
     </div>
@@ -107071,7 +108307,12 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).FilterStart" ><strong>SET_STATIC:FilterStart()</strong></a></h2>
 </div>
     
-<p>Starts the filtering.</p>
+<p>Adds matching statics and tracks <code>Birth</code>, <code>UnitLost</code>, <code>Dead</code>, <code>Crash</code> and <code>RemoveUnit</code>.</p>
+
+    
+<p>The default <a href="Wrapper.Static.html##(STATIC).Destroy">Wrapper.Static#STATIC.Destroy</a>() sends <code>RemoveUnit</code> before removing the DCS object.
+<code>Destroy(true)</code> sends <code>Crash</code> for statics classified as airplanes or helicopters and <code>Dead</code> for other statics.
+A silent <code>Destroy(false)</code> sends no event.</p>
 
 <div id= "#Functions##FilterStart" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -107101,7 +108342,7 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).FilterStop" ><strong>SET_STATIC:FilterStop()</strong></a></h2>
 </div>
     
-<p>Stops the filtering.</p>
+<p>Stops tracking static object events and keeps the current set members.</p>
 
 <div id= "#Functions##FilterStop" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -107248,10 +108489,7 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).FindInDatabase" ><strong>SET_STATIC:FindInDatabase(Event)</strong></a></h2>
 </div>
     
-<p>Handles the Database to check on any event that Object exists in the Database.</p>
-
-    
-<p>This is required, because sometimes the <em>DATABASE event gets called later than the SET</em>BASE event or vise versa!</p>
+<p>Looks up the event initiator in this set, even if it has already left the database.</p>
 
 <div id= "#Functions##FindInDatabase" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -107268,7 +108506,9 @@ end):FilterOnce()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Event identifying the static by name.</p>
+
           </div>
         </div>
     <h2><strong>Return values:</strong></h2>
@@ -107278,15 +108518,15 @@ end):FilterOnce()</code></pre>
         </div>
         <div class="w3-half">
           
-<p>The name of the STATIC</p>
+<p>The initiator name from the event.</p>
 
         </div>
         <div class="w3-half">
-          <p>#table:</p>
+          <p><a href="Wrapper.Static.html##(STATIC)">Wrapper.Static#STATIC</a>:</p>
         </div>
         <div class="w3-half">
           
-<p>The STATIC</p>
+<p>The stored STATIC, or <code>nil</code> if it is absent from the set.</p>
 
         </div>
     </div>
@@ -107301,7 +108541,7 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).FindStatic" ><strong>SET_STATIC:FindStatic(StaticName)</strong></a></h2>
 </div>
     
-<p>Finds a Static based on the Static Name.</p>
+<p>Looks up a static object in this set by name.</p>
 
 <div id= "#Functions##FindStatic" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -107318,7 +108558,9 @@ end):FilterOnce()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Name of the static object.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -107328,7 +108570,7 @@ end):FilterOnce()</code></pre>
       </div>
       <div class="w3-half">
         
-<p>The found Static.</p>
+<p>The stored STATIC, or <code>nil</code> if it is absent from the set.</p>
 
       </div>
     </div>
@@ -107696,7 +108938,7 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).GetFirst" ><strong>SET_STATIC:GetFirst()</strong></a></h2>
 </div>
     
-<p>Get the first unit from the set.</p>
+<p>Gets the first static object in the set.</p>
 
 <div id= "#Functions##GetFirst" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -107711,7 +108953,7 @@ end):FilterOnce()</code></pre>
       </div>
       <div class="w3-half">
         
-<p>The STATIC object.</p>
+<p>The first STATIC, or <code>nil</code> if the set is empty.</p>
 
       </div>
     </div>
@@ -108020,7 +109262,7 @@ end):FilterOnce()</code></pre>
 <h2><a id="#(SET_STATIC).New" ><strong>SET_STATIC:New()</strong></a></h2>
 </div>
     
-<p>Creates a new SET_STATIC object, building a set of units belonging to a coalitions, categories, countries, types or with defined prefix names.</p>
+<p>Creates an empty set of static objects.</p>
 
 <div id= "#Functions##New" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -108035,13 +109277,12 @@ end):FilterOnce()</code></pre>
       </div>
       <div class="w3-half">
         
-
+<p>The new set.</p>
 
       </div>
     </div>
       <h2><strong>Usage:</strong></h2>
-    <pre class="example"><code>-- Define a new SET_STATIC Object. This DBObject will contain a reference to all alive Statics.
-DBObject = SET_STATIC:New()</code></pre>
+    <pre class="example"><code>local depots = SET_STATIC:New():FilterPrefixes("Depot"):FilterStart()</code></pre>
 
 </div>
 
@@ -108086,6 +109327,39 @@ DBObject = SET_STATIC:New()</code></pre>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_STATIC)._EventOnDeadOrCrash" ><strong>SET_STATIC:_EventOnDeadOrCrash(Event)</strong></a></h2>
+</div>
+    
+<p>Removes the static unless a different DCS object has taken its name.</p>
+
+<div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>SET_STATIC</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -109819,7 +111093,10 @@ DBObject = SET_STATIC:New()</code></pre>
 <h2><a id="#(SET_STATIC).OnAfterRemoved" ><strong>SET_STATIC:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -109870,7 +111147,7 @@ DBObject = SET_STATIC:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -109882,7 +111159,7 @@ DBObject = SET_STATIC:New()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -110054,6 +111331,89 @@ DBObject = SET_STATIC:New()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_STATIC)._CancelGroupChecks" ><strong>SET_STATIC:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_STATIC)._CheckGroupLoss" ><strong>SET_STATIC:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_STATIC)._EvalFilterFunctions" ><strong>SET_STATIC:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -110132,7 +111492,10 @@ DBObject = SET_STATIC:New()</code></pre>
 <h2><a id="#(SET_STATIC)._EventOnDeadOrCrash" ><strong>SET_STATIC:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -110149,7 +111512,9 @@ DBObject = SET_STATIC:New()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -120189,7 +121554,10 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
 <h2><a id="#(SET_UNIT).OnAfterRemoved" ><strong>SET_UNIT:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -120240,7 +121608,7 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -120252,7 +121620,7 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -120424,6 +121792,89 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_UNIT)._CancelGroupChecks" ><strong>SET_UNIT:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_UNIT)._CheckGroupLoss" ><strong>SET_UNIT:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_UNIT)._EvalFilterFunctions" ><strong>SET_UNIT:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -120502,7 +121953,10 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
 <h2><a id="#(SET_UNIT)._EventOnDeadOrCrash" ><strong>SET_UNIT:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -120519,7 +121973,9 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -130041,7 +131497,10 @@ Only the zone of the set is removed, not another instance with the same name.</p
 <h2><a id="#(SET_ZONE).OnAfterRemoved" ><strong>SET_ZONE:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -130092,7 +131551,7 @@ Only the zone of the set is removed, not another instance with the same name.</p
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -130104,7 +131563,7 @@ Only the zone of the set is removed, not another instance with the same name.</p
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -130276,6 +131735,89 @@ Only the zone of the set is removed, not another instance with the same name.</p
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_ZONE)._CancelGroupChecks" ><strong>SET_ZONE:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_ZONE)._CheckGroupLoss" ><strong>SET_ZONE:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_ZONE)._EvalFilterFunctions" ><strong>SET_ZONE:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -130354,7 +131896,10 @@ Only the zone of the set is removed, not another instance with the same name.</p
 <h2><a id="#(SET_ZONE)._EventOnDeadOrCrash" ><strong>SET_ZONE:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -130371,7 +131916,9 @@ Only the zone of the set is removed, not another instance with the same name.</p
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>
@@ -138950,7 +140497,10 @@ So a running set and a set started later contain the same object.</p>
 <h2><a id="#(SET_ZONE_GOAL).OnAfterRemoved" ><strong>SET_ZONE_GOAL:OnAfterRemoved(From, Event, To, ObjectName, Object)</strong></a></h2>
 </div>
     
-<p>Removed Handler OnAfter for SET_BASE</p>
+<p>Called when the set raises its <code>Removed</code> event.</p>
+
+    
+<p>The member has already left the set. Use the object passed to the callback to access it.</p>
 
 <div id= "#Functions##OnAfterRemoved" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -139001,7 +140551,7 @@ So a running set and a set started later contain the same object.</p>
           </div>
           <div class="w3-half">
               
-<p>The name of the object.</p>
+<p>The key of the removed member.</p>
 
           </div>
         </div>
@@ -139013,7 +140563,7 @@ So a running set and a set started later contain the same object.</p>
           </div>
           <div class="w3-half">
               
-<p>The object.</p>
+<p>The removed member, such as a GROUP, OPSGROUP or STATIC.</p>
 
           </div>
         </div>
@@ -139185,6 +140735,89 @@ So a running set and a set started later contain the same object.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(SET_ZONE_GOAL)._CancelGroupChecks" ><strong>SET_ZONE_GOAL:_CancelGroupChecks()</strong></a></h2>
+</div>
+    
+<p>Cancels pending group loss checks without affecting other schedules on this set.</p>
+
+<div id= "#Functions##_CancelGroupChecks" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(SET_ZONE_GOAL)._CheckGroupLoss" ><strong>SET_ZONE_GOAL:_CheckGroupLoss(Event, Name, Group)</strong></a></h2>
+</div>
+    
+<p>Removes a GROUP or OPSGROUP when <a href="Wrapper.Group.html##(GROUP).HasUnits">Wrapper.Group#GROUP.HasUnits</a>() returns <code>false</code> for the underlying group.</p>
+
+    
+<p>The check runs immediately if the initiating unit is missing or no longer exists. Otherwise, the set
+schedules one check per member with a delay of 0.01 seconds so that <a href="Wrapper.Group.html##(GROUP).Destroy">Wrapper.Group#GROUP.Destroy</a>() can finish.
+The delayed check skips a replacement member and checks the current DCS group in case of a respawn.</p>
+
+<div id= "#Functions##_CheckGroupLoss" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p><a href="Core.Set.html##(SET_BASE)">Core.Set#SET_BASE</a></p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Event.html##(EVENTDATA)">Core.Event#EVENTDATA</a>
+            <strong><strong>Event</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>UnitLost, Dead, Crash or RemoveUnit event.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group name from the event, or <code>nil</code> if unavailable.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The underlying GROUP of the set member, or <code>nil</code> if absent.</p>
+
+          </div>
+        </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(SET_ZONE_GOAL)._EvalFilterFunctions" ><strong>SET_ZONE_GOAL:_EvalFilterFunctions(Object)</strong></a></h2>
 </div>
     
@@ -139263,7 +140896,10 @@ So a running set and a set started later contain the same object.</p>
 <h2><a id="#(SET_ZONE_GOAL)._EventOnDeadOrCrash" ><strong>SET_ZONE_GOAL:_EventOnDeadOrCrash(Event)</strong></a></h2>
 </div>
     
-<p>Handles the OnDead or OnCrash event for alive units set.</p>
+<p>Removes an individual member by name when a subscribed loss event arrives.</p>
+
+    
+<p>Group sets override this handler to check for remaining units first.</p>
 
 <div id= "#Functions##_EventOnDeadOrCrash" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -139280,7 +140916,9 @@ So a running set and a set started later contain the same object.</p>
             </p>
           </div>
           <div class="w3-half">
-              <p></p>
+              
+<p>Loss or removal event for the initiating object.</p>
+
           </div>
         </div>
 </div>

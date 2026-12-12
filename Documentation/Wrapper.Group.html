@@ -1803,7 +1803,7 @@ Use the following Zone validation methods on the group:</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).Destroy">GROUP:Destroy(GenerateEvent, delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>Destroys the DCS Group and all of its DCS Units.</p>
+<p>Destroys the DCS group and all its units.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2186,6 +2186,12 @@ amount of fuel in the group.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).HasAttribute">GROUP:HasAttribute(attribute, all)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Check if at least one (or all) unit(s) has (have) a certain attribute.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(GROUP).HasUnits">GROUP:HasUnits()</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Checks whether at least one unit in the current DCS group still exists.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -5705,7 +5711,18 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
@@ -6164,12 +6181,15 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <h2><a id="#(GROUP).Destroy" ><strong>GROUP:Destroy(GenerateEvent, delay)</strong></a></h2>
 </div>
     
-<p>Destroys the DCS Group and all of its DCS Units.</p>
+<p>Destroys the DCS group and all its units.</p>
 
     
-<p>Note that this destroy method also can raise a destroy event at run-time.
-So all event listeners will catch the destroy event of this group for each unit in the group.
-To raise these events, provide the <code>GenerateEvent</code> parameter.</p>
+<p>When enabled, MOOSE sends one event per unit before destroying the group so handlers can still resolve it.
+The group and its units may therefore still exist during the callback.
+MOOSE sets the user flag named after the group to <code>100</code> before removal, even when events are disabled.</p>
+
+<p>A delayed call looks up the group by name when the delay expires. If the group has respawned under
+that name, the call applies to the replacement. If no group is found, the call does nothing.</p>
 
 <div id= "#Functions##Destroy" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -6187,7 +6207,7 @@ To raise these events, provide the <code>GenerateEvent</code> parameter.</p>
           </div>
           <div class="w3-half">
               
-<p>If true, a crash [AIR] or dead [GROUND] event for each unit is generated. If false, if no event is triggered. If nil, a RemoveUnit event is triggered.</p>
+<p>(Optional) Use <code>nil</code> (default) for <code>RemoveUnit</code>, <code>true</code> for <code>Crash</code> (aircraft) or <code>Dead</code> (other units), or <code>false</code> for no events.</p>
 
           </div>
         </div>
@@ -6200,25 +6220,35 @@ To raise these events, provide the <code>GenerateEvent</code> parameter.</p>
           </div>
           <div class="w3-half">
               
-<p>Delay in seconds before despawning the group.</p>
+<p>(Optional) Delay in seconds before sending events and removing the group. Omit or pass a non-positive value for immediate removal.</p>
 
           </div>
         </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#nil:</p>
+      </div>
+      <div class="w3-half">
+        
+
+
+      </div>
+    </div>
       <h2><strong>Usages:</strong></h2>
     <ul>
-      <li><pre class="example"><code>-- Air unit example: destroy the Helicopter and generate a S_EVENT_CRASH for each unit in the Helicopter group.
-Helicopter = GROUP:FindByName( "Helicopter" )
-Helicopter:Destroy( true )</code></pre></li>
-      <li><pre class="example"><code>-- Ground unit example: destroy the Tanks and generate a S_EVENT_DEAD for each unit in the Tanks group.
-Tanks = GROUP:FindByName( "Tanks" )
-Tanks:Destroy( true )</code></pre></li>
-      <li><pre class="example"><code>-- Ship unit example: destroy the Ship silently.
-Ship = GROUP:FindByName( "Ship" )
-Ship:Destroy()
-</code></pre></li>
-      <li><pre class="example"><code>-- Destroy without event generation example.
-Ship = GROUP:FindByName( "Boat" )
-Ship:Destroy( false ) -- Don't generate an event upon destruction.
+      <li><pre class="example"><code>-- Send RemoveUnit for each ship after five seconds, then remove the group.
+local ships = GROUP:FindByName( "Ships" )
+ships:Destroy( nil, 5 )</code></pre></li>
+      <li><pre class="example"><code>-- Send Crash for each helicopter.
+local helicopters = GROUP:FindByName( "Helicopters" )
+helicopters:Destroy( true )</code></pre></li>
+      <li><pre class="example"><code>-- Send Dead for each ground unit.
+local tanks = GROUP:FindByName( "Tanks" )
+tanks:Destroy( true )</code></pre></li>
+      <li><pre class="example"><code>-- Remove the group silently. Event-driven sets receive no removal notification.
+local convoy = GROUP:FindByName( "Convoy" )
+convoy:Destroy( false )
 </code></pre></li>
     </ul>
 
@@ -8774,6 +8804,41 @@ Resolve again after timers, callbacks that replace the group, respawns or change
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(GROUP).HasUnits" ><strong>GROUP:HasUnits()</strong></a></h2>
+</div>
+    
+<p>Checks whether at least one unit in the current DCS group still exists.</p>
+
+    
+<p>During a loss event, <code>getUnits()</code> can still list a removed unit. This method checks <code>isExist()</code> on each
+listed unit until it finds one that exists. Inactive units count as well.
+During an event sent by <a href="##(GROUP).Destroy">GROUP.Destroy</a>(), the unit being removed may still count.</p>
+
+<div id= "#Functions##HasUnits" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>GROUP</p>
+</div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p><code>true</code> if a unit exists, <code>false</code> if the group is gone or no units remain.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(GROUP).InAir" ><strong>GROUP:InAir()</strong></a></h2>
 </div>
     
@@ -11201,7 +11266,18 @@ These settings can be provided by calling the relevant Init...() methods of the 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
@@ -25455,7 +25531,18 @@ Group.getByName() call, so the tables are not compared directly; the object id <
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
@@ -29790,7 +29877,18 @@ Use <a href="Core.Spot.html##(SPOT).IsLasing">Core.Spot#SPOT.IsLasing</a>() on t
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
@@ -30587,7 +30685,18 @@ Otherwise the result of the DCS function <code>isExist()</code> is returned.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
@@ -30896,7 +31005,18 @@ Otherwise the result of the DCS function <code>isExist()</code> is returned.
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     
-<a id="#(GROUP).InitRespawnRandomizePositionZone" ><strong>GROUP.InitRespawnRandomizePositionZone</strong></a>
+<a id="#(GROUP).InitRespawnRandomizePositionInner" ><strong>GROUP.InitRespawnRandomizePositionInner</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(GROUP).InitRespawnRandomizePositionOuter" ><strong>GROUP.InitRespawnRandomizePositionOuter</strong></a>
     
 
 
