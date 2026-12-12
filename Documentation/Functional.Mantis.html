@@ -2567,7 +2567,7 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SeadAllowSuppression">MANTIS:SeadAllowSuppression(targetGroup, targetName, attackerGroup, weaponName, weaponWrapper, tti, delay)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS).SeadAllowSuppression">MANTIS:SeadAllowSuppression(targetGroup, targetName, attackerGroup, weaponName, weaponWrapper, tti, delay, alertTargets, wakeDurations)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Check if a system can and should defend for HARMs itself</p>
 </td>
@@ -3011,7 +3011,7 @@ Note that with INTEL/DLINK detection an air contact counts for <code>DLinkCacheT
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._GetARMProtectors">MANTIS:_GetARMProtectors(targetName, targetGroup)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._GetARMProtectors">MANTIS:_GetARMProtectors(targetName, targetGroup, alertTargets)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Find ARM-capable escorts of a SAM site.</p>
 </td>
@@ -3248,7 +3248,7 @@ managed naval SAMs (land EWR, EWR-role ships, AWACS in the set) plus the separat
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._WakeARMProtectors">MANTIS:_WakeARMProtectors(targetName, protectors, untiltime)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(MANTIS)._WakeARMProtectors">MANTIS:_WakeARMProtectors(targetName, protectors, untiltime, wakeDurations)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Wake ARM escorts and hold them active until the ARMs are gone.</p>
 </td>
@@ -7235,17 +7235,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(MANTIS).DetectAccousticPlayersOnly" ><strong>MANTIS.DetectAccousticPlayersOnly</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #number
 <a id="#(MANTIS).DetectAccousticRadius" ><strong>MANTIS.DetectAccousticRadius</strong></a>
     
@@ -7615,43 +7604,69 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(MANTIS).SAMScoot" ><strong>MANTIS.SAMScoot</strong></a>
     
+
+
+    
+<p> shoot and scoot for mobile SAM sites, see SetSAMShootAndScoot</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(MANTIS).SAMScootDelay" ><strong>MANTIS.SAMScootDelay</strong></a>
     
 
 
+    
+<p> seconds after the last own shot before the site moves</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootHold" ><strong>MANTIS.SAMScootHold</strong></a>
     
 
 
+    
+<p> seconds the site stays dark and unmanaged while moving</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootRadius" ><strong>MANTIS.SAMScootRadius</strong></a>
     
 
 
+    
+<p> meters</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootSpeed" ><strong>MANTIS.SAMScootSpeed</strong></a>
     
 
+
+    
+<p> km/h</p>
 
 </div>
 
@@ -8075,17 +8090,6 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
     #table
 <a id="#(MANTIS)._jammerResolverCache" ><strong>MANTIS._jammerResolverCache</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(MANTIS)._jammerSnapshot" ><strong>MANTIS._jammerSnapshot</strong></a>
     
 
 
@@ -10845,7 +10849,7 @@ missing aircraft, or unexpected SAM matching.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MANTIS).SeadAllowSuppression" ><strong>MANTIS:SeadAllowSuppression(targetGroup, targetName, attackerGroup, weaponName, weaponWrapper, tti, delay)</strong></a></h2>
+<h2><a id="#(MANTIS).SeadAllowSuppression" ><strong>MANTIS:SeadAllowSuppression(targetGroup, targetName, attackerGroup, weaponName, weaponWrapper, tti, delay, alertTargets, wakeDurations)</strong></a></h2>
 </div>
     
 <p>[Internal] Check if a system can and should defend for HARMs itself</p>
@@ -10932,6 +10936,32 @@ missing aircraft, or unexpected SAM matching.</p>
           </div>
           <div class="w3-half">
               <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>alertTargets</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Groups being handled separately in this SHORAD alert, keyed by name.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>wakeDurations</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Wake durations by group for this alert.</p>
+
           </div>
         </div>
     <h2><strong>Return value:</strong></h2>
@@ -13998,7 +14028,7 @@ also contains the SAM groups, which are dark while GREEN and therefore no EWR re
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MANTIS)._GetARMProtectors" ><strong>MANTIS:_GetARMProtectors(targetName, targetGroup)</strong></a></h2>
+<h2><a id="#(MANTIS)._GetARMProtectors" ><strong>MANTIS:_GetARMProtectors(targetName, targetGroup, alertTargets)</strong></a></h2>
 </div>
     
 <p>[Internal] Find ARM-capable escorts of a SAM site.</p>
@@ -14033,6 +14063,19 @@ also contains the SAM groups, which are dark while GREEN and therefore no EWR re
           <div class="w3-half">
               
 <p>The attacked SAM group.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>alertTargets</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Groups in the same SHORAD alert, keyed by name.</p>
 
           </div>
         </div>
@@ -16216,7 +16259,7 @@ set, and drift can be detected via GetAlarmstate().</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(MANTIS)._WakeARMProtectors" ><strong>MANTIS:_WakeARMProtectors(targetName, protectors, untiltime)</strong></a></h2>
+<h2><a id="#(MANTIS)._WakeARMProtectors" ><strong>MANTIS:_WakeARMProtectors(targetName, protectors, untiltime, wakeDurations)</strong></a></h2>
 </div>
     
 <p>[Internal] Wake ARM escorts and hold them active until the ARMs are gone.</p>
@@ -16267,6 +16310,19 @@ set, and drift can be detected via GetAlarmstate().</p>
           <div class="w3-half">
               
 <p>Mission time until which the escorts stay active.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>wakeDurations</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Wake durations by group for this alert.</p>
 
           </div>
         </div>
@@ -17833,17 +17889,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(MANTIS).DetectAccousticPlayersOnly" ><strong>MANTIS.DetectAccousticPlayersOnly</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #number
 <a id="#(MANTIS).DetectAccousticRadius" ><strong>MANTIS.DetectAccousticRadius</strong></a>
     
@@ -18213,43 +18258,69 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(MANTIS).SAMScoot" ><strong>MANTIS.SAMScoot</strong></a>
     
+
+
+    
+<p> shoot and scoot for mobile SAM sites, see SetSAMShootAndScoot</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(MANTIS).SAMScootDelay" ><strong>MANTIS.SAMScootDelay</strong></a>
     
 
 
+    
+<p> seconds after the last own shot before the site moves</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootHold" ><strong>MANTIS.SAMScootHold</strong></a>
     
 
 
+    
+<p> seconds the site stays dark and unmanaged while moving</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootRadius" ><strong>MANTIS.SAMScootRadius</strong></a>
     
 
 
+    
+<p> meters</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootSpeed" ><strong>MANTIS.SAMScootSpeed</strong></a>
     
 
+
+    
+<p> km/h</p>
 
 </div>
 
@@ -18673,17 +18744,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 
     #table
 <a id="#(MANTIS)._jammerResolverCache" ><strong>MANTIS._jammerResolverCache</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(MANTIS)._jammerSnapshot" ><strong>MANTIS._jammerSnapshot</strong></a>
     
 
 
@@ -21208,17 +21268,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
-<a id="#(MANTIS).DetectAccousticPlayersOnly" ><strong>MANTIS.DetectAccousticPlayersOnly</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
     #number
 <a id="#(MANTIS).DetectAccousticRadius" ><strong>MANTIS.DetectAccousticRadius</strong></a>
     
@@ -21588,43 +21637,69 @@ set, and drift can be detected via GetAlarmstate().</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(MANTIS).SAMScoot" ><strong>MANTIS.SAMScoot</strong></a>
     
+
+
+    
+<p> shoot and scoot for mobile SAM sites, see SetSAMShootAndScoot</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(MANTIS).SAMScootDelay" ><strong>MANTIS.SAMScootDelay</strong></a>
     
 
 
+    
+<p> seconds after the last own shot before the site moves</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootHold" ><strong>MANTIS.SAMScootHold</strong></a>
     
 
 
+    
+<p> seconds the site stays dark and unmanaged while moving</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootRadius" ><strong>MANTIS.SAMScootRadius</strong></a>
     
 
 
+    
+<p> meters</p>
+
 </div>
 
 </div>   
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
-    
+    #number
 <a id="#(MANTIS).SAMScootSpeed" ><strong>MANTIS.SAMScootSpeed</strong></a>
     
 
+
+    
+<p> km/h</p>
 
 </div>
 
@@ -22048,17 +22123,6 @@ set, and drift can be detected via GetAlarmstate().</p>
 
     #table
 <a id="#(MANTIS)._jammerResolverCache" ><strong>MANTIS._jammerResolverCache</strong></a>
-    
-
-
-</div>
-
-</div>   
-<div>   
-        <div class="w3-card-2 w3-padding-small w3-margin-top">
-
-    #table
-<a id="#(MANTIS)._jammerSnapshot" ><strong>MANTIS._jammerSnapshot</strong></a>
     
 
 
