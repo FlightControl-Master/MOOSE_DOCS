@@ -1721,6 +1721,10 @@ So the flight plan in this case would be: Fly from airport A to B, then from B t
 This can be done by the <a href="##(RAT).Commute">RAT.Commute</a>() function. Note that if no departure or destination airports are specified, the first departure and destination are chosen randomly.
 Then the aircraft will fly back and forth between those two airports indefinitely.</p>
 
+<p>A fixed route over several airports is set with <a href="##(RAT).SetRoute">RAT.SetRoute</a>(), e.g. <code>SetRoute({"Larnaca", "Ben Gurion", "Beirut", "Ben Gurion"})</code>.
+The aircraft flies from one airport to the next in this order and starts again with the first one after the last.
+An airport may appear more than once. A new aircraft, e.g. after the old one was destroyed, starts at the first airport.</p>
+
 
 <h3>Spawn in Air</h3>
 
@@ -2531,6 +2535,12 @@ manager:Stop(7200)
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).SetRoute">RAT:SetRoute(airports)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Aircraft fly a fixed route: from the first airport to the second, from there to the third and so on.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).SetSpawnDelay">RAT:SetSpawnDelay(delay)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set the delay before first group is spawned.</p>
@@ -3017,7 +3027,13 @@ manager:Stop(7200)
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT)._SpawnWithRoute">RAT:_SpawnWithRoute(_departure, _destination, _takeoff, _landing, _livery, _waypoint, _lastpos, _nrespawn, parkingdata)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT)._SpawnRespawned">RAT:_SpawnRespawned(...)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Spawn the new group of a respawn.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT)._SpawnWithRoute">RAT:_SpawnWithRoute(_departure, _destination, _takeoff, _landing, _livery, _waypoint, _lastpos, _nrespawn, parkingdata, _routeindex)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Spawn the AI aircraft with a route.</p>
 </td>
@@ -3341,6 +3357,12 @@ manager:Stop(7200)
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).nrespawning">RAT.nrespawning</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Number of groups that were despawned and will be spawned again in a few seconds.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).onboardnum">RAT.onboardnum</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Sets the onboard number prefix. Same as setting "TAIL #" in the mission editor.</p>
@@ -3476,6 +3498,12 @@ manager:Stop(7200)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).rot">RAT.rot</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>ROT of spawned groups, default is no reaction. Possible: "noreaction", "passive", "evade".</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).route">RAT.route</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Names of the airports that are flown in this order, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -4845,12 +4873,6 @@ When groups are still alive and have become inactive due to damage and are unabl
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).frequency">RAT.frequency</a></p></td>
-            <td class="summary w3-half w3-container" style="word-wrap: break-word">
-
-</td>
-          </tr>
-          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).hidden">RAT.hidden</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
@@ -4858,6 +4880,12 @@ When groups are still alive and have become inactive due to damage and are unabl
           </tr>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).livery_id">RAT.livery_id</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT).modulation">RAT.modulation</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 
 </td>
@@ -5814,6 +5842,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT.RatCraft).nunits">RAT.RatCraft.nunits</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Number of units.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(RAT.RatCraft).routeindex">RAT.RatCraft.routeindex</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Index of the destination in the route, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -9158,6 +9192,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(RAT).nrespawning" ><strong>RAT.nrespawning</strong></a>
+    
+<p>Number of groups that were despawned and will be spawned again in a few seconds.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #string
 <a id="#(RAT).onboardnum" ><strong>RAT.onboardnum</strong></a>
     
@@ -9404,6 +9449,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(RAT).rot" ><strong>RAT.rot</strong></a>
     
 <p>ROT of spawned groups, default is no reaction. Possible: "noreaction", "passive", "evade".</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RAT).route" ><strong>RAT.route</strong></a>
+    
+<p>Names of the airports that are flown in this order, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 
 </div>
 
@@ -12687,6 +12743,59 @@ yak:SetRadioChatter(chatter)</code></pre>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RAT).SetRoute" ><strong>RAT:SetRoute(airports)</strong></a></h2>
+</div>
+    
+<p>Aircraft fly a fixed route: from the first airport to the second, from there to the third and so on.</p>
+
+    
+<p>After the last airport the route starts again with the first one. For the way back, add the airports in reverse order.
+This sets the departure and destination and switches on <a href="##(RAT).ContinueJourney">RAT.ContinueJourney</a>().</p>
+
+<div id= "#Functions##SetRoute" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RAT</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #table
+            <strong><strong>airports</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Names of the airports, at least two. An airport may appear more than once.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(RAT)">#RAT</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>RAT self object.</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>local airline=RAT:New("RAT_Airliner")
+airline:SetRoute({AIRBASE.Syria.Larnaca, AIRBASE.Syria.Ben_Gurion, AIRBASE.Syria.Beirut_Rafic_Hariri, AIRBASE.Syria.Ben_Gurion})
+airline:Spawn(1)</code></pre>
+
 </div>
 
 </div>
@@ -16079,7 +16188,51 @@ If takeoff style is set to "air", we use zones around the airports or the zones 
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(RAT)._SpawnWithRoute" ><strong>RAT:_SpawnWithRoute(_departure, _destination, _takeoff, _landing, _livery, _waypoint, _lastpos, _nrespawn, parkingdata)</strong></a></h2>
+<h2><a id="#(RAT)._SpawnRespawned" ><strong>RAT:_SpawnRespawned(...)</strong></a></h2>
+</div>
+    
+<p>Spawn the new group of a respawn.</p>
+
+    
+<p>Same parameters as <a href="##(RAT)._SpawnWithRoute">RAT._SpawnWithRoute</a>().</p>
+
+<div id= "#Functions##_SpawnRespawned" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>RAT</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+            <strong><strong>...</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              <p></p>
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#number:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>Spawn index.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(RAT)._SpawnWithRoute" ><strong>RAT:_SpawnWithRoute(_departure, _destination, _takeoff, _landing, _livery, _waypoint, _lastpos, _nrespawn, parkingdata, _routeindex)</strong></a></h2>
 </div>
     
 <p>Spawn the AI aircraft with a route.</p>
@@ -16211,6 +16364,19 @@ Initializes the ratcraft array and group menu.</p>
           <div class="w3-half">
               
 <p>Explicitly specify the parking spots when spawning at an airport.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>_routeindex</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Index of the destination in the route of <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 
           </div>
         </div>
@@ -17203,6 +17369,17 @@ Initializes the ratcraft array and group menu.</p>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(RAT).nrespawning" ><strong>RAT.nrespawning</strong></a>
+    
+<p>Number of groups that were despawned and will be spawned again in a few seconds.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #string
 <a id="#(RAT).onboardnum" ><strong>RAT.onboardnum</strong></a>
     
@@ -17449,6 +17626,17 @@ Initializes the ratcraft array and group menu.</p>
 <a id="#(RAT).rot" ><strong>RAT.rot</strong></a>
     
 <p>ROT of spawned groups, default is no reaction. Possible: "noreaction", "passive", "evade".</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RAT).route" ><strong>RAT.route</strong></a>
+    
+<p>Names of the airports that are flown in this order, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 
 </div>
 
@@ -24566,6 +24754,17 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(RAT).nrespawning" ><strong>RAT.nrespawning</strong></a>
+    
+<p>Number of groups that were despawned and will be spawned again in a few seconds.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #string
 <a id="#(RAT).onboardnum" ><strong>RAT.onboardnum</strong></a>
     
@@ -24812,6 +25011,17 @@ This is needed to ensure that Re-SPAWNing only is done for landed AIR Groups.</p
 <a id="#(RAT).rot" ><strong>RAT.rot</strong></a>
     
 <p>ROT of spawned groups, default is no reaction. Possible: "noreaction", "passive", "evade".</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(RAT).route" ><strong>RAT.route</strong></a>
+    
+<p>Names of the airports that are flown in this order, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 
 </div>
 
@@ -29593,6 +29803,17 @@ the limit or plain text exceeds it.</p>
 <a id="#(RAT.RatCraft).nunits" ><strong>RAT.RatCraft.nunits</strong></a>
     
 <p>Number of units.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(RAT.RatCraft).routeindex" ><strong>RAT.RatCraft.routeindex</strong></a>
+    
+<p>Index of the destination in the route, see <a href="##(RAT).SetRoute">RAT.SetRoute</a>().</p>
 
 </div>
 
