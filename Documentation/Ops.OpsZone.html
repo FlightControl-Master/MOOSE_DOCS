@@ -1567,6 +1567,8 @@ The following functions define what is necessary to capture the zone. All of the
     <li><a href="##(OPSZONE).SetCaptureFunction">OPSZONE.SetCaptureFunction</a>: Your own function must return <code>true</code>.</li>
 </ul>
 
+<p>With <a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE.SetCaptureSuperiority</a>, attackers that are clearly stronger capture the zone even if units of the owner are still inside.</p>
+
 <p>These conditions do not apply to zones of airbases, because DCS decides who owns an airbase.</p>
 
 <h2>Groups</h2>
@@ -1588,6 +1590,14 @@ opszone:Start()
 <p>Note that by default a static object counts like a unit, so it also holds the zone for its owner until it is destroyed. If you do not want this, use</p>
 
 <pre><code>opszone:SetObjectCategories(Object.Category.UNIT)
+</code></pre>
+
+<h2>Superiority</h2>
+
+<p>Three riflemen should not hold a zone against a company of tanks. The attackers capture the zone, once their total threat level is three times that of the owner's units inside.
+Units with threat level 0 (<em>e.g.</em> trucks or fortifications) no longer hold a zone on their own.</p>
+
+<pre><code>opszone:SetCaptureSuperiority(3)
 </code></pre>
 
 <h2>Own Function</h2>
@@ -1932,6 +1942,12 @@ opszone:SetCaptureFunction(NeedAlpha)
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE:SetCaptureSuperiority(Ratio)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Set that attackers can capture the zone while units of the owner are still inside, if they are clearly superior.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).SetCaptureThreatlevel">OPSZONE:SetCaptureThreatlevel(Threatlevel)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set threat level threshold that the offending units must have to capture a zone.</p>
@@ -2130,6 +2146,12 @@ opszone:SetCaptureFunction(NeedAlpha)
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._IsSuperior">OPSZONE:_IsSuperior(Coalition)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Check if a coalition is strong enough to capture the zone while units of the owner are still inside, see <a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE.SetCaptureSuperiority</a>.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE)._SetCaptureSet">OPSZONE:_SetCaptureSet(Sets, Objects, SetClass, Coalition)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Set the group or static set of a capture condition.</p>
@@ -2229,6 +2251,12 @@ opszone:SetCaptureFunction(NeedAlpha)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureStatics">OPSZONE.captureStatics</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Sets of statics (<code>Core.Set#SET_STATIC</code>), of which at least one must be in the zone to capture it. Key is the coalition.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(OPSZONE).captureSuperiority">OPSZONE.captureSuperiority</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Attackers capture the zone while units of the owner are still inside, if their total threat level is this many times higher. <code>nil</code> = off.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3769,6 +3797,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(OPSZONE).captureSuperiority" ><strong>OPSZONE.captureSuperiority</strong></a>
+    
+<p>Attackers capture the zone while units of the owner are still inside, if their total threat level is this many times higher. <code>nil</code> = off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).chiefs" ><strong>OPSZONE.chiefs</strong></a>
     
@@ -3817,6 +3856,9 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
+
+    
+<p> Contested.</p>
 
 </div>
 
@@ -5698,6 +5740,58 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(OPSZONE).SetCaptureSuperiority" ><strong>OPSZONE:SetCaptureSuperiority(Ratio)</strong></a></h2>
+</div>
+    
+<p>Set that attackers can capture the zone while units of the owner are still inside, if they are clearly superior.</p>
+
+    
+<p>Superior means that the total threat level of the attacking units inside the zone is at least <code>Ratio</code> times that of the owner's units inside the zone.
+Units with threat level 0 (<em>e.g.</em> trucks or fortifications) cannot hold a zone on their own then. All other capture conditions still apply. Not for zones of airbases.</p>
+
+<div id= "#Functions##SetCaptureSuperiority" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Ratio</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Ratio of the total threat levels. Default 2. Use <code>false</code> to switch it off again (default): the owner holds the zone as long as one of its units is inside.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(OPSZONE)">#OPSZONE</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>-- Four modern tanks (threat level 5 each) take the zone from two APCs and three riflemen (2+2+1+1+1), but not from a Shilka and two tanks (6+4+4).
+myopszone:SetCaptureSuperiority(2)</code></pre>
+
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(OPSZONE).SetCaptureThreatlevel" ><strong>OPSZONE:SetCaptureThreatlevel(Threatlevel)</strong></a></h2>
 </div>
     
@@ -6591,6 +6685,50 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
       <div class="w3-half">
         
 <p>RGB color.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(OPSZONE)._IsSuperior" ><strong>OPSZONE:_IsSuperior(Coalition)</strong></a></h2>
+</div>
+    
+<p>Check if a coalition is strong enough to capture the zone while units of the owner are still inside, see <a href="##(OPSZONE).SetCaptureSuperiority">OPSZONE.SetCaptureSuperiority</a>.</p>
+
+<div id= "#Functions##_IsSuperior" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>OPSZONE</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Coalition</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Coalition that attacks the zone.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#boolean:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>If <code>true</code>, the attackers are superior.</p>
 
       </div>
     </div>
@@ -7965,6 +8103,17 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(OPSZONE).captureSuperiority" ><strong>OPSZONE.captureSuperiority</strong></a>
+    
+<p>Attackers capture the zone while units of the owner are still inside, if their total threat level is this many times higher. <code>nil</code> = off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).chiefs" ><strong>OPSZONE.chiefs</strong></a>
     
@@ -8013,6 +8162,9 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
+
+    
+<p> Contested.</p>
 
 </div>
 
@@ -10252,6 +10404,17 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(OPSZONE).captureSuperiority" ><strong>OPSZONE.captureSuperiority</strong></a>
+    
+<p>Attackers capture the zone while units of the owner are still inside, if their total threat level is this many times higher. <code>nil</code> = off.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(OPSZONE).chiefs" ><strong>OPSZONE.chiefs</strong></a>
     
@@ -10300,6 +10463,9 @@ myopszone:SetCaptureStatics("Outpost")</code></pre>
 <a id="#(OPSZONE).isContested" ><strong>OPSZONE.isContested</strong></a>
     
 
+
+    
+<p> Contested.</p>
 
 </div>
 
