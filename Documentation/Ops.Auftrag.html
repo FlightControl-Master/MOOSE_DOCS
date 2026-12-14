@@ -1576,6 +1576,7 @@ flightgroup:AddMission(auftrag)
     <li><a href="##(AUFTRAG).NewCAP">AUFTRAG.NewCAP</a>: Combat air patrol. Detected targets inside a zone are engaged.</li>
     <li><a href="##(AUFTRAG).NewCAPGROUP">AUFTRAG.NewCAPGROUP</a>: Combat air patrol over a moving group, <em>e.g.</em> a carrier strike group.</li>
     <li><a href="##(AUFTRAG).NewESCORT">AUFTRAG.NewESCORT</a>: Escort another group and engage threats. Can also be used to simply follow the group.</li>
+    <li><a href="##(AUFTRAG).NewFOLLOW">AUFTRAG.NewFOLLOW</a>: Follow another group at a fixed relative position, without engaging anything.</li>
     <li><a href="##(AUFTRAG).NewGCICAP">AUFTRAG.NewGCICAP</a>: Ground controlled CAP. Does not engage on its own but waits until a CHIEF assigns a target.</li>
     <li><a href="##(AUFTRAG).NewINTERCEPT">AUFTRAG.NewINTERCEPT</a>: Intercept a specific group or unit.</li>
 </ul>
@@ -2788,6 +2789,12 @@ auftrag:SetVerbosity(2)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).NewFACA">AUFTRAG:NewFACA(Target, Designation, DataLink, Frequency, Modulation)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p><strong>[AIR]</strong> Create a FACA mission, <em>i.e.</em> an airborne forward air controller that designates a specific target group.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).NewFOLLOW">AUFTRAG:NewFOLLOW(FollowGroup, OffsetVector, LastWaypointIndex)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p><strong>[AIR]</strong> Create a FOLLOW mission.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -6419,6 +6426,12 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG.Type).FOLLOW">AUFTRAG.Type.FOLLOW</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG.Type).FREIGHTTRANSPORT">AUFTRAG.Type.FREIGHTTRANSPORT</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Freight transport.</p>
@@ -7827,6 +7840,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(AUFTRAG).missionIngressCoord" ><strong>AUFTRAG.missionIngressCoord</strong></a>
     
 <p>Mission ingress waypoint coordinate.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(AUFTRAG).missionIngressCoordAlt" ><strong>AUFTRAG.missionIngressCoordAlt</strong></a>
+    
+
 
 </div>
 
@@ -14302,6 +14326,89 @@ Only ME zones have an ID that can be referenced.</p>
           <div class="w3-half">
               
 <p>(Optional) Radio modulation. Default <code>radio.modulation.AM</code>. Use <code>radio.modulation.FM</code> for FM.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AUFTRAG)">#AUFTRAG</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AUFTRAG).NewFOLLOW" ><strong>AUFTRAG:NewFOLLOW(FollowGroup, OffsetVector, LastWaypointIndex)</strong></a></h2>
+</div>
+    
+<p><strong>[AIR]</strong> Create a FOLLOW mission.</p>
+
+    
+<p>The flight keeps a fixed position relative to the lead unit of another group,
+using the DCS <a href="https://wiki.hoggitworld.com/view/DCS_task_follow">Follow</a> task. Nothing is engaged (ROE weapon hold).
+Unlike <a href="##(AUFTRAG).NewESCORT">AUFTRAG.NewESCORT</a> with an empty target list, this is its own mission type: no escort payloads/capabilities,
+and ROE/ROT suitable for pure station keeping.</p>
+
+<p>The mission is cancelled (and counts as failed) if the followed group is destroyed. Without <code>LastWaypointIndex</code>
+the follow never ends by itself, so set a duration with <a href="##(AUFTRAG).SetDuration">AUFTRAG.SetDuration</a> or cancel it when done.</p>
+
+<p>DCS notes: wingmen of both groups stay in their own formation. If the followed group is on the ground, DCS lets the
+AI orbit overhead instead of following.</p>
+
+<div id= "#Functions##NewFOLLOW" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AUFTRAG</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>FollowGroup</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The group to follow. Can also be given by its name, if the group is not alive yet.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>OffsetVector</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Position relative to the lead unit of <code>FollowGroup</code>, in meters, in a frame aligned
+with its course: x forward, y up, z right. Default <code>{x=-100, y=0, z=200}</code>, i.e. 100 m behind, same altitude, 200 m right.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>LastWaypointIndex</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Waypoint index of <code>FollowGroup</code> at which the follow ends. Default: never.</p>
 
           </div>
         </div>
@@ -24285,6 +24392,17 @@ auftrag:SetTime(300)              -- Start in five minutes.</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    
+<a id="#(AUFTRAG).missionIngressCoordAlt" ><strong>AUFTRAG.missionIngressCoordAlt</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #number
 <a id="#(AUFTRAG).missionSpeed" ><strong>AUFTRAG.missionSpeed</strong></a>
     
@@ -27982,6 +28100,17 @@ auftrag:SetTime(300)              -- Start in five minutes.</code></pre>
 <a id="#(AUFTRAG).missionIngressCoord" ><strong>AUFTRAG.missionIngressCoord</strong></a>
     
 <p>Mission ingress waypoint coordinate.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    
+<a id="#(AUFTRAG).missionIngressCoordAlt" ><strong>AUFTRAG.missionIngressCoordAlt</strong></a>
+    
+
 
 </div>
 
@@ -33957,6 +34086,17 @@ the limit or plain text exceeds it.</p>
 <a id="#(AUFTRAG.Type).FERRY" ><strong>AUFTRAG.Type.FERRY</strong></a>
     
 <p>Ferry mission. Not implemented yet.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #string
+<a id="#(AUFTRAG.Type).FOLLOW" ><strong>AUFTRAG.Type.FOLLOW</strong></a>
+    
+
 
 </div>
 
