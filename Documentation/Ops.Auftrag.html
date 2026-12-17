@@ -1619,7 +1619,7 @@ flightgroup:AddMission(auftrag)
     <li><a href="##(AUFTRAG).NewGROUNDESCORT">AUFTRAG.NewGROUNDESCORT</a>: Escort a ground group (helicopters).</li>
     <li><a href="##(AUFTRAG).NewHOVER">AUFTRAG.NewHOVER</a>: Hover at a coordinate (helicopters).</li>
     <li><a href="##(AUFTRAG).NewLANDATCOORDINATE">AUFTRAG.NewLANDATCOORDINATE</a>: Land at a coordinate (helicopters).</li>
-    <li><a href="##(AUFTRAG).NewRESCUEHELO">AUFTRAG.NewRESCUEHELO</a>: Fly in formation with a carrier (helicopters).</li>
+    <li><a href="##(AUFTRAG).NewRESCUEHELO">AUFTRAG.NewRESCUEHELO</a>: Plane guard next to a carrier (helicopters), via the DCS Follow task.</li>
     <li><a href="##(AUFTRAG).NewTROOPTRANSPORT">AUFTRAG.NewTROOPTRANSPORT</a>: Transport infantry (helicopters).</li>
 </ul>
 
@@ -2794,7 +2794,7 @@ auftrag:SetVerbosity(2)
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).NewFOLLOW">AUFTRAG:NewFOLLOW(FollowGroup, OffsetVector, LastWaypointIndex)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p><strong>[AIR]</strong> Create a FOLLOW mission.</p>
+<p><strong>[AIR, AIR ROTARY]</strong> Create a FOLLOW mission.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2924,7 +2924,7 @@ auftrag:SetVerbosity(2)
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).NewRESCUEHELO">AUFTRAG:NewRESCUEHELO(Carrier)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).NewRESCUEHELO">AUFTRAG:NewRESCUEHELO(Carrier, OffsetVector)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p><strong>[AIR ROTARY]</strong> Create a RESCUE HELO mission.</p>
 </td>
@@ -4582,6 +4582,12 @@ auftrag:SetVerbosity(2)
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).requestID">AUFTRAG.requestID</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>The ID of the queued warehouse request. Necessary to cancel the request if the mission was cancelled before the request is processed.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AUFTRAG).rescueheloLeadWarned">AUFTRAG.rescueheloLeadWarned</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+
 </td>
           </tr>
           <tr class="w3-border">
@@ -8298,6 +8304,17 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <a id="#(AUFTRAG).requestID" ><strong>AUFTRAG.requestID</strong></a>
     
 <p>The ID of the queued warehouse request. Necessary to cancel the request if the mission was cancelled before the request is processed.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(AUFTRAG).rescueheloLeadWarned" ><strong>AUFTRAG.rescueheloLeadWarned</strong></a>
+    
+
 
 </div>
 
@@ -14351,7 +14368,7 @@ Only ME zones have an ID that can be referenced.</p>
 <h2><a id="#(AUFTRAG).NewFOLLOW" ><strong>AUFTRAG:NewFOLLOW(FollowGroup, OffsetVector, LastWaypointIndex)</strong></a></h2>
 </div>
     
-<p><strong>[AIR]</strong> Create a FOLLOW mission.</p>
+<p><strong>[AIR, AIR ROTARY]</strong> Create a FOLLOW mission.</p>
 
     
 <p>The flight keeps a fixed position relative to the lead unit of another group,
@@ -14362,8 +14379,9 @@ and ROE/ROT suitable for pure station keeping.</p>
 <p>The mission is cancelled (and counts as failed) if the followed group is destroyed. Without <code>LastWaypointIndex</code>
 the follow never ends by itself, so set a duration with <a href="##(AUFTRAG).SetDuration">AUFTRAG.SetDuration</a> or cancel it when done.</p>
 
-<p>DCS notes: wingmen of both groups stay in their own formation. If the followed group is on the ground, DCS lets the
-AI orbit overhead instead of following.</p>
+<p>Followers can be airplanes or helicopters. The followed group can be airborne or a surface group (ground, naval).
+DCS notes: wingmen of both groups stay in their own formation. Hoggit documents that the AI orbits overhead if the
+followed group is on the ground; station keeping on ships still has to be verified in DCS.</p>
 
 <div id= "#Functions##NewFOLLOW" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -14381,7 +14399,7 @@ AI orbit overhead instead of following.</p>
           </div>
           <div class="w3-half">
               
-<p>The group to follow. Can also be given by its name, if the group is not alive yet.</p>
+<p>The group to follow (air, ground or naval). Can also be given by its name, if the group is not alive yet.</p>
 
           </div>
         </div>
@@ -16178,13 +16196,14 @@ Therefore, we resort to this workaround, which guides the attacking group to the
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(AUFTRAG).NewRESCUEHELO" ><strong>AUFTRAG:NewRESCUEHELO(Carrier)</strong></a></h2>
+<h2><a id="#(AUFTRAG).NewRESCUEHELO" ><strong>AUFTRAG:NewRESCUEHELO(Carrier, OffsetVector)</strong></a></h2>
 </div>
     
 <p><strong>[AIR ROTARY]</strong> Create a RESCUE HELO mission.</p>
 
     
-<p>The helicopter flies next to the carrier. The mission fails only if all helicopters are lost.</p>
+<p>The helicopter keeps station next to the carrier (plane guard) using the
+DCS Follow task, like <a href="##(AUFTRAG).NewFOLLOW">AUFTRAG.NewFOLLOW</a>. The mission fails only if all helicopters are lost.</p>
 
 <div id= "#Functions##NewRESCUEHELO" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -16192,7 +16211,7 @@ Therefore, we resort to this workaround, which guides the attacking group to the
    <div class="w3-margin-left">
 <p>AUFTRAG</p>
 </div>
-    <h2><strong>Parameter:</strong></h2>
+    <h2><strong>Parameters:</strong></h2>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
@@ -16203,6 +16222,20 @@ Therefore, we resort to this workaround, which guides the attacking group to the
           <div class="w3-half">
               
 <p>The carrier unit.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="DCS.html##(Vec3)">DCS#Vec3</a>
+            <strong><strong>OffsetVector</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Station relative to the carrier in meters, course frame (x forward, y up, z right).
+Default <code>{x=-200, y=70, z=240}</code>: 200 m behind, 70 m above, 240 m to starboard (same as the former FORMATION values).</p>
 
           </div>
         </div>
@@ -24850,6 +24883,17 @@ auftrag:SetTime(300)              -- Start in five minutes.</code></pre>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #boolean
+<a id="#(AUFTRAG).rescueheloLeadWarned" ><strong>AUFTRAG.rescueheloLeadWarned</strong></a>
+    
+
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(AUFTRAG).specialCohorts" ><strong>AUFTRAG.specialCohorts</strong></a>
     
@@ -28558,6 +28602,17 @@ auftrag:SetTime(300)              -- Start in five minutes.</code></pre>
 <a id="#(AUFTRAG).requestID" ><strong>AUFTRAG.requestID</strong></a>
     
 <p>The ID of the queued warehouse request. Necessary to cancel the request if the mission was cancelled before the request is processed.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #boolean
+<a id="#(AUFTRAG).rescueheloLeadWarned" ><strong>AUFTRAG.rescueheloLeadWarned</strong></a>
+    
+
 
 </div>
 
