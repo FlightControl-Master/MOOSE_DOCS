@@ -1541,6 +1541,24 @@ Call <code>FilterOnce()</code> to apply changed criteria to the data source imme
 On filter methods that take <code>Clear</code>, passing <code>true</code> replaces the previous values of that criterion with the supplied values.
 <code>SET_SCENERY:FilterOnce()</code> filters the entries already collected in the set. Use <code>SET_SCENERY:New(ZoneSet)</code> or <code>SET_SCENERY:NewFromZone(Zone)</code> to find scenery.</p>
 
+<h2>Custom filter conditions</h2>
+
+<p><code>FilterFunction()</code> adds your own condition to a set. The function receives the object, followed by the optional arguments.
+The object is only accepted if the function returns a value other than <code>false</code> or <code>nil</code>.</p>
+
+<p><strong>Note:</strong> A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Up to MOOSE 2.9.19, <code>nil</code> accepted the object.
+If your function only rejects some objects, finish it with <code>return true</code>. Otherwise the set stays empty.</p>
+
+<pre><code>local groups = SET_GROUP:New():FilterCoalitions("blue"):FilterFunction(
+  function(group)
+    if group:GetName() == "Exclude Me" then
+      return false
+    end
+    return true -- required, without it no group is accepted
+  end
+):FilterOnce()
+</code></pre>
+
 <p>Various types of SET_ classes are available:</p>
 
 <ul>
@@ -1571,7 +1589,8 @@ On filter methods that take <code>Clear</code>, passing <code>true</code> replac
 <p><code>FilterPrefixes()</code> searches for a match anywhere in the name. It uses Lua patterns and escapes hyphens by default.
 For example, <code>FilterPrefixes("UH-1H Al-Assad")</code> matches names containing that text with the default settings.
 Use <code>FilterSetRegex(true):FilterPrefixes("UH-1H Al-Assad")</code> to treat every character in the search as literal text.
-Use <code>FilterSetRegex(false, false)</code> to leave patterns as supplied, for example when providing an explicit <code>%-</code>.
+An already escaped hyphen <code>%-</code> is kept, so <code>FilterPrefixes("UH%-1H")</code> finds the same names as <code>FilterPrefixes("UH-1H")</code>.
+Use <code>FilterSetRegex(false, false)</code> to leave patterns as supplied, for example when using <code>-</code> as a pattern modifier.
 Only hyphens are escaped. Other magic characters such as <code>.</code>, <code>%</code>, <code>(</code>, <code>)</code>, <code>[</code>, <code>]</code>, <code>+</code>, <code>*</code>, <code>?</code>, <code>^</code> and <code>$</code> keep their pattern meaning.
 For example, <code>FilterPrefixes("F.A")</code> also matches <code>F-A</code> and <code>FXA</code>. Use <code>FilterSetRegex(true)</code> to search for such characters as literal text.</p>
 
@@ -24244,7 +24263,9 @@ DatabaseSet = SET_AIRBASE:New()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -32569,7 +32590,9 @@ the limit or plain text exceeds it.</p>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -41115,6 +41138,9 @@ ClientSet:FilterActive(false):FilterOnce()
     
 <p>[User] Add a custom condition function.</p>
 
+    
+<p>A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.</p>
+
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -42702,7 +42728,9 @@ DBObject = SET_CLIENT:New()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -50805,6 +50833,9 @@ the limit or plain text exceeds it.</p>
     
 <p>[User] Add a custom condition function.</p>
 
+    
+<p>A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.</p>
+
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -52220,7 +52251,9 @@ DBObject = SET_DYNAMICCARGO:New()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -61242,6 +61275,9 @@ GroupSet:FilterActive(false):FilterOnce()
     
 <p>[User] Add a custom condition function.</p>
 
+    
+<p>A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.</p>
+
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -63150,7 +63186,9 @@ MySetGroup:SetCargoBayWeightLimit()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -72746,7 +72784,9 @@ GroupSet:FilterActive(false):FilterOnce()
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -81933,7 +81973,9 @@ If several OPSZONEs have the same name, the set takes the instance the DATABASE 
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -90919,7 +90961,9 @@ DBObject = SET_PLAYER:New()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -99927,7 +99971,9 @@ Thus we will get a smooth percentage decrease, if you use this e.g. as success c
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -108100,6 +108146,9 @@ the limit or plain text exceeds it.</p>
     
 <p>[User] Add a custom condition function.</p>
 
+    
+<p>A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.</p>
+
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -109807,7 +109856,9 @@ A silent <code>Destroy(false)</code> sends no event.</p>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -118082,6 +118133,9 @@ UnitSet:FilterActive(false):FilterOnce()
     
 <p>[User] Add a custom condition function.</p>
 
+    
+<p>A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.</p>
+
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
    <h2><strong>Defined in:</strong></h2>
@@ -120268,7 +120322,9 @@ MySetUnit:SetCargoBayWeightLimit()</code></pre>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -130211,7 +130267,9 @@ Only the zone of the set is removed, not another instance with the same name.</p
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -139211,7 +139269,9 @@ So a running set and a set started later contain the same object.</p>
 <p>Adds a custom filter condition.</p>
 
     
-<p>An object must pass all registered conditions.</p>
+<p>An object must pass all registered conditions.
+A function that ends without a <code>return</code> returns <code>nil</code> and rejects the object. Finish it with <code>return true</code> to accept all other objects.
+Up to MOOSE 2.9.19, <code>nil</code> accepted the object.</p>
 
 <div id= "#Functions##FilterFunction" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
