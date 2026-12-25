@@ -1778,6 +1778,8 @@ as e.g. "Pikes | Goose", you will be addressed as "Goose" by the AWACS callouts.
 
 <ul>
     <li><a href="##(AWACS).SetBullsEyeAlias">AWACS.SetBullsEyeAlias</a>() : Set the alias name of the Bulls Eye.</li>
+    <li><a href="##(AWACS).AddTacanStation">AWACS.AddTacanStation</a>() : Call positions as radial and distance from a TACAN station instead of the Bulls Eye, for planes without a navigation computer.</li>
+    <li><a href="##(AWACS).SetTacanDeclination">AWACS.SetTacanDeclination</a>() : Set the magnetic declination for the TACAN radials.</li>
     <li><a href="##(AWACS).SetTOS">AWACS.SetTOS</a>() : Set time on station for AWACS and CAP.</li>
     <li><a href="##(AWACS).SetReassignmentPause">AWACS.SetReassignmentPause</a>() : Pause this number of seconds before re-assigning a Player to a task.</li>
     <li><a href="##(AWACS).SuppressScreenMessages">AWACS.SuppressScreenMessages</a>() : Suppress message output on screen.</li>
@@ -2047,6 +2049,12 @@ To add a localization, the following texts need to be translated and set in your
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).AddGroupToDetection">AWACS:AddGroupToDetection(Group)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[User] Add a radar GROUP object to the INTEL detection SET_GROUP</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).AddTacanStation">AWACS:AddTacanStation(Name, Object, Channel)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[User] Add a TACAN station as position reference.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2938,6 +2946,12 @@ To add a localization, the following texts need to be translated and set in your
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).SetTacanDeclination">AWACS:SetTacanDeclination(Declination)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[User] Set the magnetic declination used for TACAN radials.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).SetTacticalRadios">AWACS:SetTacticalRadios(BaseFreq, Increase, Modulation, Interval, Number, Provider, Speaker)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[User] Set the tactical information option, create 10 radio channels groups can subscribe and get Bogey Dope on a specific frequency automatically.</p>
@@ -3019,6 +3033,18 @@ To add a localization, the following texts need to be translated and set in your
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).TacDistance">AWACS.TacDistance</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>45nm (default) - distance for "TAC" Call</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).TacanDeclination">AWACS.TacanDeclination</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Magnetic declination in degrees for the TACAN radials</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS).TacanStations">AWACS.TacanStations</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>TACAN stations used as position reference instead of the bulls eye</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -3340,6 +3366,12 @@ To add a localization, the following texts need to be translated and set in your
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS)._GetPositionReference">AWACS:_GetPositionReference(Coordinate)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Get the reference for a position callout: nearest TACAN station if there are any, else the Bulls Eye.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS)._GetThreatLevelText">AWACS:_GetThreatLevelText(threatlevel)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Get threat level as clear test</p>
@@ -3516,7 +3548,7 @@ and event handlers do not run on forever.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS)._ToStringBR">AWACS:_ToStringBR(FromCoordinate, ToCoordinate)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(AWACS)._ToStringBR">AWACS:_ToStringBR(FromCoordinate, ToCoordinate, Correction)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Get BR text for TTS</p>
 </td>
@@ -6786,6 +6818,28 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
     #number
+<a id="#(AWACS).TacanDeclination" ><strong>AWACS.TacanDeclination</strong></a>
+    
+<p>Magnetic declination in degrees for the TACAN radials</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(AWACS).TacanStations" ><strong>AWACS.TacanStations</strong></a>
+    
+<p>TACAN stations used as position reference instead of the bulls eye</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
 <a id="#(AWACS).TacticalBaseFreq" ><strong>AWACS.TacticalBaseFreq</strong></a>
     
 
@@ -7422,6 +7476,87 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(AWACS).AddTacanStation" ><strong>AWACS:AddTacanStation(Name, Object, Channel)</strong></a></h2>
+</div>
+    
+<p>[User] Add a TACAN station as position reference.</p>
+
+    
+<p>Planes like the F-8 or A-7 cannot make use of a Bulls Eye, but they can read radial and distance from
+a TACAN station. If at least one station is added, all callouts which would be given from the Bulls Eye (general picture, alpha check, new groups, lost flights)
+are given from the station nearest to the called position. Players also get the position of their assigned station that way. Calls to a player with
+range and bearing from their own plane (BRAA) do not change. Radials are magnetic. The station needs to exist in the mission, this function does not create a beacon.</p>
+
+<div id= "#Functions##AddTacanStation" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AWACS</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Name</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Spoken name of the station, e.g. "Kutaisi".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Positionable.html##(POSITIONABLE)">Wrapper.Positionable#POSITIONABLE</a>
+            <strong><strong>Object</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The AIRBASE, UNIT, GROUP or STATIC with the beacon, or a COORDINATE. Moving objects (carrier) are followed, dead ones are left out.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Channel</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Channel for the screen text, e.g. "44X".</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AWACS)">#AWACS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+      <h2><strong>Usage:</strong></h2>
+    <pre class="example"><code>           -- One call per station
+           testawacs:AddTacanStation("Kutaisi",AIRBASE:FindByName(AIRBASE.Caucasus.Kutaisi),"44X")
+           testawacs:AddTacanStation("Stennis",UNIT:FindByName("CVN-74"),"74X")</code></pre>
+
 </div>
 
 </div>
@@ -10377,6 +10512,53 @@ Note that this must be installed on your windows system. Can also be Google voic
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(AWACS).SetTacanDeclination" ><strong>AWACS:SetTacanDeclination(Declination)</strong></a></h2>
+</div>
+    
+<p>[User] Set the magnetic declination used for TACAN radials.</p>
+
+    
+<p>Defaults to the MOOSE value for the map.</p>
+
+<div id= "#Functions##SetTacanDeclination" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AWACS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Declination</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Declination in degrees, east is positive.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(AWACS)">#AWACS</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(AWACS).SetTacticalRadios" ><strong>AWACS:SetTacticalRadios(BaseFreq, Increase, Modulation, Interval, Number, Provider, Speaker)</strong></a></h2>
 </div>
     
@@ -12357,6 +12539,74 @@ of a stack in the FIFO can change when stacks are deleted or moved.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(AWACS)._GetPositionReference" ><strong>AWACS:_GetPositionReference(Coordinate)</strong></a></h2>
+</div>
+    
+<p>[Internal] Get the reference for a position callout: nearest TACAN station if there are any, else the Bulls Eye.</p>
+
+<div id= "#Functions##_GetPositionReference" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>AWACS</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>
+            <strong><strong>Coordinate</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Position to be called</p>
+
+          </div>
+        </div>
+    <h2><strong>Return values:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+        <div class="w3-half">
+          <p><a href="Core.Point.html##(COORDINATE)">Core.Point#COORDINATE</a>:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Reference coordinate</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#string:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Name for TTS</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#string:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Name for the screen, with channel</p>
+
+        </div>
+        <div class="w3-half">
+          <p>#number:</p>
+        </div>
+        <div class="w3-half">
+          
+<p>Correction in degrees from map grid to magnetic, nil for the Bulls Eye</p>
+
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(AWACS)._GetThreatLevelText" ><strong>AWACS:_GetThreatLevelText(threatlevel)</strong></a></h2>
 </div>
     
@@ -13870,7 +14120,7 @@ and event handlers do not run on forever.</p>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(AWACS)._ToStringBR" ><strong>AWACS:_ToStringBR(FromCoordinate, ToCoordinate)</strong></a></h2>
+<h2><a id="#(AWACS)._ToStringBR" ><strong>AWACS:_ToStringBR(FromCoordinate, ToCoordinate, Correction)</strong></a></h2>
 </div>
     
 <p>[Internal] Get BR text for TTS</p>
@@ -13902,6 +14152,19 @@ and event handlers do not run on forever.</p>
           </div>
           <div class="w3-half">
               <p></p>
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #number
+            <strong><strong>Correction</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>(Optional) Degrees to add to the bearing, for TACAN radials</p>
+
           </div>
         </div>
     <h2><strong>Return values:</strong></h2>
@@ -16951,6 +17214,28 @@ Dead contacts are not handled here but in _CleanUpContacts() ("vanished").</p>
 <a id="#(AWACS).TacDistance" ><strong>AWACS.TacDistance</strong></a>
     
 <p>45nm (default) - distance for "TAC" Call</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AWACS).TacanDeclination" ><strong>AWACS.TacanDeclination</strong></a>
+    
+<p>Magnetic declination in degrees for the TACAN radials</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(AWACS).TacanStations" ><strong>AWACS.TacanStations</strong></a>
+    
+<p>TACAN stations used as position reference instead of the bulls eye</p>
 
 </div>
 
@@ -20275,6 +20560,28 @@ Dead contacts are not handled here but in _CleanUpContacts() ("vanished").</p>
 <a id="#(AWACS).TacDistance" ><strong>AWACS.TacDistance</strong></a>
     
 <p>45nm (default) - distance for "TAC" Call</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #number
+<a id="#(AWACS).TacanDeclination" ><strong>AWACS.TacanDeclination</strong></a>
+    
+<p>Magnetic declination in degrees for the TACAN radials</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+    #table
+<a id="#(AWACS).TacanStations" ><strong>AWACS.TacanStations</strong></a>
+    
+<p>TACAN stations used as position reference instead of the bulls eye</p>
 
 </div>
 
