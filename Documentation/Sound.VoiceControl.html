@@ -1278,7 +1278,7 @@
            <div class="w3-display-bottommiddle" style="word-break:break-word;"><h2><strong><a href="Sound.VoiceControl.html">Sound.VoiceControl</a></strong></h2></div>
          </div>
          <div class="w3-container w3-padding w3-white picturebox" style="word-break:break-word;"><p>
-<p><strong>Sound</strong> - Voice control: call AWACS, FLIGHTCONTROL and AIRBOSS by radio instead of the F10 menu.</p>
+<p><strong>Sound</strong> - Voice control: call AWACS, FLIGHTCONTROL and AIRBOSS by radio, and CTLD and CSAR on the intercom, instead of the F10 menu.</p>
 </p></div>
        </div>         
      </div>
@@ -1512,7 +1512,7 @@
   </div>
   <div class="w3-container w3-white" id="module_description">
     
-<p><strong>Sound</strong> - Voice control: call AWACS, FLIGHTCONTROL and AIRBOSS by radio instead of the F10 menu.</p>
+<p><strong>Sound</strong> - Voice control: call AWACS, FLIGHTCONTROL and AIRBOSS by radio, and CTLD and CSAR on the intercom, instead of the F10 menu.</p>
 
     
 
@@ -1523,6 +1523,7 @@
 <ul>
     <li>Players talk on SRS as usual, the frequency decides who is called</li>
     <li>Supports <a href="Ops.AWACS.html">Ops.AWACS</a>, <a href="Ops.FlightControl.html">Ops.FlightControl</a> and <a href="Ops.Airboss.html">Ops.Airboss</a>, any number of each</li>
+    <li>Supports <a href="Ops.CTLD.html">Ops.CTLD</a> and <a href="Ops.CSAR.html">Ops.CSAR</a> on the intercom of the helicopter, no frequency needed</li>
     <li>Uses the same functions as the F10 menus, which can still be used</li>
     <li>Knows the frequencies of tower, ground, approach and departure and tells players if they are on the wrong one</li>
     <li>Speech recognition runs outside of DCS and does not slow down the mission</li>
@@ -1607,6 +1608,8 @@ recognises the call and sends the name of the command to this class. The class f
  voice:AddFlightControl(batumi)
  voice:AddAwacs(myawacs)
  voice:AddAirboss(myairboss)
+ voice:AddCtld(myctld)
+ voice:AddCsar(mycsar)
  voice:Start()
 </code></pre>
 
@@ -1625,6 +1628,15 @@ does not matter if the script or the mission is started first.</p>
 
 <p>Different facilities of the same coalition need different frequencies. If two of them share one, there is a warning in the <code>dcs.log</code> file and calls go to the first one. Only the stations of the same airbase
 can share a frequency.</p>
+
+<h1>Intercom</h1>
+
+<p>CTLD and CSAR are called on the intercom of SRS. There is nothing to set up in the mission, but players should assign a key to <em>Intercom PTT</em> in the SRS client. It always uses the intercom, no matter which
+radio is selected. All helicopters and aircraft that have the F10 menu of the CTLD or CSAR can be used, as long as SRS has an intercom for them (<em>e.g.</em> not the Ka-50).</p>
+
+<p>Every command needs the word "crew" or "chief" before it, <em>e.g.</em> "Chief, load crates". Everything else on the intercom is ignored, and there is never a "Say again?".</p>
+
+<p>With a hot microphone, SRS can send without a pause. Such calls are ignored. Use <em>Intercom PTT</em>, or switch on VOX in the SRS client.</p>
 
 <h1>Calls</h1>
 
@@ -1665,6 +1677,24 @@ The answer comes on the frequency that the player used.</p>
     <li><code>CARRIER_INFO</code> "carrier info", <code>WEATHER</code> "say weather", <code>STATUS</code> "my status", <code>GRADES</code> "my grades"</li>
 </ul>
 
+<h2>CTLD</h2>
+
+<ul>
+    <li><code>LOAD_CRATES</code> "chief, load crates", <code>DROP_CRATES</code> "chief, drop crates": all crates, as "Load ALL" and "Drop ALL crates" in the menu</li>
+    <li><code>DROP_TROOPS</code> "chief, drop troops" or "chief, ropes ropes ropes", <code>EXTRACT_TROOPS</code> "chief, extract troops"</li>
+    <li><code>BUILD_CRATES</code> "chief, build crates", <code>REPAIR</code> "chief, repair crates"</li>
+    <li><code>CARGO</code> "chief, say cargo", <code>OWN_SMOKE</code> "chief, pop smoke", <code>BEACON</code> "chief, drop beacon"</li>
+</ul>
+
+<p>The CTLD checks height, speed, doors and zones as usual. It does so when the call was recognised, so <strong>keep the hover for two or three seconds after the call</strong>. To get troops or crates from the stock, use the F10 menu.</p>
+
+<h2>CSAR</h2>
+
+<ul>
+    <li><code>SURVIVORS</code> "chief, list survivors", <code>ON_BOARD</code> "chief, who is on board"</li>
+    <li><code>SIGNAL_FLARE</code> "chief, request flare", <code>SIGNAL_SMOKE</code> "chief, request smoke", <code>STROBE</code> "chief, request strobe"</li>
+</ul>
+
 <h1>Options</h1>
 
 <p>By default, players see a short text with the command that was understood. Switch it off with</p>
@@ -1682,13 +1712,15 @@ is used:</p>
 <pre><code> {"unitid": 16777472, "player": "Ghost", "channel": "Batumi Ground", "cmd": "TAXI"}
 </code></pre>
 
-<p>Without <code>channel</code>, the type of the facility can be given as <code>"facility": "AWACS"</code>, <code>"ATC"</code> or <code>"CARRIER"</code>. Then the facility in charge or the closest one is called. The command <code>SAY_AGAIN</code> shows "Say again?" to
+<p>Without <code>channel</code>, the type of the facility can be given as <code>"facility": "AWACS"</code>, <code>"ATC"</code>, <code>"CARRIER"</code>, <code>"CTLD"</code> or <code>"CSAR"</code>. Then the facility in charge or the closest one is called. The command <code>SAY_AGAIN</code> shows "Say again?" to
 the player.</p>
 
 <p>Channels and players are sent to port 10311 every five seconds. <code>kind</code> is <code>AWACS</code>, <code>ATC</code>, <code>MARSHAL</code> or <code>LSO</code>, <code>freq</code> is in MHz. <code>players</code> has the names and the unit IDs:</p>
 
 <pre><code> {"type": "channels", "channels": [{"id": "Batumi Ground", "kind": "ATC", "side": 0, "freq": 262, "mod": 0}], "players": ["Ghost", 16777472]}
 </code></pre>
+
+<p>The intercom of an aircraft is a channel, too. Its <code>kind</code> is <code>CREW</code>, <code>mod</code> is 2 (intercom in SRS) and <code>unit</code> is the unit ID. <code>freq</code> has no meaning.</p>
 
 <h1>Troubleshooting</h1>
 
@@ -1731,6 +1763,18 @@ the player.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).AddCsar">VOICECONTROL:AddCsar(Csar)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Add a CSAR that can be called on the intercom.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).AddCtld">VOICECONTROL:AddCtld(Ctld)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Add a CTLD that can be called on the intercom.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).AddFlightControl">VOICECONTROL:AddFlightControl(FlightControl)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Add an ATC that can be called by radio.</p>
@@ -1752,6 +1796,12 @@ the player.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).Commands">VOICECONTROL.Commands</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>Allowed commands per facility: method name, optional argument, optional check.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).Intercom">VOICECONTROL.Intercom</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>Modulation of the intercom in SRS.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1779,6 +1829,12 @@ the player.</p>
 </td>
           </tr>
           <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._CallCtld">VOICECONTROL:_CallCtld(Method, Ctld, Group, Unit)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Call a CTLD method.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._CallOnStation">VOICECONTROL:_CallOnStation(Channel, Method, Facility, GroupName)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Call a FLIGHTCONTROL method and let it answer on the frequency the player used.</p>
@@ -1794,6 +1850,12 @@ the player.</p>
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._CheckChannels">VOICECONTROL:_CheckChannels(Channels)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
 <p>[Internal] Warn once about each pair of channels that cannot be told apart.</p>
+</td>
+          </tr>
+          <tr class="w3-border">
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._FindCrewFacility">VOICECONTROL:_FindCrewFacility(Kind, UnitName)</a></p></td>
+            <td class="summary w3-half w3-container" style="word-wrap: break-word">
+<p>[Internal] Find the CTLD or CSAR which has an F10 menu for a unit.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1815,9 +1877,9 @@ the player.</p>
 </td>
           </tr>
           <tr class="w3-border">
-            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._IsAllowed">VOICECONTROL:_IsAllowed(Check, Awacs)</a></p></td>
+            <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL)._IsAllowed">VOICECONTROL:_IsAllowed(Check, Facility, Unit)</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>[Internal] Same conditions as the AWACS F10 menu.</p>
+<p>[Internal] Same conditions as the F10 menus of AWACS, CTLD and CSAR.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -1871,7 +1933,7 @@ the player.</p>
           <tr class="w3-border">
             <td class="name w3-half w3-container" style="word-wrap: break-word"><p><a href="##(VOICECONTROL).facilities">VOICECONTROL.facilities</a></p></td>
             <td class="summary w3-half w3-container" style="word-wrap: break-word">
-<p>AWACS, FLIGHTCONTROL and AIRBOSS objects that can be called.</p>
+<p>AWACS, FLIGHTCONTROL, AIRBOSS, CTLD and CSAR objects that can be called.</p>
 </td>
           </tr>
           <tr class="w3-border">
@@ -2624,6 +2686,20 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(VOICECONTROL).Intercom" ><strong>VOICECONTROL.Intercom</strong></a>
+    
+<p>Modulation of the intercom in SRS.</p>
+
+    
+<p>DCS has none.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(VOICECONTROL).Stations" ><strong>VOICECONTROL.Stations</strong></a>
     
@@ -2652,7 +2728,7 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
     #table
 <a id="#(VOICECONTROL).facilities" ><strong>VOICECONTROL.facilities</strong></a>
     
-<p>AWACS, FLIGHTCONTROL and AIRBOSS objects that can be called.</p>
+<p>AWACS, FLIGHTCONTROL, AIRBOSS, CTLD and CSAR objects that can be called.</p>
 
 </div>
 
@@ -2875,6 +2951,94 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(VOICECONTROL).AddCsar" ><strong>VOICECONTROL:AddCsar(Csar)</strong></a></h2>
+</div>
+    
+<p>Add a CSAR that can be called on the intercom.</p>
+
+<div id= "#Functions##AddCsar" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VOICECONTROL</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.CSAR.html##(CSAR)">Ops.CSAR#CSAR</a>
+            <strong><strong>Csar</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The CSAR object.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(VOICECONTROL)">#VOICECONTROL</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(VOICECONTROL).AddCtld" ><strong>VOICECONTROL:AddCtld(Ctld)</strong></a></h2>
+</div>
+    
+<p>Add a CTLD that can be called on the intercom.</p>
+
+<div id= "#Functions##AddCtld" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VOICECONTROL</p>
+</div>
+    <h2><strong>Parameter:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.CTLD.html##(CTLD)">Ops.CTLD#CTLD</a>
+            <strong><strong>Ctld</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The CTLD object.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p><a href="##(VOICECONTROL)">#VOICECONTROL</a>:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>self</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(VOICECONTROL).AddFlightControl" ><strong>VOICECONTROL:AddFlightControl(FlightControl)</strong></a></h2>
 </div>
     
@@ -3037,6 +3201,82 @@ Have a look at the class <a href="Core.Event.html##(EVENT)">Core.Event#EVENT</a>
 
       </div>
     </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
+<h2><a id="#(VOICECONTROL)._CallCtld" ><strong>VOICECONTROL:_CallCtld(Method, Ctld, Group, Unit)</strong></a></h2>
+</div>
+    
+<p>[Internal] Call a CTLD method.</p>
+
+    
+<p>With hover auto loading, the CTLD does not tell if there are no crates to load, as it tries all the time.
+A player who asks has to get an answer.</p>
+
+<div id= "#Functions##_CallCtld" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VOICECONTROL</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #function
+            <strong><strong>Method</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Function of the CTLD.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Ops.CTLD.html##(CTLD)">Ops.CTLD#CTLD</a>
+            <strong><strong>Ctld</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>The CTLD.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Group.html##(GROUP)">Wrapper.Group#GROUP</a>
+            <strong><strong>Group</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Group of the player.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+            <strong><strong>Unit</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Unit of the player.</p>
+
+          </div>
+        </div>
 </div>
 
 </div>
@@ -3220,6 +3460,63 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
+<h2><a id="#(VOICECONTROL)._FindCrewFacility" ><strong>VOICECONTROL:_FindCrewFacility(Kind, UnitName)</strong></a></h2>
+</div>
+    
+<p>[Internal] Find the CTLD or CSAR which has an F10 menu for a unit.</p>
+
+<div id= "#Functions##_FindCrewFacility" class="w3-show w3-white">
+  <div class="w3-container w3-white" id="functiontype">
+   <h2><strong>Defined in:</strong></h2>
+   <div class="w3-margin-left">
+<p>VOICECONTROL</p>
+</div>
+    <h2><strong>Parameters:</strong></h2>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>Kind</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Type of the facility: "CTLD" or "CSAR".</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                #string
+            <strong><strong>UnitName</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Name of the unit.</p>
+
+          </div>
+        </div>
+    <h2><strong>Return value:</strong></h2>
+    <div class="w3-row w3-border-bottom w3-margin-left">
+      <div class="w3-half">
+        <p>#table:</p>
+      </div>
+      <div class="w3-half">
+        
+<p>The CTLD or CSAR object or <code>nil</code>.</p>
+
+      </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
+<div class="w3-theme-l2">
 <h2><a id="#(VOICECONTROL)._FindFacility" ><strong>VOICECONTROL:_FindFacility(Kind, Unit, Group)</strong></a></h2>
 </div>
     
@@ -3241,7 +3538,7 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
           </div>
           <div class="w3-half">
               
-<p>Type of the facility: "AWACS", "ATC" or "CARRIER".</p>
+<p>Type of the facility: "AWACS", "ATC", "CARRIER", "CTLD" or "CSAR".</p>
 
           </div>
         </div>
@@ -3278,7 +3575,7 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
       </div>
       <div class="w3-half">
         
-<p>The AWACS, FLIGHTCONTROL or AIRBOSS object or <code>nil</code>.</p>
+<p>The object or <code>nil</code>.</p>
 
       </div>
     </div>
@@ -3377,10 +3674,10 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
 <div class="w3-theme-l2">
-<h2><a id="#(VOICECONTROL)._IsAllowed" ><strong>VOICECONTROL:_IsAllowed(Check, Awacs)</strong></a></h2>
+<h2><a id="#(VOICECONTROL)._IsAllowed" ><strong>VOICECONTROL:_IsAllowed(Check, Facility, Unit)</strong></a></h2>
 </div>
     
-<p>[Internal] Same conditions as the AWACS F10 menu.</p>
+<p>[Internal] Same conditions as the F10 menus of AWACS, CTLD and CSAR.</p>
 
 <div id= "#Functions##_IsAllowed" class="w3-show w3-white">
   <div class="w3-container w3-white" id="functiontype">
@@ -3398,20 +3695,33 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
           </div>
           <div class="w3-half">
               
-<p>Condition: "cap", "vid" or <code>nil</code>.</p>
+<p>Condition: "cap", "vid", "troops", "crates", "load", "build", "strobe" or <code>nil</code>.</p>
 
           </div>
         </div>
         <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
           <div class="w3-half">
             <p>
-                <a href="Ops.AWACS.html##(AWACS)">Ops.AWACS#AWACS</a>
-            <strong><strong>Awacs</strong></strong>
+                #table
+            <strong><strong>Facility</strong></strong>
             </p>
           </div>
           <div class="w3-half">
               
-<p>The AWACS.</p>
+<p>The AWACS, CTLD or CSAR.</p>
+
+          </div>
+        </div>
+        <div class="w3-row w3-margin-left w3-border-bottom w3-border-l2">
+          <div class="w3-half">
+            <p>
+                <a href="Wrapper.Unit.html##(UNIT)">Wrapper.Unit#UNIT</a>
+            <strong><strong>Unit</strong></strong>
+            </p>
+          </div>
+          <div class="w3-half">
+              
+<p>Unit of the player.</p>
 
           </div>
         </div>
@@ -3777,6 +4087,20 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
 <div>   
         <div class="w3-card-2 w3-padding-small w3-margin-top">
 
+    #number
+<a id="#(VOICECONTROL).Intercom" ><strong>VOICECONTROL.Intercom</strong></a>
+    
+<p>Modulation of the intercom in SRS.</p>
+
+    
+<p>DCS has none.</p>
+
+</div>
+
+</div>   
+<div>   
+        <div class="w3-card-2 w3-padding-small w3-margin-top">
+
     #table
 <a id="#(VOICECONTROL).Stations" ><strong>VOICECONTROL.Stations</strong></a>
     
@@ -3805,7 +4129,7 @@ Only for this call: AI flights and calls via the F10 menu keep their TTS voice.<
     #table
 <a id="#(VOICECONTROL).facilities" ><strong>VOICECONTROL.facilities</strong></a>
     
-<p>AWACS, FLIGHTCONTROL and AIRBOSS objects that can be called.</p>
+<p>AWACS, FLIGHTCONTROL, AIRBOSS, CTLD and CSAR objects that can be called.</p>
 
 </div>
 
